@@ -19,7 +19,22 @@ incorporar información sin abrir el cliente verde y qué sigue pendiente.
 
 El código de la mascota vive en [`pet/`](pet/). El lanzador prefiere esta copia
 del repositorio. Instala sus dependencias con `cd pet; npm ci` si aún no están
-preparadas. Apariencia permite elegir ocho estilos, tres ritmos de movimiento y
+preparadas.
+
+Desde la raíz del repositorio, puedes comprobar la configuración antes de
+abrir la mascota. Sustituye la ruta del ejemplo por la de tu base de memoria
+existente:
+
+```powershell
+.\start_pet.ps1 -CheckOnly -CoreDatabase "C:\ruta\a\memoria.sqlite"
+```
+
+La comprobación valida que existan el código de Pet, el archivo de memoria y
+los comandos `node` y `npm`. Ejecuta `npm ci` en `pet/` antes del primer
+arranque. Para abrir la mascota, usa el mismo comando sin `-CheckOnly`.
+Si ya configuraste `KAREN_CORE_DB`, puedes omitir `-CoreDatabase`.
+
+Apariencia permite elegir ocho estilos, tres ritmos de movimiento y
 probar su saludo sobre fondos claros y oscuros.
 
 La evolución Windows validada está en [`runtime/`](runtime/), integrada el 24 de
