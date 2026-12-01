@@ -29,10 +29,13 @@ existente:
 .\start_pet.ps1 -CheckOnly -CoreDatabase "C:\ruta\a\memoria.sqlite"
 ```
 
-La comprobación valida que existan el código de Pet, el archivo de memoria y
-los comandos `node` y `npm`. Ejecuta `npm ci` en `pet/` antes del primer
-arranque. Para abrir la mascota, usa el mismo comando sin `-CheckOnly`.
+La comprobación valida las rutas y la disponibilidad de `node` y `npm`.
+Si el arranque informa que faltan dependencias, ejecuta `npm ci` en `pet/` y
+vuelve a la raíz. Para abrir la mascota, repite el comando sin `-CheckOnly`.
 Si ya configuraste `KAREN_CORE_DB`, puedes omitir `-CoreDatabase`.
+Si los recursos de voz están en otra carpeta, indícala con `-ProjectRoot`.
+Consulta el [estado operativo](runtime/docs/CURRENT_STATE.md) para distinguir
+los resultados de pruebas de la aceptación pendiente en Windows.
 
 Apariencia permite elegir ocho estilos, tres ritmos de movimiento y
 probar su saludo sobre fondos claros y oscuros.
