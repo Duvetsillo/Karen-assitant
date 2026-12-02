@@ -1,5 +1,16 @@
 # Estado comprobado — 2026-11-26
 
+## Karen en servidor — 2026-12-02
+
+Funciones de lectura de Gmail/iCloud y resumen matutino desplegadas mediante
+`server_assistant.py`, Ollama y gateway Linux independiente del PC. Conversación
+natural y runner real verificados; prueba del runner con entrega desactivada,
+restaurada después. Canal conectado en servidor y desactivado en PC; rutina
+matutina única en servidor. El acceso Windows usa TUI por SSH. Memoria y voz
+del Pet permanecen en PC. No se certifica entrega futura ni prueba con apagado
+físico; latencia de CPU significativa. Ver SERVER_ASSISTANT.md y aceptación
+privada en Obsidian. Pruebas: runtime436 y adaptador15 correctos.
+
 ## Reposo activo — 2026-11-27 / 1.10.1
 
 Confirmada 1.10.0 instalada por el usuario con sueño a 60 s: interrumpía los clips.

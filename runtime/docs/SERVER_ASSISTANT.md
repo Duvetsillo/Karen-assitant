@@ -31,6 +31,18 @@ permite únicamente `exec` para `/opt/karen-tools/bin/karen-read` y herramientas
 de memoria, con denegación por defecto y sin shell libre. Importar la política
 mediante `openclaw approvals set --gateway --file`: la versión usada almacena
 aprobaciones en SQLite, no en el antiguo `exec-approvals.json`.
+Declarar una ventana de 16384 tokens para la conversación y configurar el mismo
+valor por defecto en Ollama evita que el gateway presuponga más contexto del
+que recibe el modelo. El resumen directo fija 8192 tokens en su propia petición.
+
+Instalar `AGENTS.md` e `IDENTITY.md` de `deploy/server/` en el workspace privado.
+Las instrucciones esenciales de los lectores van en AGENTS: el bootstrap
+verificado no inyecta TOOLS.md. Desactivar el catálogo de skills ajenas a este
+perfil y el autoaprendizaje de skills evita instrucciones innecesarias; no
+habilita herramientas adicionales. El conector `@openclaw/whatsapp` es un paquete
+separado del runtime: instalar y fijar la misma versión compatible antes de
+habilitar el canal y configurar su destino. Mantener allowlist de remitentes
+y grupos deshabilitados para este perfil personal.
 
 No añadir `RestrictSUIDSGID=true` a esta unidad: en systemd 255 bloquea
 `openat2` con ENOSYS, que el guard de archivos del gateway necesita. Se conservan
@@ -56,6 +68,12 @@ marca como no confiable. La generación usa una petición fija sin herramientas;
 su salida nunca se interpreta como código o comandos. Si falla una fuente,
 lo comunica; si falla la generación, devuelve los recuentos realmente leídos.
 No presenta una fuente fallida como agenda o bandeja vacía.
+Los correos HTML se convierten en texto sin ejecutar scripts ni cargar enlaces;
+se prefiere la alternativa text/plain y se informa si el cuerpo es un snippet
+o está recortado. Los códigos numéricos habituales en notificaciones de acceso
+se omiten antes de enviarlos al modelo. Las instrucciones del resumen prohíben
+emitir juicios sobre cargos financieros o inferir errores a partir de duración
+de eventos o fragmentos de correo.
 
 Crear una única tarea OpenClaw de tipo comando con argv fijo
 `["/opt/karen-tools/bin/karen-briefing"]`, el horario y destinatario originales,
@@ -65,6 +83,12 @@ sin entrega. Transferir el canal y deshabilitar la tarea antigua antes de
 habilitar la nueva. Nunca ejecutar una prueba de entrega adicional sin encargo.
 Si falla el cambio de canal, restaurar el estado anterior y mantener la tarea
 nueva deshabilitada. No mantener dos gateways activos con la misma sesión.
+
+El acceso Windows puede abrir `openclaw tui --thinking off --session main` por
+SSH y ejecutar el cliente como usuario `karen` en el servidor. De esta forma
+conversa con el asistente con herramientas, en lugar de conectar únicamente
+al endpoint del modelo. El servicio del servidor permanece independiente de
+esa ventana; no cambiar variables globales del cliente Ollama del PC.
 
 `health` solo muestra disponibilidad y recuentos. Las pruebas de chat no prueban
 la entrega de WhatsApp ni un arranque físico del servidor; registrar cada

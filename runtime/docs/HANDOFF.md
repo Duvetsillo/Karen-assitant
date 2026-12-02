@@ -1,5 +1,18 @@
 # Checkpoint de desarrollo — 2026-11-26
 
+## Karen en servidor — 2026-12-02
+
+Desplegadas lecturas Gmail/iCloud y resumen matutino con modelo local, wrappers
+de lectura y servicio sin privilegios. Canal trasladado al servidor y rutina
+anterior deshabilitada; destinatario/horario conservados en configuración privada.
+Conversación natural con herramienta real y runner del resumen verificados;
+prueba del runner sin entrega, política de entrega restaurada después. Servicios
+habilitados, gateway reiniciado y fuentes disponibles tras reiniciar. El acceso
+del PC abre el TUI del asistente por SSH. No se migraron memoria ni voz del Pet.
+Runtime436 pruebas y adaptador15 correctos. Entrega matutina real y PC apagado
+físicamente pendientes; latencia de CPU alta en conversación con herramientas.
+Operación: SERVER_ASSISTANT.md. Inventario y evidencia personal solo en Obsidian.
+
 ## Reposo activo — 2026-11-27 / 1.10.1
 
 Confirmada 1.10.0 instalada por el usuario con sueño a 60 s: interrumpía los clips.

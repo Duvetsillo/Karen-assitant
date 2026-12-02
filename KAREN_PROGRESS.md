@@ -6,9 +6,17 @@ Añadidos adaptador Linux de Gmail/iCloud, resumen matutino con Ollama local,
 wrappers restringidos y unidad systemd de usuario sin privilegios. Credenciales
 mediante LoadCredentialEncrypted; no se incorporan configuración ni datos
 personales al repositorio. El resumen nunca ejecuta texto generado por el modelo.
-Suite runtime: 436 pruebas correctas; adaptador final: 12 pruebas correctas.
-Lectura real desde el servidor verificada para ambas fuentes. Conversación,
-previsualización y cambio del canal/tarea todavía en aceptación de despliegue.
+Suite runtime: 436 pruebas correctas; adaptador final: 15 pruebas correctas.
+Lectura real desde el servidor verificada para ambas fuentes. Conversación
+natural con herramienta real correcta; previsualización sin envío realizada.
+Canal de WhatsApp trasladado y conectado, tarea anterior deshabilitada y tarea
+de servidor habilitada en el horario existente, sin mensaje de prueba.
+Acceso de escritorio actualizado al TUI del asistente con herramientas.
+Prueba del runner real correcta con entrega temporalmente desactivada y
+restaurada después; servicio reiniciado y fuentes disponibles tras reiniciar.
+Entrega programada real y apagado físico del PC no probados; latencia de CPU
+significativa, documentada en la aceptación privada. Memoria y voz del Pet
+conservadas en el PC; no se atribuye su migración a este incremento.
 Operación y límites: `runtime/docs/SERVER_ASSISTANT.md`; evidencia privada en Obsidian.
 
 Fecha: 24 de noviembre de 2026.

@@ -48,6 +48,18 @@ class ServerAssistantTests(unittest.TestCase):
         session.get.assert_not_called()
         session.post.assert_not_called()
 
+    def test_authentication_codes_are_not_forwarded_to_the_summary(self):
+        session = Mock()
+        session.post.return_value = response({'access_token': 'fixture'})
+        session.get.return_value = response({'payload': {
+            'headers': [{'name': 'Subject', 'value': 'Tu código 123456'}],
+            'mimeType': 'text/plain', 'body': {'data': base64.urlsafe_b64encode(
+                b'Authentication code: 123456').decode()}}})
+        item = server.GmailReader({'client_id': 'fixture', 'refresh_token': 'fixture'}, session).read('a1')
+        self.assertNotIn('123456', item['subject'])
+        self.assertNotIn('123456', item['body'])
+        self.assertIn('[codigo omitido]', item['body'])
+
     def test_oauth_error_does_not_expose_provider_body(self):
         session = Mock()
         session.post.return_value = response({'secret': 'never-print-this'}, 400)
@@ -72,6 +84,22 @@ class ServerAssistantTests(unittest.TestCase):
                              {'mimeType': 'multipart/alternative', 'parts': [
                                  {'mimeType': 'text/plain', 'body': {'data': encoded}}]}]}
         self.assertEqual(server.plain_body(payload), 'External fixture text')
+
+    def test_html_only_mail_is_read_without_fetching_links_or_scripts(self):
+        html = '<p>Contenido completo</p><script>fetch("https://invalid/")</script><p>del correo</p>'
+        payload = {'mimeType': 'text/html', 'body': {
+            'data': base64.urlsafe_b64encode(html.encode()).decode()}}
+        self.assertEqual(server.plain_body(payload), 'Contenido completo del correo')
+
+    def test_truncation_is_explicit_in_mail_results(self):
+        session = Mock()
+        session.post.return_value = response({'access_token': 'fixture'})
+        session.get.return_value = response({'payload': {'mimeType': 'text/plain', 'body': {
+            'data': base64.urlsafe_b64encode(('x' * 3500).encode()).decode()}}})
+        item = server.GmailReader({'client_id': 'fixture', 'refresh_token': 'fixture'}, session).read('a1')
+        self.assertEqual(item['body_source'], 'message')
+        self.assertTrue(item['body_truncated'])
+        self.assertEqual(len(item['body']), 3000)
 
     def test_calendar_window_and_credentials_are_explicit(self):
         calendar = Mock()
