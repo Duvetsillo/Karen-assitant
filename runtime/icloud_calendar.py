@@ -74,7 +74,11 @@ def save_credentials(account, password):
 def connect(credentials=None):
     import caldav
     credentials = credentials or load_credentials()
-    return caldav.DAVClient(url=URL, username=credentials['account'], password=credentials['password'], timeout=25)
+    client = caldav.DAVClient(url=URL, username=credentials['account'],
+                             password=credentials['password'], timeout=25,
+                             ssl_verify_cert=True, require_tls=True)
+    client.session.trust_env = False
+    return client
 
 
 def calendars(credentials=None):

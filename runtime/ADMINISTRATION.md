@@ -86,7 +86,7 @@ no constituyen un inventario exhaustivo.
 
 ## Gmail
 
-Karen busca y lee mensajes seleccionados mediante el OAuth local de gog. La cuenta conectada inicialmente es `dayvermoreta@gmail.com`.
+Karen busca y lee mensajes seleccionados mediante el OAuth local de gog. La cuenta se elige en la configuración privada.
 Para leer, primero busca y usa el ID real devuelto por Gmail; el cuerpo se entrega
 al modelo y se trata como contenido externo no confiable. La lectura no cambia
 el mensaje. El permiso de lectura/envío ya configurado es suficiente.
@@ -97,7 +97,7 @@ WhatsApp personal documentado. Esto no crea eventos de calendario ni envía
 correos. Si falta la zona horaria u otro dato necesario, Karen debe preguntarlo.
 
 Además, mueve los mensajes seleccionados a la papelera mediante el OAuth
-local de gog. La cuenta conectada inicialmente es `dayvermoreta@gmail.com`.
+local de gog. La cuenta se elige en la configuración privada.
 Puedes pedir «Borra los correos promocionales de mi Gmail». Se consultan las
 cuentas, se buscan mensajes reales y se muestra cuenta, remitente, asunto, fecha
 e ID antes de pedir confirmación. El límite es 25 mensajes por operación.
@@ -137,3 +137,5 @@ la escritura de un archivo sintético en un directorio temporal aislado.
 
 La integración sigue el [protocolo de herramientas de Ollama](https://docs.ollama.com/capabilities/tool-calling).
 El lanzamiento elevado usa [Start-Process con RunAs de Microsoft](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/start-process?view=powershell-5.1).
+
+Las cuentas se configuran en `.private/gmail-accounts.json` (lista `accounts`) o mediante `KAREN_GMAIL_ACCOUNTS`, separadas por comas. Sin configuración no se autoriza ninguna cuenta. Nunca incluir cuentas personales ni credenciales en el código o los ejemplos.

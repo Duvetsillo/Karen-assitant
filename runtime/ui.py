@@ -5,6 +5,7 @@ from pathlib import Path
 
 import sounddevice as sd
 from config import PROFILES
+from gmail_tools import ACCOUNTS as GMAIL_ACCOUNTS
 
 BG = "#EAF1ED"
 PANEL = "#FFFFFF"
@@ -134,8 +135,8 @@ def build_ui(app):
     button(administration, 'Ver registro de operaciones', app.show_admin_audit).pack(fill='x', pady=(10, 3))
     button(administration, 'Reabrir con privilegios · UAC', app.request_admin_elevation).pack(fill='x', pady=3)
     label(administration, 'Gmail · lectura y borrado protegido')
-    app.gmail_account = ttk.Combobox(administration, values=['dayvermoreta@gmail.com','dayvermoreta21@gmail.com'],state='readonly',font=('Segoe UI',10))
-    app.gmail_account.set('dayvermoreta@gmail.com')
+    app.gmail_account = ttk.Combobox(administration, values=list(GMAIL_ACCOUNTS),state='readonly',font=('Segoe UI',10))
+    app.gmail_account.set(GMAIL_ACCOUNTS[0] if GMAIL_ACCOUNTS else '')
     app.gmail_account.pack(fill='x')
     button(administration,'Permitir mover correos a papelera · Google',app.authorize_gmail_trash).pack(fill='x',pady=5)
     label(administration, 'Autorizar otro destino')

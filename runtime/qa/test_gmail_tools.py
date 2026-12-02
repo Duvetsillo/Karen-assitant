@@ -10,17 +10,31 @@ import gmail_tools as gmail
 from admin_runtime import AdminRuntime,AdminAudit
 from admin_agent import administration_request
 
-ACCOUNT = gmail.ACCOUNTS[0]
+ACCOUNT = 'primary@example.test'
 IDENTITY = '1234567890abcdef'
 
 
 class GmailTests(unittest.TestCase):
     def setUp(self):
+        configured = patch.object(gmail, 'ACCOUNTS', (ACCOUNT,))
+        configured.start()
+        self.addCleanup(configured.stop)
         self.temp = tempfile.TemporaryDirectory()
         self.runtime = AdminRuntime(audit=AdminAudit(Path(self.temp.name)/'audit.db'))
 
     def tearDown(self):
         self.temp.cleanup()
+
+    def test_account_allowlist_is_private_and_can_be_empty(self):
+        with patch.dict('os.environ', {'KAREN_GMAIL_ACCOUNTS': ''}):
+            self.assertEqual(gmail.configured_accounts(), ())
+        with patch.dict('os.environ', {'KAREN_GMAIL_ACCOUNTS': ACCOUNT}):
+            self.assertEqual(gmail.configured_accounts(), (ACCOUNT,))
+
+    def test_private_account_settings_reject_invalid_values(self):
+        with patch.dict('os.environ', {'KAREN_GMAIL_ACCOUNTS': 'not-an-email'}):
+            with self.assertRaises(ValueError):
+                gmail.configured_accounts()
 
     def test_scope_missing_prevents_mutation_and_confirmation(self):
         with patch('gmail_tools.accounts',return_value=[{'account':ACCOUNT,'valid':True,'can_trash':False}]),patch('gmail_tools.command') as command,patch.object(self.runtime,'confirm') as confirm:

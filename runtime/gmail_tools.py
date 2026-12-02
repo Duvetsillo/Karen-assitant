@@ -11,7 +11,24 @@ import uuid
 
 PLANS = Path(__file__).parent / '.private/gmail-plans'
 
-ACCOUNTS = ('dayvermoreta@gmail.com', 'dayvermoreta21@gmail.com')
+
+def configured_accounts():
+    """Load the owner's allowlist from private settings, never from source code."""
+    configured = os.environ.get('KAREN_GMAIL_ACCOUNTS')
+    if configured is not None:
+        values = [item.strip() for item in configured.split(',') if item.strip()]
+    else:
+        settings = Path(__file__).parent / '.private/gmail-accounts.json'
+        if not settings.is_file():
+            return ()
+        values = json.loads(settings.read_text(encoding='utf-8')).get('accounts', [])
+    if not isinstance(values, list) or len(values) > 25 or any(
+            not isinstance(item, str) or not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', item)
+            for item in values):
+        raise ValueError('Configuracion privada de cuentas Gmail no valida.')
+    return tuple(dict.fromkeys(values))
+
+ACCOUNTS = configured_accounts()
 GOG = Path.home() / '.openclaw/bin/gog.exe'
 OAUTH_HOME = Path.home() / '.openclaw/oauth/gog-runtime'
 MODIFY = 'https://www.googleapis.com/auth/gmail.modify'

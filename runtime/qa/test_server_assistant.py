@@ -68,6 +68,39 @@ class ServerAssistantTests(unittest.TestCase):
         self.assertNotIn('never-print', str(caught.exception))
         session.post.return_value.json.assert_not_called()
 
+    def test_oauth_redirect_is_rejected_without_forwarding_secrets(self):
+        session = Mock()
+        session.post.return_value = response({}, 307)
+        with self.assertRaises(server.IntegrationError):
+            server.GmailReader({'client_id': 'fixture', 'refresh_token': 'fixture'}, session).search()
+        self.assertFalse(session.post.call_args.kwargs['allow_redirects'])
+        session.get.assert_not_called()
+
+    def test_gmail_redirect_and_ambient_proxy_are_not_trusted(self):
+        self.assertFalse(server.private_session().trust_env)
+        session = Mock()
+        session.post.return_value = response({'access_token': 'fixture'})
+        session.get.return_value = response({}, 302)
+        with self.assertRaises(server.IntegrationError):
+            server.GmailReader({'client_id': 'fixture', 'refresh_token': 'fixture'}, session).read('a1')
+        self.assertFalse(session.get.call_args.kwargs['allow_redirects'])
+
+    def test_credentials_inside_mail_are_redacted_before_model_input(self):
+        session = Mock()
+        session.post.return_value = response({'access_token': 'fixture'})
+        session.get.return_value = response({'payload': {'mimeType': 'text/plain', 'body': {
+            'data': base64.urlsafe_b64encode(b'password=synthetic-secret Authorization: Bearer synthetic.token').decode()}}})
+        item = server.GmailReader({'client_id': 'fixture', 'refresh_token': 'fixture'}, session).read('a1')
+        self.assertNotIn('synthetic-secret', item['body'])
+        self.assertNotIn('synthetic.token', item['body'])
+
+    def test_unexpected_provider_value_error_is_not_printed(self):
+        with patch.object(sys, 'argv', ['server_assistant.py', 'health']), \
+                patch.object(server, 'load_secrets', side_effect=ValueError('synthetic-private-value')), \
+                patch('builtins.print') as output:
+            self.assertEqual(server.main(), 1)
+        self.assertNotIn('synthetic-private-value', str(output.call_args))
+
     def test_search_limits_are_enforced_before_network(self):
         session = Mock()
         reader = server.GmailReader({}, session)
@@ -111,6 +144,43 @@ class ServerAssistantTests(unittest.TestCase):
         self.assertEqual(start.isoformat(), '2026-12-03T00:00:00-04:00')
         self.assertEqual((end - start).days, 1)
         self.assertEqual(calendar.list_events.call_args.kwargs['credentials'], {'account': 'fixture'})
+
+    def test_calendar_output_omits_internal_urls_and_identifiers(self):
+        calendar = Mock()
+        calendar.calendars.return_value = [{'name': 'Fixture', 'url': 'https://private.invalid/account'}]
+        calendar.list_events.return_value = [{'calendar': 'Fixture', 'title': 'Meeting',
+            'start': '2026-12-02', 'end': None, 'uid': 'private-internal-id'}]
+        with patch.dict(sys.modules, {'icloud_calendar': calendar}):
+            listings = server.calendar_read({}, 'calendars')
+            events = server.calendar_read({}, 'today')
+        self.assertNotIn('private.invalid', json.dumps(listings))
+        self.assertNotIn('private-internal-id', json.dumps(events))
+
+    def test_even_malformed_date_headers_are_redacted(self):
+        session = Mock()
+        session.post.return_value = response({'access_token': 'fixture'})
+        session.get.return_value = response({'payload': {'headers': [
+            {'name': 'Date', 'value': 'password=synthetic-hidden'}]}})
+        item = server.GmailReader({'client_id': 'fixture', 'refresh_token': 'fixture'}, session).read('a1')
+        self.assertNotIn('synthetic-hidden', item['date'])
+
+    def test_caldav_requires_tls_and_ignores_ambient_proxy(self):
+        import icloud_calendar
+        library = Mock()
+        with patch.dict(sys.modules, {'caldav': library}):
+            client = icloud_calendar.connect({'account': 'fixture', 'password': 'fixture'})
+        self.assertFalse(client.session.trust_env)
+        self.assertTrue(library.DAVClient.call_args.kwargs['ssl_verify_cert'])
+        self.assertTrue(library.DAVClient.call_args.kwargs['require_tls'])
+
+    def test_model_output_is_redacted_and_cannot_redirect(self):
+        session = Mock()
+        session.post.return_value = response({'message': {'content': 'password=synthetic-secret'},
+                                              'done_reason': 'stop'})
+        with patch.object(server, 'collect_sources', return_value=({'correo': {'messages': []}}, [])):
+            result = server.briefing({}, session)
+        self.assertNotIn('synthetic-secret', result)
+        self.assertFalse(session.post.call_args.kwargs['allow_redirects'])
 
     def test_failed_sources_are_not_reported_as_empty(self):
         with patch.object(server, 'calendar_read', side_effect=RuntimeError('private')), \
