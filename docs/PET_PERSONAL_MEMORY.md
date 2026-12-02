@@ -29,11 +29,12 @@ privadas y no se infieren atributos sensibles a partir de fotos o música.
 .\start_pet.ps1
 ```
 
-El lanzador lee `KAREN_CORE_DB` del proceso o de la configuración del usuario
-Windows, verifica rutas y arranca el Pet de `runtime/desktop-pet`. Acepta
-`-PetRoot`, `-CoreDatabase` y `-ProjectRoot` si las instalaciones están en otras
-carpetas. Requiere código y dependencias del Pet ya preparados; no descarga
-modelos ni crea otra base. Desde código, `npm run dev` compila y abre Electron.
+El lanzador busca primero el Pet en `pet/` y recurre a `runtime/desktop-pet`
+si la primera carpeta carece de `package.json`. `-PetRoot` selecciona una
+carpeta explícita. Para la base, la prioridad es `-CoreDatabase`, luego
+`KAREN_CORE_DB` del proceso y por último `KAREN_CORE_DB` del usuario de Windows.
+`-ProjectRoot` permite indicar la carpeta de recursos de voz. El arranque desde
+código requiere las dependencias instaladas. `npm run dev` compila y abre Electron.
 
 Un Pet ya abierto necesita reiniciarse para tomar una variable de entorno nueva.
 Este lanzador lee también la configuración persistente, aunque la consola o el
