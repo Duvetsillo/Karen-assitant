@@ -58,6 +58,30 @@ el `doctor --fix --non-interactive` oficial desde una shell independiente;
 reiniciar y comprobar conexión y auditorías. No omitir la verificación del payload.
 Conservar respaldos privados del estado antes de mantener dependencias.
 
+### Comprobación manual de mantenimiento
+
+`deploy/server/audit_dependencies.py` comprueba sin modificar paquetes la versión
+de Node, runtime/canal, dependencias raíz, ausencia de copias bundled antiguas y
+las dos auditorías npm. Mantener `security-policy.json` junto al script y usar el
+PATH del Node del servidor:
+
+```sh
+PATH=/opt/karen-node/bin:/usr/bin:/bin python3 /opt/karen-tools/audit_dependencies.py \
+  --core /opt/karen-openclaw --channel RUTA_PROYECTO_NPM_OFICIAL_DEL_CANAL
+```
+
+Salida JSON limitada a checks y recuentos, sin respuestas brutas del registro ni
+rutas privadas. Devuelve código distinto de cero si falla un check o el registro
+no responde. No repara nada ni se ejecuta como tarea programada o herramienta del
+modelo. Aceptación real: ambos proyectos activos correctos, sin avisos. Pruebas
+de mantenimiento: siete correctas (cinco del auditor y dos de la poda), con datos
+temporales, incluyendo reintroducción de bundle y errores sin filtración.
+
+Arranque automático del contenedor y servicios Karen/Ollama comprobado como
+habilitado. La rutina del servidor está habilitada y la anterior del PC sigue
+deshabilitada. Esto verifica configuración; no sustituye un apagado físico del PC
+ni acredita la entrega de un mensaje futuro.
+
 En el adaptador desplegar también `karen_core2/__init__.py` y `privacy.py` como
 archivos del Core de solo lectura. Los informes brutos, credenciales y datos
 operativos personales se conservan fuera del repositorio y de esta nota.

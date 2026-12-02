@@ -1,5 +1,14 @@
 # Roadmap por fases
 
+## Karen en servidor: cierre de pendientes
+
+- [x] Auditor manual reproducible de dependencias, con salida sin datos privados.
+- [x] Comprobar arranque automático y una única rutina matutina activa en servidor.
+- [ ] Confirmar recepción matutina real; la ejecución de aceptación fue sin entrega.
+- [ ] Comprobar funcionamiento con el PC físicamente apagado.
+- [ ] Resolver visibilidad del repositorio con el propietario; historial público
+  conserva datos personales. No reescribirlo sin autorización específica.
+
 
 ## Nitidez y conversación de escritorio
 

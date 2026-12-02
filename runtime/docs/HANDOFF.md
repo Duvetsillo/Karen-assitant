@@ -2,6 +2,13 @@
 
 ## Privacidad del servidor — 2026-12-02
 
+Continuación: auditor manual `deploy/server/audit_dependencies.py` instalado y
+ejecutado en ambos proyectos npm activos, sin avisos. Siete pruebas focalizadas
+correctas; no instala paquetes ni se añadió a herramientas/cron. Arranque
+automático del contenedor/servicios habilitado y tarea antigua del PC desactivada.
+Solo existe evidencia de runner sin entrega; recepción real y apagado físico
+siguen pendientes. Ver sección de mantenimiento en el informe de privacidad.
+
 Revisión aplicada: cuentas privadas fuera del código, redacción de secretos,
 redirecciones/proxies bloqueados en lectores y Ollama solo loopback. Node y
 dependencias corregidos; auditorías activas sin avisos. WhatsApp oficial conectado,

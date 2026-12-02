@@ -2,6 +2,10 @@
 
 ## Privacidad del servidor — 2026-12-02
 
+Auditor manual de dependencias desplegado y ejecutado sin modificar paquetes:
+ambas instalaciones activas correctas, siete pruebas de mantenimiento correctas.
+Arranque automático habilitado; no certifica prueba física con el PC apagado.
+
 Aplicada y verificada la revisión en SECURITY_REVIEW_2026-12-02.md: 452 pruebas,
 lectores disponibles, WhatsApp oficial conectado y dos auditorías npm sin avisos.
 API del modelo aislada en loopback; configuración personal fuera del código.
