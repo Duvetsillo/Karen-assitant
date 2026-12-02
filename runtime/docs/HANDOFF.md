@@ -1,5 +1,14 @@
 # Checkpoint de desarrollo — 2026-11-26
 
+## Privacidad del servidor — 2026-12-02
+
+Revisión aplicada: cuentas privadas fuera del código, redacción de secretos,
+redirecciones/proxies bloqueados en lectores y Ollama solo loopback. Node y
+dependencias corregidos; auditorías activas sin avisos. WhatsApp oficial conectado,
+fuentes reales disponibles y 452 pruebas correctas. Repositorio público e historial
+con datos personales: decisión de visibilidad pendiente; sin reescritura histórica.
+Ver SECURITY_REVIEW_2026-12-02.md para evidencia, mantenimiento y límites.
+
 ## Karen en servidor — 2026-12-02
 
 Desplegadas lecturas Gmail/iCloud y resumen matutino con modelo local, wrappers

@@ -1,5 +1,12 @@
 # Estado comprobado — 2026-11-26
 
+## Privacidad del servidor — 2026-12-02
+
+Aplicada y verificada la revisión en SECURITY_REVIEW_2026-12-02.md: 452 pruebas,
+lectores disponibles, WhatsApp oficial conectado y dos auditorías npm sin avisos.
+API del modelo aislada en loopback; configuración personal fuera del código.
+El historial público conserva datos personales; cambio de visibilidad pendiente.
+
 ## Karen en servidor — 2026-12-02
 
 Funciones de lectura de Gmail/iCloud y resumen matutino desplegadas mediante

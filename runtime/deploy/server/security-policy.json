@@ -1,0 +1,18 @@
+{
+  "node": "24.22.1",
+  "runtime": "2026.9.5",
+  "channel": "2026.9.5",
+  "overrides": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@stablelib/ed25519": "2.1.1",
+    "minimatch": "11.0.10",
+    "tar": "8.1.0",
+    "undici": "8.14.0",
+    "ws": "8.23.1",
+    "zod": "4.6.7",
+    "music-metadata": "11.16.0"
+  },
+  "rootDependencies": {"ws": "8.23.1", "music-metadata": "11.16.0"},
+  "postInstallCheck": "prune_bundled_dependencies.py DEPLOYMENT; npm audit --omit=dev",
+  "note": "Pruning removes stale bundled duplicates; Node resolves the installed patched root packages. Reapply and re-audit after every install."
+}

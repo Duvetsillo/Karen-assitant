@@ -96,6 +96,13 @@ evidencia por separado. Conservar datos de aceptación privados fuera de Git.
 
 ## Verificación
 
+Revisión de privacidad y mantenimiento de dependencias:
+[SECURITY_REVIEW_2026-12-02.md](SECURITY_REVIEW_2026-12-02.md).
+El endpoint Ollama debe quedar en `127.0.0.1:11434`; el acceso del PC usa SSH.
+El adaptador reutiliza `karen_core2.privacy`: incluir ese módulo y su paquete
+al instalarlo. Deshabilitar búsqueda semántica externa del gateway si no se usa
+un proveedor local explícito (`memory.search.enabled=false` en este despliegue).
+
 `python -m unittest discover -s qa -p 'test_server_assistant.py'` prueba límites,
 ID de Gmail, métodos de red de solo lectura, redacción de errores OAuth,
 ventanas de calendario, credenciales, fallos parciales y generación sin tools.
