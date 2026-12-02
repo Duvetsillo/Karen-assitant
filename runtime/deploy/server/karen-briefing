@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /opt/karen-tools/venv/bin/python /opt/karen-tools/server_assistant.py briefing

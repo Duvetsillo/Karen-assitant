@@ -82,11 +82,11 @@ def calendars(credentials=None):
         return [{'name': c.get_display_name(), 'url': str(c.url)} for c in client.principal().calendars()]
 
 
-def list_events(start, end):
+def list_events(start, end, credentials=None):
     if start.tzinfo is None or end.tzinfo is None or not start < end or end-start > timedelta(days=32):
         raise ValueError('Consulta fechas con zona horaria, inicio anterior al fin y hasta 32 días.')
     output = []
-    with connect() as client:
+    with (connect(credentials) if credentials is not None else connect()) as client:
         for calendar in client.principal().calendars():
             for event in calendar.search(start=start, end=end, event=True, expand=True):
                 component = event.get_icalendar_component()

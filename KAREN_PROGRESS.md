@@ -1,5 +1,16 @@
 # Karen — repositorio e integración del runtime
 
+## 2026-12-02 — Integraciones de lectura para el servidor Karen
+
+Añadidos adaptador Linux de Gmail/iCloud, resumen matutino con Ollama local,
+wrappers restringidos y unidad systemd de usuario sin privilegios. Credenciales
+mediante LoadCredentialEncrypted; no se incorporan configuración ni datos
+personales al repositorio. El resumen nunca ejecuta texto generado por el modelo.
+Suite runtime: 436 pruebas correctas; adaptador final: 12 pruebas correctas.
+Lectura real desde el servidor verificada para ambas fuentes. Conversación,
+previsualización y cambio del canal/tarea todavía en aceptación de despliegue.
+Operación y límites: `runtime/docs/SERVER_ASSISTANT.md`; evidencia privada en Obsidian.
+
 Fecha: 24 de noviembre de 2026.
 
 ## Destino correcto

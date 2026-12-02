@@ -1,0 +1,25 @@
+[Unit]
+Description=Karen personal assistant
+After=network-online.target ollama.service
+Wants=network-online.target
+
+[Service]
+User=karen
+Group=karen
+WorkingDirectory=/var/lib/karen
+Environment="HOME=/var/lib/karen"
+Environment="PATH=/opt/karen-node/bin:/opt/karen-openclaw/node_modules/.bin:/usr/local/bin:/usr/bin:/bin"
+Environment="NODE_OPTIONS=--dns-result-order=ipv4first --no-network-family-autoselection"
+LoadCredentialEncrypted=integrations.json:/etc/karen/integrations.cred
+ExecStart=/opt/karen-openclaw/node_modules/.bin/openclaw gateway run --bind loopback --port 18789
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/karen
+
+[Install]
+WantedBy=multi-user.target

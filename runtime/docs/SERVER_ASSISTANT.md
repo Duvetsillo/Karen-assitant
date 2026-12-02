@@ -1,0 +1,80 @@
+# Karen: asistente independiente del PC
+
+`server_assistant.py` ofrece lectura de Gmail e iCloud y un resumen matutino
+con Ollama local. El scheduler y el transporte de mensajes pertenecen a OpenClaw;
+este adaptador no envía mensajes, modifica correo ni escribe eventos.
+La memoria y la voz del Pet no se migran automáticamente con el modelo.
+
+## Despliegue
+
+La instancia Linux usa un usuario `karen` sin privilegios, home `/var/lib/karen`,
+OpenClaw en `/opt/karen-openclaw`, Node en `/opt/karen-node` y los adaptadores en
+`/opt/karen-tools`. El modelo elegido es `qwen3.5:9b`, servido por Ollama local.
+No requiere una API de inferencia de pago ni una conexión con el PC.
+
+Instalar `server_assistant.py`, `icloud_calendar.py` y las dependencias
+`requirements-calendar.txt` en el entorno `/opt/karen-tools/venv`. Instalar los
+wrappers de `deploy/server/` en `/opt/karen-tools/bin`, propiedad de root y modo
+0755. La unidad systemd incluida ejecuta el gateway bajo el usuario de servicio.
+
+El archivo cifrado `/etc/karen/integrations.cred` debe contener un objeto JSON
+con `icloud.account`, `icloud.password`, `gmail.client_id`,
+`gmail.client_secret` y `gmail.refresh_token`. Se aprovisiona por stdin seguro
+usando `systemd-creds encrypt --with-key=host --name=integrations.json`.
+No incluir secretos, sesiones de canales ni configuración personal en Git.
+`LoadCredentialEncrypted` entrega la credencial en un montaje de solo lectura;
+el adaptador admite el modo 0440 de systemd dentro de su directorio privado.
+
+Configurar OpenClaw con la API nativa Ollama `http://127.0.0.1:11434`, modelo
+local explícito y sin proveedores cloud de fallback. Su perfil conversacional
+permite únicamente `exec` para `/opt/karen-tools/bin/karen-read` y herramientas
+de memoria, con denegación por defecto y sin shell libre. Importar la política
+mediante `openclaw approvals set --gateway --file`: la versión usada almacena
+aprobaciones en SQLite, no en el antiguo `exec-approvals.json`.
+
+No añadir `RestrictSUIDSGID=true` a esta unidad: en systemd 255 bloquea
+`openat2` con ENOSYS, que el guard de archivos del gateway necesita. Se conservan
+usuario sin privilegios, `NoNewPrivileges`, filesystem protegido y allowlist.
+Las opciones de Node fuerzan IPv4 para evitar timeouts de selección de familia
+observados en el entorno de despliegue; no cambian la red global del host.
+
+## Rutina y consultas
+
+```text
+karen-read health
+karen-read calendar today
+karen-read calendar tomorrow
+karen-read calendar week
+karen-read mail search --query "in:inbox newer_than:7d" --max 5
+karen-read mail read --id ID_OBTENIDO_EN_BUSQUEDA
+karen-briefing
+```
+
+El resumen consulta eventos de hoy y hasta cinco correos no leídos importantes
+o destacados de las últimas 24 horas. Recupera el cuerpo de cada correo y lo
+marca como no confiable. La generación usa una petición fija sin herramientas;
+su salida nunca se interpreta como código o comandos. Si falla una fuente,
+lo comunica; si falla la generación, devuelve los recuentos realmente leídos.
+No presenta una fuente fallida como agenda o bandeja vacía.
+
+Crear una única tarea OpenClaw de tipo comando con argv fijo
+`["/opt/karen-tools/bin/karen-briefing"]`, el horario y destinatario originales,
+zona horaria explícita, timeout de 900 segundos y entrega requerida. Prepararla
+deshabilitada. Antes del cambio, verificar las lecturas y una previsualización
+sin entrega. Transferir el canal y deshabilitar la tarea antigua antes de
+habilitar la nueva. Nunca ejecutar una prueba de entrega adicional sin encargo.
+Si falla el cambio de canal, restaurar el estado anterior y mantener la tarea
+nueva deshabilitada. No mantener dos gateways activos con la misma sesión.
+
+`health` solo muestra disponibilidad y recuentos. Las pruebas de chat no prueban
+la entrega de WhatsApp ni un arranque físico del servidor; registrar cada
+evidencia por separado. Conservar datos de aceptación privados fuera de Git.
+
+## Verificación
+
+`python -m unittest discover -s qa -p 'test_server_assistant.py'` prueba límites,
+ID de Gmail, métodos de red de solo lectura, redacción de errores OAuth,
+ventanas de calendario, credenciales, fallos parciales y generación sin tools.
+La suite completa del runtime también debe pasar. El despliegue real exige
+comprobar `health`, generación con el modelo elegido, restricciones de exec,
+la tarea programada y la conexión del canal en el servicio definitivo.
