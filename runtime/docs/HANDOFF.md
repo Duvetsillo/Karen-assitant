@@ -1,5 +1,26 @@
 # Checkpoint de desarrollo — 2026-11-26
 
+## Identidad: comparación y paquete revisado — 2026-12-02
+
+Continuación publicada en 00f0ca9. Las pruebas reales revelaron preguntas en
+modo pasivo y truncamiento; se corrigieron instrucciones, sin ocultar fallos.
+Comparación final de un caso ficticio: proactivo una pregunta, 14,529 s;
+pasivo una frase sin preguntas, 31,261 s; ambos stop. Calidad semántica general
+pendiente. Evidencia en PERSONALITY_COMPARISON_2026-12-02.json.
+Regresión final: 468 pruebas correctas en 77,645 s, Python 3.11 y datos horarios
+existentes mediante PYTHONTZPATH temporal; focalizadas 11/3/25 correctas.
+
+Paquete local revisado: runtime/.private/cognitive-phase1-release-20261202-r2,
+cinco archivos, hashes y copias previas. Perfil propuesto separado en
+/etc/karen-personality.json, root:karen 0640; /etc/karen es root 0700 y no debe
+abrirse. Adaptador instalado coincide con su predecesor comprobado. Candidato
+importado en memoria en Linux con prueba sintética, sin instalación.
+
+Siguiente paso: obtener excepción explícita a «sin […] despliegues en Proxmox»
+de runtime/AGENTS.md antes de instalar. Plan concreto, reversión y límites en
+PERSONALITY_INSTALL_REVIEW.md. No hay autorización nueva registrada aquí.
+No se reiniciaron servicios ni cambiaron cron, permisos, conexiones o Pet.
+
 ## Evolución cognitiva — 2026-12-02
 
 Nueva directiva: servidor prioritario y PC opcional. Auditoría inicial y primer

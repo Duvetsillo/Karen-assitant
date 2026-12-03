@@ -7,6 +7,11 @@ La memoria y la voz del Pet no se migran automáticamente con el modelo.
 
 ## Evolución de identidad — fuentes de 2026-12-02
 
+Preparación posterior: [PERSONALITY_INSTALL_REVIEW.md](PERSONALITY_INSTALL_REVIEW.md).
+Comparación de perfiles y 468 pruebas correctas. Paquete local, sin instalación;
+cinco destinos revisados, perfil fuera del directorio privado de credenciales y
+reversión por hashes. Restricción vigente de AGENTS requiere excepción explícita.
+
 El adaptador del resumen reutiliza ahora `personal_profile.py` en contexto
 `focused`: conserva hechos y brevedad, sin humor ni preguntas nuevas. Una
 instalación de estas fuentes debe incluir ese módulo. Un perfil inválido conserva

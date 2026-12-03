@@ -9,6 +9,10 @@ Fases y aceptación en COGNITIVE_EVOLUTION.md, independientes del roadmap anteri
 - [x] Primer incremento de identidad: 14 parámetros, persistencia compatible,
   generador compartido, CLI y contexto sobrio del resumen.
 - [x] Petición real a Qwen del servidor con datos ficticios y sin herramientas.
+- [x] Comparación real de un caso proactivo/pasivo; corrección tras fallos,
+  verificador reproducible y paquete reversible con permisos revisados.
+- [ ] Autorizar excepción a la restricción de despliegue de AGENTS para instalar
+  los cinco archivos revisados; no se deriva de documentación ni de pruebas.
 - [ ] Cerrar fase 1: revisar/instalar identidad y adaptador, comparar perfiles y
   verificar coherencia del servicio. Conectar expresión audiovisual en fase 9.
 - [ ] Fases 2–11: memoria en servidor, Conóceme, autonomía acotada, orquestación,

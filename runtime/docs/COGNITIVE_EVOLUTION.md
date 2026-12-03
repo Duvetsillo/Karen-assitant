@@ -1,5 +1,9 @@
 # Evolución cognitiva de Karen — 2026-12-02
 
+Continuación: comparación de perfiles, fallos observados, corrección, 468 pruebas
+y paquete de instalación en [PERSONALITY_INSTALL_REVIEW.md](PERSONALITY_INSTALL_REVIEW.md).
+La instalación requiere excepción explícita al AGENTS vigente y sigue pendiente.
+
 Esta hoja de continuidad corresponde a la nueva directiva de identidad, memoria
 personal y autonomía. Sus fases son independientes de la numeración histórica
 de PERSONAL_AI_UPGRADE.md. El objetivo es ejecutar el núcleo en servidor, con el

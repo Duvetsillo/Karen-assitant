@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-02",
+  "synthetic": true,
+  "tools": false,
+  "interpretation": "Controles superficiales de dos perfiles en un único caso ficticio; no aceptación semántica general ni benchmark de latencia.",
+  "cpu_only_requested": true,
+  "delivery": false,
+  "remote_writes": false,
+  "runs": [
+    {
+      "passed": false,
+      "cases": [
+        {
+          "case": "proactive",
+          "prompt_sha256": "d9b087c31473b428f4a01c3f0afb94b1313caa134220b6e4a380704ba95a6903",
+          "model": "qwen3.5:9b",
+          "done": true,
+          "done_reason": "length",
+          "seconds": 65.465,
+          "prompt_eval_count": 699,
+          "eval_count": 160
+        },
+        {
+          "case": "passive",
+          "prompt_sha256": "3f6464e801e347b90b5eb6fabd86d0a03ffb315a81192ca70f45b60d0f56cc48",
+          "model": "qwen3.5:9b",
+          "done": true,
+          "done_reason": "stop",
+          "seconds": 30.115,
+          "prompt_eval_count": 569,
+          "eval_count": 42
+        }
+      ],
+      "surface_checks": {
+        "completed_without_truncation": false,
+        "distinct_prompts": true,
+        "proactive_question": true,
+        "passive_without_question": false
+      }
+    },
+    {
+      "passed": false,
+      "cases": [
+        {
+          "case": "proactive",
+          "prompt_sha256": "871f6dc0f069f52c755ea84cf9256bbaece95e152ca2a58cd450f260084c75ca",
+          "model": "qwen3.5:9b",
+          "done": true,
+          "done_reason": "stop",
+          "seconds": 43.208,
+          "prompt_eval_count": 750,
+          "eval_count": 73
+        },
+        {
+          "case": "passive",
+          "prompt_sha256": "32add714cdf6eb9783d597cf9ff74a84c6e84b3109407fbea374d62610eedeae",
+          "model": "qwen3.5:9b",
+          "done": true,
+          "done_reason": "stop",
+          "seconds": 39.119,
+          "prompt_eval_count": 658,
+          "eval_count": 70
+        }
+      ],
+      "surface_checks": {
+        "completed_without_truncation": true,
+        "distinct_prompts": true,
+        "proactive_question": true,
+        "passive_without_question": false
+      }
+    },
+    {
+      "passed": true,
+      "cases": [
+        {
+          "case": "proactive",
+          "prompt_sha256": "871f6dc0f069f52c755ea84cf9256bbaece95e152ca2a58cd450f260084c75ca",
+          "model": "qwen3.5:9b",
+          "done": true,
+          "done_reason": "stop",
+          "seconds": 14.529,
+          "prompt_eval_count": 750,
+          "eval_count": 73
+        },
+        {
+          "case": "passive",
+          "prompt_sha256": "5b758e2b35eb4fd6639a11f0db9c628b7e22dea0391798ce8d41467ab256ed13",
+          "model": "qwen3.5:9b",
+          "done": true,
+          "done_reason": "stop",
+          "seconds": 31.261,
+          "prompt_eval_count": 721,
+          "eval_count": 18
+        }
+      ],
+      "surface_checks": {
+        "completed_without_truncation": true,
+        "distinct_prompts": true,
+        "proactive_question": true,
+        "passive_without_question": true
+      }
+    }
+  ]
+}

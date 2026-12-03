@@ -1,5 +1,15 @@
 # Estado comprobado — 2026-11-26
 
+## Comparación de identidad y preparación — 2026-12-02
+
+Código publicado en 00f0ca9: controles más claros de modo pasivo y brevedad;
+verificador remoto reproducible sin datos privados. Comparación final real:
+proactivo una pregunta y pasivo ninguna, ambos stop; resultados iniciales
+fallidos conservados. No certifica calidad semántica general ni autonomía.
+468 pruebas correctas en 77,645 s. Paquete de cinco archivos listo fuera de Git;
+instalación sujeta a excepción explícita al AGENTS vigente. Servicio activo sin
+cambios. Ver PERSONALITY_INSTALL_REVIEW.md.
+
 ## Evolución cognitiva — 2026-12-02
 
 Auditoría inicial en COGNITIVE_EVOLUTION.md. Identidad compartida en fuentes:

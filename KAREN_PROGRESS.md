@@ -1,5 +1,16 @@
 # Karen — repositorio e integración del runtime
 
+## 2026-12-02 — Comparación real de personalidad
+
+Publicados controles más claros del perfil pasivo, brevedad y verificador remoto
+en 00f0ca9. Primeras pruebas reales fallaron; evidencia conservada. Prueba final
+de un caso ficticio: proactivo una pregunta, pasivo una frase sin preguntas,
+ambos stop, 14,529/31,261 s. No certifica calidad semántica general.
+468 pruebas correctas en 77,645 s, datos horarios existentes y Pet sin cambios.
+Paquete reversible de cinco archivos preparado fuera de Git; importación del
+candidato en Linux y prueba sintética correctas. Instalación pendiente de
+excepción explícita al AGENTS vigente; plan en runtime/docs/PERSONALITY_INSTALL_REVIEW.md.
+
 ## 2026-12-02 — Primer incremento de evolución cognitiva
 
 Auditoría inicial y nueva hoja de fases en runtime/docs/COGNITIVE_EVOLUTION.md.
