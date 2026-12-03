@@ -1,5 +1,18 @@
 # Estado comprobado — 2026-11-26
 
+## Evolución cognitiva — 2026-12-02
+
+Auditoría inicial en COGNITIVE_EVOLUTION.md. Identidad compartida en fuentes:
+14 parámetros persistentes, compatibilidad de perfiles previos, exportación CLI
+y contexto sobrio del resumen, sin ampliar permisos. Primera respuesta real de
+Qwen con prompt final: 32,399 s, caso ficticio y sin entrega. No se desplegó el
+código nuevo ni se sustituyó el bootstrap activo. No certifica autonomía,
+aprendizaje continuo, voz, visión ni PC físicamente apagado. Instalación y
+comparación entre perfiles pendientes; conservar criterios de cierre por fase.
+Regresión: 464 pruebas Python correctas en 79,695 s; focalizadas 10 y 25
+correctas. Código publicado en d2d4715. Datos horarios existentes reutilizados
+solo para el proceso de prueba; sin nuevas dependencias.
+
 ## Latencia de WhatsApp — 2026-12-02
 
 Identificado coste de contexto en CPU: una petición real invirtió 201.774 s en

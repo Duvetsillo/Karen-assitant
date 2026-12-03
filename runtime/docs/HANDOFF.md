@@ -1,5 +1,26 @@
 # Checkpoint de desarrollo — 2026-11-26
 
+## Evolución cognitiva — 2026-12-02
+
+Nueva directiva: servidor prioritario y PC opcional. Auditoría inicial y primer
+incremento de fase 1 en COGNITIVE_EVOLUTION.md; no usar la numeración histórica
+para declarar cerradas las once fases nuevas. Repositorio canónico conservado.
+Perfil existente ampliado con 14 parámetros, validación, CLI y exportación de
+identidad; consumidor común para runtime y resumen sobrio del servidor. Ajustes
+anteriores prevalecen. Perfil inválido conserva los recuentos del resumen.
+
+Aceptación final directa con Qwen del servidor y datos ficticios: 32,399 s,
+708 tokens de entrada, 27 de salida, finalización stop y pregunta pertinente.
+No hubo herramientas, entrega de mensajes ni inferencia del PC. El bootstrap
+activo y el adaptador instalado no se cambiaron. Instalación y comparación de
+comportamiento entre perfiles pendientes; no hay autonomía espontánea nueva.
+Memoria y voz siguen sin migrarse. Continuar con instalación revisada de fase 1
+antes de fase 2; preservar la rutina matutina única. Las nuevas pruebas usan
+perfiles temporales. Regresión final: 464 pruebas correctas en 79,695 s sobre
+Python 3.11 con PYTHONTZPATH temporal hacia los datos horarios ya instalados;
+10 pruebas de personalidad y 25 del adaptador también correctas. Implementación
+publicada en d2d4715. Sin cambios de Pet, no se repite su compilación.
+
 ## Latencia de WhatsApp — 2026-12-02
 
 Identificado coste de contexto en CPU: una petición real invirtió 201.774 s en

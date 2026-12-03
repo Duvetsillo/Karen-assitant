@@ -5,6 +5,21 @@ con Ollama local. El scheduler y el transporte de mensajes pertenecen a OpenClaw
 este adaptador no envía mensajes, modifica correo ni escribe eventos.
 La memoria y la voz del Pet no se migran automáticamente con el modelo.
 
+## Evolución de identidad — fuentes de 2026-12-02
+
+El adaptador del resumen reutiliza ahora `personal_profile.py` en contexto
+`focused`: conserva hechos y brevedad, sin humor ni preguntas nuevas. Una
+instalación de estas fuentes debe incluir ese módulo. Un perfil inválido conserva
+el fallback de recuentos verificados, sin consultar el modelo ni revelar el error
+privado. `KAREN_PERSONALITY_FILE` selecciona el JSON privado; no compartirlo con
+el PC ni añadir edición de personalidad a la allowlist de lectura.
+
+El CLI `personal_profile.py render-identity` permite revisar el texto de identidad
+para el workspace del gateway. No lo instala. Este incremento está probado en
+fuentes y mediante una petición sintética a Ollama del servidor; no se desplegó
+el adaptador nuevo ni se reemplazó el bootstrap activo. La hoja de fases y los
+límites están en [COGNITIVE_EVOLUTION.md](COGNITIVE_EVOLUTION.md).
+
 ## Despliegue
 
 La instancia Linux usa un usuario `karen` sin privilegios, home `/var/lib/karen`,

@@ -1,5 +1,20 @@
 # Karen — repositorio e integración del runtime
 
+## 2026-12-02 — Primer incremento de evolución cognitiva
+
+Auditoría inicial y nueva hoja de fases en runtime/docs/COGNITIVE_EVOLUTION.md.
+Se reutiliza el perfil de personalidad con 14 parámetros validados, compatibilidad
+de archivos anteriores, CLI y exportación de identidad. Runtime y resumen del
+servidor comparten el generador; contexto sobrio y permisos anteriores prevalecen.
+Qwen real del servidor respondió al prompt final en 32,399 s, 708 tokens de
+entrada y 27 de salida, con datos ficticios y sin herramientas ni entrega.
+No se instalaron estas fuentes en Proxmox ni se reemplazó la identidad activa.
+No cambia Pet, voz, modelo, configuración real ni la rutina matutina. Instalación
+y comparación entre perfiles pendientes antes de cerrar fase 1.
+Implementación publicada en d2d4715. Regresión final: 464 pruebas correctas en
+79,695 s, Python 3.11; 10 de personalidad y 25 del adaptador correctas.
+Se reutilizó tzdata instalado mediante PYTHONTZPATH temporal. Pet sin cambios.
+
 ## 2026-12-02 — Latencia del servidor
 
 Detectado procesamiento de contexto en CPU como coste dominante: 201.774 s de

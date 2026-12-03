@@ -1,5 +1,20 @@
 # Roadmap por fases
 
+## Nueva directiva: evolución cognitiva — 2026-12-02
+
+Fases y aceptación en COGNITIVE_EVOLUTION.md, independientes del roadmap anterior.
+
+- [x] Auditoría inicial: destino canónico, servicios, capacidades declaradas del
+  modelo y componentes reutilizables; límites y pendientes explícitos.
+- [x] Primer incremento de identidad: 14 parámetros, persistencia compatible,
+  generador compartido, CLI y contexto sobrio del resumen.
+- [x] Petición real a Qwen del servidor con datos ficticios y sin herramientas.
+- [ ] Cerrar fase 1: revisar/instalar identidad y adaptador, comparar perfiles y
+  verificar coherencia del servicio. Conectar expresión audiovisual en fase 9.
+- [ ] Fases 2–11: memoria en servidor, Conóceme, autonomía acotada, orquestación,
+  Dream Cycle, investigación, visión, expresión, Karen Mind y aceptación integral.
+- [ ] Mantener pendientes operativos anteriores de entrega real y PC apagado.
+
 ## Karen en servidor: cierre de pendientes
 
 - [x] Diagnosticar coste de contexto y conservar modelo cargado; caché interna verificada.
