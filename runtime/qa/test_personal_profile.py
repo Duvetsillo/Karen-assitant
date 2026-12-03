@@ -124,3 +124,17 @@ class PersonalityTests(unittest.TestCase):
             prompt = personality(suggestions=False)
         self.assertIn('No propongas temas', prompt)
         self.assertNotIn('propone próximos', prompt)
+        self.assertIn('no formules preguntas de seguimiento', prompt)
+
+    def test_casual_brevity_and_question_limit_preserve_explicit_detailed_preference(self):
+        normal = instructions(DEFAULTS)
+        self.assertIn('una a tres frases', normal)
+        self.assertIn('como máximo una pregunta', normal)
+        detailed = instructions({**DEFAULTS, 'verbosity': 'detailed'})
+        self.assertNotIn('una a tres frases', detailed)
+        self.assertIn('Desarrolla los detalles', detailed)
+        passive = instructions({**DEFAULTS, 'initiative': 'passive'})
+        self.assertTrue(passive.startswith('Modo pasivo.'))
+        self.assertIn('Iniciativa desactivada', passive)
+        self.assertNotIn('como máximo una pregunta', passive)
+        self.assertIn('si el usuario las solicita explícitamente', passive)
