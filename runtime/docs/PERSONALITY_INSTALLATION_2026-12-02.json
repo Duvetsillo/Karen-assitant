@@ -1,0 +1,84 @@
+{
+  "date": "2026-12-02",
+  "status": "installed-gateway-verified",
+  "authorized_files": 5,
+  "personality_source_commit": "00f0ca9",
+  "wrapper_source_commit": "a94a6b9",
+  "installed_hashes_verified": true,
+  "rollback_test": "temporary-files-only",
+  "private_backup_created": true,
+  "service_user_read_only_profile": true,
+  "service_user_synthetic_briefing": "passed",
+  "readers_available": [
+    "calendario",
+    "correo"
+  ],
+  "gateway": {
+    "provider": "ollama",
+    "model": "qwen3.5:9b",
+    "gateway_seconds": 193.728,
+    "gateway_status": "ok",
+    "bootstrap_identity_chars": 2919,
+    "bootstrap_truncated": false,
+    "synthetic_tool_calls": 0,
+    "delivery_requested": false
+  },
+  "gateway_tokens": {
+    "input": 4310,
+    "output": 63,
+    "cacheRead": 0,
+    "cacheWrite": 0,
+    "total": 4373
+  },
+  "preserved": {
+    "services_same_pids": true,
+    "config_and_cron_unchanged": true,
+    "preserved_workspace_instructions": true,
+    "scheduled_jobs": 2,
+    "single_briefing_job": true
+  },
+  "limits": [
+    "No WhatsApp delivery test.",
+    "No physical PC shutdown test.",
+    "Memory and voice of Pet not migrated.",
+    "Semantic behavior beyond the tested cases remains unverified.",
+    "CPU first-turn latency remains high."
+  ],
+  "files": [
+    {
+      "destination": "/opt/karen-tools/server_assistant.py",
+      "sha256": "58d040fb59cf1f7d601e251382aa08692c75340b5fa33a7f32f72e97a3f6b18b",
+      "owner": "root",
+      "group": "root",
+      "mode": "0644"
+    },
+    {
+      "destination": "/opt/karen-tools/personal_profile.py",
+      "sha256": "6c861a4090340406fed21fb92673931cbc69a7bcb3e05e0e50903ac40d55450c",
+      "owner": "root",
+      "group": "root",
+      "mode": "0644"
+    },
+    {
+      "destination": "/opt/karen-tools/bin/karen-briefing",
+      "sha256": "6c4bcdfe06892e2bf9f9d8b3b116fcc06a8901062eba435ac0e8b405ccefb09e",
+      "owner": "root",
+      "group": "root",
+      "mode": "0755"
+    },
+    {
+      "destination": "/etc/karen-personality.json",
+      "sha256": "75c3f838041b9af53917a86ab38bc0020a9846cd4d9ebd96607216bcfe6344ce",
+      "owner": "root",
+      "group": "karen",
+      "mode": "0640"
+    },
+    {
+      "destination": "/var/lib/karen/workspace/IDENTITY.md",
+      "sha256": "512433c0fa03c1ecf5dbba474d8d4c9ac0cb9032c32ce14d3649dc844e649bc2",
+      "owner": "root",
+      "group": "root",
+      "mode": "0644"
+    }
+  ]
+}

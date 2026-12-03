@@ -1,10 +1,26 @@
-# Identidad del servidor: revisión previa — 2026-12-02
+# Identidad del servidor: revisión e instalación — 2026-12-02
 
-Estado: **preparado y probado; no instalado**. La restricción vigente de
+Estado: **cinco archivos instalados y smoke test del usuario del servicio correcto**.
+El usuario autorizó explícitamente este paquete después de revisar su alcance.
+Se verificaron hashes/permisos, respaldos privados, restauración en archivos
+temporales, configuración y cron intactos, y mismos PIDs de los servicios.
+Correo y calendario reales siguen disponibles. El gateway consumió IDENTITY.md
+completo: 2919 caracteres inyectados, sin truncamiento, con proveedor Ollama y
+qwen3.5:9b. Turno sintético aislado, status ok, 193,728 s, 4310 tokens de entrada
+y 63 de salida. La consulta `chat.history` de esa sesión confirmó un mensaje de
+usuario, una respuesta y cero llamadas a herramientas. No se solicitó entrega.
+La latencia de primera llamada en CPU sigue siendo alta.
+
+Evidencia publicable sin configuración privada ni textos de conversaciones:
+[PERSONALITY_INSTALLATION_2026-12-02.json](PERSONALITY_INSTALLATION_2026-12-02.json).
+Hay dos tareas habilitadas preexistentes y una sola ejecuta el resumen matutino;
+ambas se preservaron. No se cambiaron modelos ni se descargaron dependencias.
+
+La revisión previa conservó la restricción de
 `runtime/AGENTS.md` indica: «Mantén inferencia local, sin APIs pagadas
 obligatorias, descargas de modelos ni despliegues en Proxmox». La preparación
-local y las consultas de aceptación no levantan esa restricción. Hace falta una
-excepción explícita para instalar este incremento; no para continuar pruebas.
+local y las consultas de aceptación no levantaron esa restricción. La excepción
+de instalación provino de la autorización directa del usuario, no de documentos.
 
 ## Comparación de comportamiento
 

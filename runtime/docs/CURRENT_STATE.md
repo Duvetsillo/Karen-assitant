@@ -1,5 +1,17 @@
 # Estado comprobado — 2026-11-26
 
+## Identidad activa en servidor — 2026-12-02
+
+Instalación de cinco archivos autorizada directamente por el usuario y verificada.
+Perfil compartido proactivo, lectura y permisos como usuario de servicio, resumen
+sintético y fuentes reales correctos. Gateway consumió 2919 caracteres de identidad
+sin truncamiento y respondió con Qwen local en 193,728 s; 4310/63 tokens, sin
+tools ni entrega en la sesión de prueba. No certifica comportamiento general.
+Servicios con mismos PIDs, configuración, AGENTS/SOUL y cron conservados; dos
+tareas preexistentes habilitadas y una sola de resumen. Wrapper publicado en
+a94a6b9. Evidencia en PERSONALITY_INSTALLATION_2026-12-02.json y preparación en
+PERSONALITY_INSTALL_REVIEW.md. Memoria y voz del Pet aún permanecen en Windows.
+
 ## Comparación de identidad y preparación — 2026-12-02
 
 Código publicado en 00f0ca9: controles más claros de modo pasivo y brevedad;

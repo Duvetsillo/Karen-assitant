@@ -1,5 +1,33 @@
 # Checkpoint de desarrollo — 2026-11-26
 
+## Identidad instalada y verificada — 2026-12-02
+
+El usuario autorizó explícitamente instalar el paquete revisado de cinco archivos,
+como excepción al AGENTS para este incremento. Instalación completada con hashes,
+permisos y respaldo privado; restauración comprobada en archivos temporales.
+Perfil /etc/karen-personality.json root:karen 0640, módulo/adapter y wrapper no
+editables por karen. /etc/karen conserva root 0700. La prueba sintética del
+adaptador pasó como usuario del servicio; health real confirmó correo/calendario.
+
+Gateway: IDENTITY.md inyectado completo, 2919 caracteres, sin truncamiento;
+Ollama/qwen3.5:9b, status ok, 193,728 s, 4310/63 tokens. Sesión sintética nueva,
+sin entrega; chat.history confirmó una petición, una respuesta y cero tools.
+La latencia CPU permanece alta y no se generaliza calidad semántica.
+
+Ollama y asistente conservan sus PIDs; configuración y especificaciones cron
+idénticas. Hay dos tareas habilitadas preexistentes, una sola de resumen; no
+modificarlas por asumir duplicación. AGENTS/SOUL del workspace conservados.
+Wrapper alineado y publicado en a94a6b9; fuentes de personalidad en 00f0ca9.
+Evidencia en PERSONALITY_INSTALLATION_2026-12-02.json. Suite previa 468 OK
+corresponde al mismo código Python instalado por hashes; solo cambió el wrapper
+de una línea y pasó sh -n y prueba Linux real. No se repitió la suite ni Pet.
+
+Siguiente incremento: memoria del servidor con componentes existentes y pruebas
+temporales. No se migraron aún memoria/voz del Pet ni se activó iniciativa
+espontánea o Dream Cycle. Recepción matutina real y PC físicamente apagado
+continúan pendientes. No repetir esta instalación: el manifest local ya figura
+installed-gateway-verified. Respaldo exacto y aceptación privada en Obsidian.
+
 ## Identidad: comparación y paquete revisado — 2026-12-02
 
 Continuación publicada en 00f0ca9. Las pruebas reales revelaron preguntas en

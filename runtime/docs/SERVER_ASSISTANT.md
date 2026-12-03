@@ -5,25 +5,28 @@ con Ollama local. El scheduler y el transporte de mensajes pertenecen a OpenClaw
 este adaptador no envía mensajes, modifica correo ni escribe eventos.
 La memoria y la voz del Pet no se migran automáticamente con el modelo.
 
-## Evolución de identidad — fuentes de 2026-12-02
+## Identidad compartida — instalación de 2026-12-02
 
-Preparación posterior: [PERSONALITY_INSTALL_REVIEW.md](PERSONALITY_INSTALL_REVIEW.md).
-Comparación de perfiles y 468 pruebas correctas. Paquete local, sin instalación;
-cinco destinos revisados, perfil fuera del directorio privado de credenciales y
-reversión por hashes. Restricción vigente de AGENTS requiere excepción explícita.
+El usuario autorizó explícitamente la instalación del paquete revisado de cinco
+archivos. Se instalaron el generador, adaptador, wrapper, perfil e identidad
+renderizada. Se conservan servicios, configuración, cron y permisos del producto.
+Preparación y reversión en [PERSONALITY_INSTALL_REVIEW.md](PERSONALITY_INSTALL_REVIEW.md).
 
 El adaptador del resumen reutiliza ahora `personal_profile.py` en contexto
 `focused`: conserva hechos y brevedad, sin humor ni preguntas nuevas. Una
 instalación de estas fuentes debe incluir ese módulo. Un perfil inválido conserva
 el fallback de recuentos verificados, sin consultar el modelo ni revelar el error
-privado. `KAREN_PERSONALITY_FILE` selecciona el JSON privado; no compartirlo con
-el PC ni añadir edición de personalidad a la allowlist de lectura.
+privado. El wrapper fija `KAREN_PERSONALITY_FILE=/etc/karen-personality.json`,
+propiedad root:karen y modo 0640; no compartirlo con el PC ni añadir edición de
+personalidad a la allowlist de lectura. `/etc/karen` conserva root 0700 y sus
+credenciales. Los archivos Python y el wrapper no son editables por el servicio.
 
 El CLI `personal_profile.py render-identity` permite revisar el texto de identidad
-para el workspace del gateway. No lo instala. Este incremento está probado en
-fuentes y mediante una petición sintética a Ollama del servidor; no se desplegó
-el adaptador nuevo ni se reemplazó el bootstrap activo. La hoja de fases y los
-límites están en [COGNITIVE_EVOLUTION.md](COGNITIVE_EVOLUTION.md).
+para el workspace del gateway. Exportar no lo instala: cualquier cambio manual
+del JSON requiere volver a renderizar IDENTITY.md para mantenerlo alineado con
+el resumen. El perfil inicial instalado tiene iniciativa proactiva, que no añade
+un motor de conversaciones espontáneas. La hoja de fases y los límites están en
+[COGNITIVE_EVOLUTION.md](COGNITIVE_EVOLUTION.md).
 
 ## Despliegue
 
@@ -32,7 +35,7 @@ OpenClaw en `/opt/karen-openclaw`, Node en `/opt/karen-node` y los adaptadores e
 `/opt/karen-tools`. El modelo elegido es `qwen3.5:9b`, servido por Ollama local.
 No requiere una API de inferencia de pago ni una conexión con el PC.
 
-Instalar `server_assistant.py`, `icloud_calendar.py` y las dependencias
+Instalar `server_assistant.py`, `personal_profile.py`, `icloud_calendar.py` y las dependencias
 `requirements-calendar.txt` en el entorno `/opt/karen-tools/venv`. Instalar los
 wrappers de `deploy/server/` en `/opt/karen-tools/bin`, propiedad de root y modo
 0755. La unidad systemd incluida ejecuta el gateway bajo el usuario de servicio.

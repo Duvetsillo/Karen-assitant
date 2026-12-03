@@ -2,7 +2,8 @@
 
 Continuación: comparación de perfiles, fallos observados, corrección, 468 pruebas
 y paquete de instalación en [PERSONALITY_INSTALL_REVIEW.md](PERSONALITY_INSTALL_REVIEW.md).
-La instalación requiere excepción explícita al AGENTS vigente y sigue pendiente.
+El usuario autorizó la excepción para instalar el paquete revisado. Los cinco
+archivos están instalados; ver aceptación y límites en la revisión enlazada.
 
 Esta hoja de continuidad corresponde a la nueva directiva de identidad, memoria
 personal y autonomía. Sus fases son independientes de la numeración histórica
@@ -117,17 +118,19 @@ base horaria instalada en Python 3.14 mediante `PYTHONTZPATH` solo en el proceso
 de prueba, sin instalar paquetes ni modificar configuración persistente.
 `git diff --check` correcto. Implementación publicada en `d2d4715`.
 
-**Instalación pendiente:** estas fuentes no se desplegaron en Proxmox ni se
-sobrescribió la identidad del gateway activo. El modelo del servidor sí ejecutó
-el prompt de aceptación directamente. La personalidad persistente del servicio
-activo todavía no está conectada a estos controles.
+**Instalación posterior autorizada:** el generador, adaptador, wrapper, perfil e
+identidad renderizada se instalaron en servidor. La carga como usuario del
+servicio y sus permisos están verificados, con respaldos privados y sin cambiar
+configuración ni cron. La revisión enlazada conserva la aceptación del gateway.
+La comparación directa del modelo y la aceptación del servicio son evidencias
+distintas. Memoria personal y voz del Pet todavía no se migraron.
 
 ## Fases siguientes y criterios de cierre
 
 | Fase nueva | Estado y siguiente incremento verificable |
 | --- | --- |
-| 0 — Auditoría | Inspección inicial documentada; inventario completo de bootstrap/TTS privado pendiente antes de instalar |
-| 1 — Identidad | Primer incremento probado en fuentes; falta instalación revisada, prueba entre perfiles y adaptación audiovisual |
+| 0 — Auditoría | Inspección inicial y bootstrap comprobados; inventario vocal pendiente antes de fase 9 |
+| 1 — Identidad | Base instalada con perfil compartido y comparación real de un caso; ampliar coherencia multitema y expresión en fase 9 |
 | 2 — Memoria | Reutilizar MemoryStore/ContextMemory; llevar almacenamiento autorizado al servidor, con exportación, retención, borrado derivado y reinicio verificables |
 | 3 — Conocimiento personal | Sesión Conóceme persistente y reanudable, preguntas basadas en recuerdos y relaciones con evidencia |
 | 4 — Autonomía | Contexto explícito/desconocido, No molestar, candidatos con procedencia, cooldown y límites; comprobar intervención sin mensaje previo |
@@ -139,6 +142,9 @@ activo todavía no está conectada a estos controles.
 | 10 — Karen Mind | Integrar secciones del Pet con datos reales del servidor y explicación de iniciativas; sin estadísticas ficticias |
 | 11 — Validación | Matriz de los 24 comportamientos solicitados, recursos sostenidos, PC apagado y regresión de automatizaciones |
 
-Siguiente tarea: cerrar la instalación revisada de fase 1 antes de empezar fase 2.
+Aceptación del gateway instalado cerrada: identidad completa, turno sintético
+sin herramientas ni entrega, servicios y configuración intactos. Siguiente
+tarea: fase 2, llevar MemoryStore/ContextMemory al servidor con almacenamiento
+autorizado, revisión, borrado y prueba de reinicio; conservar los límites del producto.
 Conservar la rutina matutina única y sus permisos. La entrega real y el apagado
 físico del PC siguen pendientes del despliegue anterior y no se certifican aquí.

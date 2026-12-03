@@ -1,5 +1,19 @@
 # Karen — repositorio e integración del runtime
 
+## 2026-12-02 — Identidad compartida instalada en servidor
+
+El usuario autorizó el paquete revisado. Cinco archivos instalados con respaldo,
+hashes, permisos y prueba de restauración temporal. Perfil root:karen 0640 fuera
+del directorio privado de credenciales; resumen y lecturas reales comprobados
+como usuario del servicio. Servicios sin reiniciar; configuración, cron, permisos
+y AGENTS/SOUL conservados. Dos tareas existentes, una sola de resumen.
+Gateway confirmó identidad completa (2919 caracteres) y respondió en sesión
+sintética sin tools ni entrega: 193,728 s, 4310/63 tokens, Qwen local y status ok.
+Latencia CPU alta y calidad semántica general pendiente. Wrapper publicado en
+a94a6b9; evidencia en runtime/docs/PERSONALITY_INSTALLATION_2026-12-02.json.
+No se repiten las 468 pruebas previas: Python instalado coincide por hash; el
+wrapper pasó sh -n y smoke Linux. Pet, su voz y memoria no cambiaron.
+
 ## 2026-12-02 — Comparación real de personalidad
 
 Publicados controles más claros del perfil pasivo, brevedad y verificador remoto
