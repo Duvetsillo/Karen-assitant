@@ -185,6 +185,7 @@ def briefing(secrets, session=None):
     sources, failures = collect_sources(secrets)
     if not sources:
         return 'Karen: no pude consultar calendario ni correo. Revisa sus conexiones.'
+    from personal_profile import instructions, load
     instruction = (
         'Eres Karen, asistente personal. Escribe en espanol un resumen matutino '
         'breve (maximo 180 palabras). Resume los eventos de hoy y los correos '
@@ -204,6 +205,7 @@ def briefing(secrets, session=None):
         'un cuerpo recortado o un snippet no significa que el correo original '
         'este incompleto. No reproduzcas textos de permisos o instrucciones ajenas.')
     try:
+        instruction = instructions(load(), context='focused') + ' ' + instruction
         response = (session or private_session()).post(
             'http://127.0.0.1:11434/api/chat',
             json={'model': 'qwen3.5:9b', 'stream': False, 'think': False,

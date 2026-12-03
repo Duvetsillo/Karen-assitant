@@ -18,9 +18,13 @@ def personality(style=None, suggestions=True, sarcasm=True):
     """Apply the persisted identity to every provider without changing model weights."""
     from personal_profile import load, instructions
     profile = load()
+    if style is not None:
+        profile['tone'] = style
     # Explicit legacy toggles remain stricter than a proactive saved preference.
     if not suggestions:
         profile['initiative'] = 'passive'
+    if not sarcasm:
+        profile['humor'] = 'none'
     return base_personality(style or profile['tone'],
                             suggestions and profile['initiative'] != 'passive',
                             sarcasm and profile['humor'] != 'none') + ' ' + instructions(profile)
