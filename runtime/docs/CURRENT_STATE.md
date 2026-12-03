@@ -1,5 +1,15 @@
 # Estado comprobado — 2026-11-26
 
+## Latencia de WhatsApp — 2026-12-02
+
+Identificado coste de contexto en CPU: una petición real invirtió 201.774 s en
+5022 tokens de entrada y 2.752 s en generar 13. Aplicado `params.keep_alive=-1`
+al modelo del gateway, con respaldo privado, validación y recarga en caliente.
+Misma sesión sintética sin entrega: primer saludo 157.252 s; continuación
+7.477 s con 3562 tokens de caché. No se cambiaron modelo ni permisos ni se
+reiniciaron servicios. Primera carga y cambios de contexto siguen siendo lentos;
+entrega y latencia real desde WhatsApp pendientes. Ver SERVER_ASSISTANT.md.
+
 ## Privacidad del servidor — 2026-12-02
 
 Auditor manual de dependencias desplegado y ejecutado sin modificar paquetes:

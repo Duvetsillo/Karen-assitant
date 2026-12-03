@@ -1,5 +1,15 @@
 # Karen — repositorio e integración del runtime
 
+## 2026-12-02 — Latencia del servidor
+
+Detectado procesamiento de contexto en CPU como coste dominante: 201.774 s de
+entrada frente a 2.752 s de generación en muestra real. Modelo del gateway
+configurado con `keep_alive=-1`, validado y aplicado en caliente sin reiniciar.
+Prueba real interna sin entrega: 157.252 s iniciales y 7.477 s en continuación
+con 3562 tokens reutilizados. No certifica latencia de WhatsApp ni elimina el
+coste inicial. Modelo y permisos conservados; sin descargas. Operación y reversión
+en `runtime/docs/SERVER_ASSISTANT.md`. No cambió código ejecutable.
+
 ## 2026-12-02 — Integraciones de lectura para el servidor Karen
 
 Añadidos adaptador Linux de Gmail/iCloud, resumen matutino con Ollama local,

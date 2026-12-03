@@ -2,6 +2,9 @@
 
 ## Karen en servidor: cierre de pendientes
 
+- [x] Diagnosticar coste de contexto y conservar modelo cargado; caché interna verificada.
+- [ ] Confirmar latencia desde WhatsApp tras inactividad y tras el resumen matutino.
+
 - [x] Auditor manual reproducible de dependencias, con salida sin datos privados.
 - [x] Comprobar arranque automático y una única rutina matutina activa en servidor.
 - [ ] Confirmar recepción matutina real; la ejecución de aceptación fue sin entrega.

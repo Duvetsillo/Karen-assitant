@@ -50,6 +50,35 @@ usuario sin privilegios, `NoNewPrivileges`, filesystem protegido y allowlist.
 Las opciones de Node fuerzan IPv4 para evitar timeouts de selección de familia
 observados en el entorno de despliegue; no cambian la red global del host.
 
+## Latencia de conversación en CPU
+
+En una muestra real del 2026-12-02, Ollama procesó 5022 tokens de entrada en
+201.774 s y generó 13 tokens en 2.752 s; la petición completa duró unos 210 s.
+La carga del contexto puede dominar incluso un saludo. La ventana de 16384 es
+un límite, no la cantidad de tokens que se procesa en todas las peticiones.
+
+Para evitar descargar el modelo y perder su caché después de diez minutos,
+el perfil nativo puede fijar
+`models.providers.ollama.models[].params.keep_alive = -1` para el modelo local.
+El ajuste mantiene RAM ocupada mientras Ollama esté activo; no acelera una carga
+inicial, no añade GPU y no garantiza reutilizar todo el contexto. Cambios de
+modelo, ventana o prompt pueden invalidar la caché. El resumen usa otra ventana
+y también puede provocar una recarga del contexto conversacional.
+
+El 2026-12-02 se aplicó este valor con respaldo privado de la configuración,
+`openclaw config validate` correcto y recarga en caliente confirmada. La API
+`/api/ps` confirmó residencia sin vencimiento práctico. No se reiniciaron servicios,
+no se descargaron modelos ni se enviaron mensajes de prueba a WhatsApp.
+Aceptación interna mediante gateway, misma sesión sintética y sin `--deliver`:
+primer saludo 157.252 s (3566 tokens de entrada, 18 de salida, caché 0);
+continuación 7.477 s (60 tokens de entrada, 7 de salida, 3562 de caché).
+Se conservaron modelo, contexto, herramientas y controles de acceso. Esto
+verifica la reutilización en una conversación interna, no el tiempo de entrega
+de WhatsApp ni una espera real de más de diez minutos.
+
+Para revertir, retirar solo `params.keep_alive` del modelo conservando cualquier
+cambio posterior; las siguientes peticiones volverán al valor del servicio.
+
 ## Rutina y consultas
 
 ```text
