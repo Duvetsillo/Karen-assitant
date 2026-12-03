@@ -1,2 +1,3 @@
 #!/bin/sh
+export KAREN_PERSONALITY_FILE=/etc/karen-personality.json
 exec /opt/karen-tools/venv/bin/python /opt/karen-tools/server_assistant.py briefing
