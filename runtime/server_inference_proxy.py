@@ -9,18 +9,21 @@ import time
 import urllib.error
 import urllib.request
 
-from server_inference import Admission, Decision, ModelManager, Trace, route
+from server_inference import (Admission, Decision, ModelManager, Trace, route,
+                              light_payload, valid_light_reply, LIGHT_PROFILES)
 
 
-def available_memory():
+def available_memory(backend_cgroup='/sys/fs/cgroup/system.slice/ollama.service', cgroup_root='/sys/fs/cgroup'):
     try:
         data = dict(line.split(':', 1) for line in Path('/proc/meminfo').read_text().splitlines())
         available = int(data['MemAvailable'].split()[0]) * 1024
-        # systemd can put the service in a descendant cgroup: inspect ancestors.
-        relative = next(line.split('::', 1)[1] for line in
-                        Path('/proc/self/cgroup').read_text().splitlines() if line.startswith('0::'))
-        current = Path('/sys/fs/cgroup') / relative.lstrip('/')
-        while current.is_relative_to('/sys/fs/cgroup'):
+        # Measure the backend and its ancestors, not this proxy's 512 MB limit.
+        # The proxy budget does not describe RAM available for model residency.
+        current = Path(backend_cgroup)
+        root = Path(cgroup_root)
+        if not current.is_dir() or not current.is_relative_to(root):
+            return None
+        while current.is_relative_to(root):
             limit = (current / 'memory.max').read_text().strip()
             if limit != 'max':
                 stats = dict(line.split() for line in (current / 'memory.stat').read_text().splitlines())
@@ -28,7 +31,7 @@ def available_memory():
                 # Inactive file cache is reclaimable, unlike anonymous/KV memory.
                 used = max(0, used - int(stats.get('inactive_file', 0)))
                 available = min(available, int(limit) - used)
-            if current == Path('/sys/fs/cgroup'):
+            if current == root:
                 break
             current = current.parent
         return max(0, available)
@@ -39,13 +42,20 @@ def available_memory():
 class Proxy(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, address, token, fast_enabled=False):
+    def __init__(self, address, token, fast_enabled=False, workspace=None, residency_limit=1, profiles=None, evaluation=False):
         if len(token) < 32:
             raise ValueError('Proxy token must contain at least 32 characters')
         self.token = token
         self.catalog = set()
         self.catalog_until = 0
         self.fast_enabled = fast_enabled
+        if fast_enabled and (residency_limit < 2 or workspace is None):
+            raise ValueError('Fast greetings require reviewed workspace and dual residency')
+        self.workspace = workspace
+        self.evaluation = evaluation
+        self.profiles = frozenset(profiles or {'greeting'})
+        if not self.profiles <= LIGHT_PROFILES:
+            raise ValueError('Unreviewed task profile')
         self.admission = Admission()
         self.manager = ModelManager()
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -148,7 +158,17 @@ class Handler(BaseHTTPRequestHandler):
         final, ttft, error, headers_sent = None, None, None, False
         try:
             with trace.stage('routing'):
-                decision = route(payload, {'qwen3.5:9b', 'qwen3.5:4b'}, self.server.fast_enabled)
+                memory = available_memory() if self.server.fast_enabled else None
+                fast = self.server.fast_enabled and memory is not None and memory >= 8 * 1024**3
+                profiles = self.server.profiles
+                requested = self.headers.get('X-Karen-Evaluate-Profile')
+                if requested:
+                    if not self.server.evaluation or requested not in LIGHT_PROFILES:
+                        self.respond(403, {'error': 'evaluation_disabled'})
+                        return
+                    profiles = {requested}
+                decision = route(payload, {'qwen3.5:9b', 'qwen3.5:4b'}, fast,
+                                 enabled_profiles=profiles)
             if decision.reply is not None:
                 final = {'model': payload['model'], 'message': {'role': 'assistant', 'content': decision.reply},
                          'done': True, 'done_reason': 'stop', 'eval_count': 0, 'prompt_eval_count': 0,
@@ -173,13 +193,53 @@ class Handler(BaseHTTPRequestHandler):
                     error = 'upstream'
                     return
             if not self.server.manager.permitted(decision.model):
-                self.respond(503, {'error': 'model_circuit_open'})
-                error = 'upstream'
-                return
+                if decision.tier < 3 and self.server.manager.permitted('qwen3.5:9b'):
+                    decision = Decision(3, 'qwen3.5:9b', 'optional_circuit_open')
+                else:
+                    self.respond(503, {'error': 'model_circuit_open'})
+                    error = 'upstream'
+                    return
             with trace.stage('queue'):
                 lease = self.server.admission.lease(priority=int(self.headers.get('X-Karen-Priority', '0')), timeout=30)
                 lease.__enter__()
             try:
+                if decision.reason.startswith('evaluated_'):
+                    # Buffer the small reply so invalid/tool-bearing output cannot
+                    # reach the gateway. Only a verified error may escalate once.
+                    try:
+                        profile = decision.reason.removeprefix('evaluated_')
+                        compact = light_payload(payload, self.server.workspace, profile)
+                        trace.context_sizes = {
+                            'system_chars_before': sum(len(m['content']) for m in payload['messages'] if m['role'] == 'system'),
+                            'system_chars_after': len(compact['messages'][0]['content']),
+                            'tool_schemas_before': len(payload.get('tools', [])), 'tool_schemas_after': 0}
+                        compact.update(model=decision.model, stream=False, think=False,
+                                       keep_alive='10m')
+                        compact['options'] = {**payload.get('options', {}), 'num_ctx': 16384,
+                            'num_thread': 4, 'num_gpu': 0, 'num_predict': decision.output}
+                        trace.calls += 1
+                        request = urllib.request.Request('http://127.0.0.1:11434/api/chat',
+                            data=json.dumps(compact).encode(), headers={'Content-Type': 'application/json'})
+                        with trace.stage('upstream'):
+                            with self.server.opener.open(request, timeout=decision.timeout) as response:
+                                raw = response.read(65537)
+                                if len(raw) > 65536:
+                                    raise ValueError('Greeting too large')
+                                candidate = json.loads(raw)
+                        if not valid_light_reply(candidate, profile, payload):
+                            raise ValueError('Invalid greeting')
+                        final = candidate
+                        ttft = round((time.monotonic() - trace.started) * 1000, 3)
+                        with trace.stage('send'):
+                            self.respond(200, final)
+                        self.server.manager.completed(decision.model, True)
+                        return
+                    except (BrokenPipeError, ConnectionResetError):
+                        raise
+                    except (OSError, ValueError, TypeError):
+                        if trace.calls:
+                            self.server.manager.completed(decision.model, False)
+                        decision = Decision(3, 'qwen3.5:9b', 'light_profile_fallback')
                 # No history, personality or tool schema is silently truncated.
                 # Context is a capacity bound, not an invented token estimate.
                 payload = {**payload, 'model': decision.model,
@@ -190,6 +250,8 @@ class Handler(BaseHTTPRequestHandler):
                                     max(1, int(payload.get('options', {}).get('num_predict', decision.output))))}}
                 if decision.tier < 3:
                     payload['think'] = False
+                elif decision.reason in {'requires_tools', 'tool_continuation'}:
+                    payload['options']['temperature'] = 0
                 trace.calls += 1
                 request = urllib.request.Request('http://127.0.0.1:11434/api/chat',
                     data=json.dumps(payload).encode(), headers={'Content-Type': 'application/json'})
@@ -240,7 +302,10 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     server = Proxy(('127.0.0.1', 11435), os.environ.get('KAREN_INFERENCE_TOKEN', ''),
-                   os.environ.get('KAREN_FAST_GREETINGS') == '1')
+                   os.environ.get('KAREN_FAST_GREETINGS') == '1',
+                   '/var/lib/karen/workspace', int(os.environ.get('KAREN_MODEL_RESIDENCY_LIMIT', '1')),
+                   os.environ.get('KAREN_LIGHT_PROFILES', 'greeting').split(','),
+                   os.environ.get('KAREN_EVALUATE_PROFILES') == '1')
     try:
         server.serve_forever(poll_interval=.25)
     finally:

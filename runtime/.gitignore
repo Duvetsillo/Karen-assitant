@@ -55,6 +55,11 @@ obsidian-forge/
 !/qa/verify_conversation_live.py
 !/qa/measure_ollama_latency.py
 !/qa/benchmark_server_stack.py
+!/qa/benchmark_greeting_context.py
+!/qa/verify_dual_residency.py
+!/qa/accept_greeting_routing.py
+!/qa/verify_light_profiles.py
+!/qa/accept_task_routing.py
 !/qa/verify_inference_proxy_remote.py
 !/qa/measure_personal_core.py
 !/qa/measure_core.py

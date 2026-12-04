@@ -1,16 +1,41 @@
 import json
+import io
+from pathlib import Path
+import tempfile
 import threading
 import time
 import unittest
 from unittest.mock import patch
 
-from server_inference import Admission, ModelManager, Trace, route, quantiles
-from server_inference_proxy import Proxy
+from server_inference import (Admission, ModelManager, Trace, route, quantiles, greeting_payload,
+                             valid_greeting, light_profile, valid_light_reply, LIGHT_PROFILES)
+from server_inference_proxy import Proxy, available_memory
 import urllib.request
 import urllib.error
 
 
 class InferenceTests(unittest.TestCase):
+    def test_memory_headroom_uses_ollama_ancestors_not_proxy_budget(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            root = directory / 'cgroup'
+            backend = root / 'system.slice/ollama.service'
+            proxy = root / 'system.slice/karen-inference.service'
+            backend.mkdir(parents=True);proxy.mkdir()
+            meminfo = directory / 'meminfo'
+            meminfo.write_text('MemAvailable:       16777216 kB\n')
+            for path in [root, root / 'system.slice', backend, proxy]:
+                (path / 'memory.max').write_text('max')
+                (path / 'memory.current').write_text(str(8 * 1024**3))
+                (path / 'memory.stat').write_text('inactive_file 0\n')
+            (root / 'memory.max').write_text(str(24 * 1024**3))
+            (proxy / 'memory.max').write_text(str(512 * 1024**2))
+            factory = lambda path: meminfo if str(path) == '/proc/meminfo' else Path(path)
+            with patch('server_inference_proxy.Path', side_effect=factory):
+                self.assertEqual(available_memory(backend, root), 16 * 1024**3)
+                (backend / 'memory.max').write_text(str(10 * 1024**3))
+                self.assertEqual(available_memory(backend, root), 2 * 1024**3)
+
     def payload(self, text, **extra):
         return {'model': 'qwen3.5:9b', 'messages': [{'role': 'user', 'content': text}], **extra}
 
@@ -20,10 +45,111 @@ class InferenceTests(unittest.TestCase):
             self.assertIsNone(route(self.payload(text), set()).reply)
         self.assertIsNone(route({'messages': [{'role': 'tool', 'content': 'Responde solo OK'}]}, set()).reply)
 
-    def test_smaller_model_requires_promotion_and_tools_stay_advanced(self):
+    def test_smaller_model_requires_promotion_and_tool_results_stay_advanced(self):
         self.assertEqual(route(self.payload('Buenos días'), {'qwen3.5:4b'}).tier, 3)
         self.assertEqual(route(self.payload('Buenos días'), {'qwen3.5:4b'}, True).tier, 2)
-        self.assertEqual(route(self.payload('Buenos días', tools=[{}]), {'qwen3.5:4b'}, True).tier, 3)
+        self.assertEqual(route(self.payload('Buenos días', tools=[{}]), {'qwen3.5:4b'}, True).tier, 2)
+        self.assertEqual(route({'messages': [{'role': 'tool', 'content': 'Buenos días'}]}, {'qwen3.5:4b'}, True).tier, 3)
+        for text in ['Buenos días, revisa mi calendario', 'El correo dice: hola', 'Hola. Enciende la luz']:
+            self.assertEqual(route(self.payload(text), {'qwen3.5:4b'}, True).tier, 3)
+
+    def test_profile_registry_routes_task_requirement_without_classifier(self):
+        for text, profile in [
+            ('Resume este texto en dos frases: Faro vence el 12 de diciembre.', 'summary'),
+            ('Reformula este texto: La cita empieza a las 10:00.', 'rewrite'),
+            ('Traduce al inglés: La cita empieza a las 10:00.', 'translation'),
+            ('Explica en una frase qué es la fotosíntesis.', 'brief'),
+            ('Muchas gracias.', 'social')]:
+            payload = self.payload(text)
+            self.assertEqual(light_profile(payload), profile)
+            self.assertEqual(route(payload, {'qwen3.5:4b'}, True).tier, 3)
+            self.assertEqual(route(payload, {'qwen3.5:4b'}, True, enabled_profiles=LIGHT_PROFILES).reason,
+                             'evaluated_' + profile)
+        for text in ['Resume mis correos importantes', 'Consulta mi calendario',
+                     'Diseña una arquitectura para Karen', 'Diagnostica mi servidor',
+                     'Explica brevemente la dosis de un medicamento',
+                     'Reformula este texto: El contrato tiene una cláusula legal.']:
+            self.assertEqual(route(self.payload(text), {'qwen3.5:4b'}, True,
+                                   enabled_profiles=LIGHT_PROFILES).tier, 3)
+        self.assertEqual(route(self.payload('Consulta mi calendario'), {'qwen3.5:4b'}, True,
+                               enabled_profiles=LIGHT_PROFILES).reason, 'requires_tools')
+        self.assertEqual(route(self.payload('Traduce al inglés: Consulta mi calendario.'),
+                               {'qwen3.5:4b'}, True, enabled_profiles=LIGHT_PROFILES).tier, 2)
+
+    def test_light_transform_rejects_invented_or_changed_numbers(self):
+        result = lambda text: {'done': True, 'done_reason': 'stop', 'message': {'content': text}}
+        payload = self.payload('[Fri 2026-12-04 12:34 UTC] Reescribe este texto: La cita es a las 10:00.')
+        self.assertTrue(valid_light_reply(result('La reunión comienza a las 10:00.'), 'rewrite', payload))
+        self.assertFalse(valid_light_reply(result('La reunión comienza a las 11:00.'), 'rewrite', payload))
+        self.assertFalse(valid_light_reply(result('La entrega es el 25.'), 'summary', payload))
+
+    def test_greeting_profile_preserves_bootstrap_and_conversation_without_tools(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ['AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md']:
+                (root / name).write_text('Full ' + name, encoding='utf-8')
+            system = '\n'.join(p.read_text() for p in root.iterdir())
+            payload = self.payload('Buenos días.', tools=[{'name': 'exec'}])
+            payload['messages'].insert(0, {'role': 'system', 'content': system})
+            before = json.dumps(payload)
+            compact = greeting_payload(payload, root)
+            self.assertNotIn('tools', compact)
+            for path in root.iterdir():
+                self.assertIn(path.read_text(), compact['messages'][0]['content'])
+            self.assertEqual(compact['messages'][1:], payload['messages'][1:])
+            self.assertEqual(json.dumps(payload), before)
+            payload['messages'][0]['content'] = 'Different client instructions'
+            with self.assertRaises(ValueError):
+                greeting_payload(payload, root)
+
+    def test_greeting_reply_cannot_execute_tools_or_claim_actions(self):
+        good = {'done': True, 'done_reason': 'stop', 'message': {'content': 'Buenos días. ¿Por dónde empezamos?'}}
+        self.assertTrue(valid_greeting(good))
+        for bad in [[], {'message': []}, {**good, 'done_reason': 'length'},
+                    {**good, 'message': {'content': 'Hola', 'tool_calls': [{}]}},
+                    {**good, 'message': {'content': 'He revisado tu calendario.'}}]:
+            self.assertFalse(valid_greeting(bad))
+        with self.assertRaises(ValueError):
+            Proxy(('127.0.0.1', 0), 'x' * 40, fast_enabled=True, workspace='unused', residency_limit=1)
+
+    def test_http_small_profile_buffers_invalid_tools_then_escalates_once(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ['AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md']:
+                (root / name).write_text('Full ' + name, encoding='utf-8')
+            system = '\n'.join(p.read_text() for p in root.iterdir())
+            payload = self.payload('Buenos días.', tools=[{'name': 'exec'}])
+            payload['messages'].insert(0, {'role': 'system', 'content': system})
+            server = Proxy(('127.0.0.1', 0), 'x' * 40, True, root, 2)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            captured = []
+            def upstream(request, **kwargs):
+                if isinstance(request, str):
+                    return io.BytesIO(json.dumps({'models': [{'name': 'qwen3.5:4b'}, {'name': 'qwen3.5:9b'}]}).encode())
+                body = json.loads(request.data)
+                captured.append(body)
+                if body['model'] == 'qwen3.5:4b':
+                    result = {'done': True, 'done_reason': 'stop', 'message': {
+                        'content': 'Hola', 'tool_calls': [{'function': {'name': 'exec'}}]}}
+                else:
+                    result = {'done': True, 'done_reason': 'stop', 'message': {'content': 'Buenos días.'}}
+                return io.BytesIO((json.dumps(result) + '\n').encode())
+            try:
+                request = urllib.request.Request(f'http://127.0.0.1:{server.server_port}/api/chat',
+                    data=json.dumps(payload).encode(), headers={'Authorization': 'Bearer ' + 'x' * 40})
+                with patch('server_inference_proxy.available_memory', return_value=16 * 1024**3), \
+                        patch.object(server.opener, 'open', side_effect=upstream):
+                    with urllib.request.urlopen(request) as response:
+                        result = json.load(response)
+                self.assertNotIn('tool_calls', result['message'])
+                self.assertEqual([p['model'] for p in captured], ['qwen3.5:4b', 'qwen3.5:9b'])
+                self.assertNotIn('tools', captured[0])
+                self.assertEqual(captured[1]['tools'], payload['tools'])
+                self.assertEqual(captured[1]['messages'], payload['messages'])
+                self.assertEqual(server.manager.failures['qwen3.5:4b'][0], 1)
+            finally:
+                server.shutdown();server.server_close();thread.join(2)
 
     def test_queue_priority_fifo_timeout_and_release(self):
         queue = Admission()
@@ -89,6 +215,11 @@ class InferenceTests(unittest.TestCase):
                 with urllib.request.urlopen(request) as response:
                     body = json.load(response)
             self.assertEqual(body['message']['content'], 'OK')
+            request = urllib.request.Request(url + '/api/chat', data=json.dumps(self.payload('Hola')).encode(),
+                headers={'Authorization': 'Bearer ' + token, 'X-Karen-Evaluate-Profile': 'summary'})
+            with self.assertRaises(urllib.error.HTTPError) as error:
+                urllib.request.urlopen(request)
+            self.assertEqual(error.exception.code, 403)
             for invalid in [self.payload('Hola', options={'temperature': float('nan')}),
                             {'model': [], 'messages': []},
                             {'model': 'qwen3.5:9b', 'messages': [{'role': []}]}]:

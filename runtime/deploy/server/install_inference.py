@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import shlex
 import subprocess
 import sys
 import urllib.request
@@ -20,6 +21,211 @@ FILES['karen-inference.service'] = Path('/etc/systemd/system/karen-inference.ser
 CONFIG = Path('/var/lib/karen/.openclaw/openclaw.json')
 ENVIRONMENT = Path('/etc/karen-inference.env')
 BACKUP_ROOT = Path('/var/lib/karen/backups')
+RESIDENCY_OVERRIDE = Path('/etc/systemd/system/ollama.service.d/90-karen-residency.conf')
+PREVIOUS_MODULES = {
+    'server_inference.py': 'c9c03915143fd58727ded65650aeeb83c857428609befd4cce6c938db92beaa7',
+    'server_inference_proxy.py': '20d22d5a784c2c5dc98bd9b760b93110074921ba1999319f8f17a71b811c22c8',
+}
+MEMORY_SCOPE_MODULES = {
+    'server_inference.py': 'ba7a847466ade7df71685aaed61e1aa5f1b52f54871e7727c143d1c57edc329d',
+    'server_inference_proxy.py': '9f801a3a00d1d3e964dff54e2e80bc2527d9c020a7f16d3d475f5c9187177c1d',
+}
+TASK_ROUTING_MODULES = {
+    'server_inference.py': 'ba7a847466ade7df71685aaed61e1aa5f1b52f54871e7727c143d1c57edc329d',
+    'server_inference_proxy.py': '88e21d7d5825842b9d7320c11be16e44117255228c45b25aff347afca4afba19',
+}
+EVALUATION_MODULES = {
+    'server_inference.py': '919762742a05679268fe99724f46b3ed5d1ac6e17a60bb9720813da778c3b153',
+    'server_inference_proxy.py': 'b09e7d26239bef6a24aa1b504b128d33f623cb2bf06e6b01d9e41f210a6064f5',
+}
+VERIFIED_TASK_MODULES = {
+    'server_inference.py': '919762742a05679268fe99724f46b3ed5d1ac6e17a60bb9720813da778c3b153',
+    'server_inference_proxy.py': 'dfe58c6f7d2998a606a3255493dcda1172d14793c55de6aa6480e718ff5692cc',
+}
+
+
+class MaintenanceBusy(RuntimeError):
+    """A read-only admission failure; never interrupts an active request."""
+
+
+def ollama_settings():
+    value = subprocess.check_output(['systemctl', 'show', 'ollama', '-p', 'Environment', '--value'],
+                                    text=True, timeout=5)
+    return dict(item.split('=', 1) for item in shlex.split(value) if '=' in item)
+
+
+def proxy_health():
+    token = next(line.split('=', 1)[1] for line in ENVIRONMENT.read_text().splitlines()
+                 if line.startswith('KAREN_INFERENCE_TOKEN='))
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    request = urllib.request.Request('http://127.0.0.1:11435/health',
+                                    headers={'Authorization': 'Bearer ' + token})
+    with opener.open(request, timeout=2) as response:
+        return json.load(response)
+
+
+def require_idle():
+    """Refuse maintenance during a proxied request or active native CPU decode."""
+    import time
+    health = proxy_health()
+    if health.get('busy') or health.get('queue_depth'):
+        raise MaintenanceBusy('Inference is active; defer maintenance')
+    main = subprocess.check_output(['systemctl', 'show', 'ollama', '-p', 'MainPID', '--value'],
+                                   text=True, timeout=5).strip()
+    if not main.isdigit() or int(main) <= 1:
+        raise RuntimeError('Ollama process not identified')
+    result = subprocess.run(['pgrep', '-P', main], capture_output=True, text=True, timeout=5)
+    paths = [Path('/proc') / pid / 'stat' for pid in result.stdout.split() if pid.isdigit()]
+    def ticks(path):
+        try:
+            fields = path.read_text().rsplit(')', 1)[1].split()
+            return int(fields[11]) + int(fields[12])
+        except FileNotFoundError:
+            return 0
+    first = {path: ticks(path) for path in paths}
+    time.sleep(.5)
+    if any(ticks(path) - first[path] > 5 for path in paths):
+        raise MaintenanceBusy('Native inference is active; defer maintenance')
+
+
+def wait_ready():
+    import time
+    for attempt in range(30):
+        try:
+            if proxy_health().get('ready'):
+                opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+                with opener.open('http://127.0.0.1:11434/api/version', timeout=1) as response:
+                    json.load(response)
+                return
+        except OSError:
+            pass
+        time.sleep(.1)
+    raise RuntimeError('Updated services did not become ready')
+
+
+def upgrade(bundle, apply=False, profiles=None, evaluation=False):
+    """One reviewed upgrade; needs explicit authorization to restart Ollama.
+
+    Does not alter gateway configuration, channels, permissions or cron.
+    """
+    if os.geteuid() != 0 or set(bundle) != set(PREVIOUS_MODULES):
+        raise ValueError('Root and exact module upgrade required')
+    settings = ollama_settings()
+    override = b'[Service]\nEnvironment="OLLAMA_MAX_LOADED_MODELS=2" "OLLAMA_NUM_PARALLEL=1"\n'
+    repair = settings.get('OLLAMA_MAX_LOADED_MODELS') == '2'
+    if RESIDENCY_OVERRIDE.is_symlink() or (repair and (
+            not RESIDENCY_OVERRIDE.exists() or RESIDENCY_OVERRIDE.read_bytes() != override)) or (
+            not repair and RESIDENCY_OVERRIDE.exists()):
+        raise ValueError('Existing residency override requires review')
+    expected = MEMORY_SCOPE_MODULES if repair else PREVIOUS_MODULES
+    if repair:
+        installed = {name: hashlib.sha256(FILES[name].read_bytes()).hexdigest() for name in bundle}
+        target = {name: item['sha256'] for name, item in bundle.items()}
+        if installed == TASK_ROUTING_MODULES:
+            expected = TASK_ROUTING_MODULES
+        elif installed == EVALUATION_MODULES:
+            expected = EVALUATION_MODULES
+        elif installed == VERIFIED_TASK_MODULES:
+            expected = VERIFIED_TASK_MODULES
+        elif installed == target:
+            expected = target
+    if settings.get('OLLAMA_MAX_LOADED_MODELS') not in {'1', '2'} or settings.get('OLLAMA_NUM_PARALLEL') != '1':
+        raise ValueError('Unexpected production residency/concurrency settings')
+    decoded = {}
+    for name, item in bundle.items():
+        if hashlib.sha256(FILES[name].read_bytes()).hexdigest() != expected[name]:
+            raise ValueError('Installed source has changed')
+        content = base64.b64decode(item['data'], validate=True)
+        if hashlib.sha256(content).hexdigest() != item['sha256']:
+            raise ValueError('Upgrade hash mismatch')
+        decoded[name] = content
+    old_environment = ENVIRONMENT.read_bytes()
+    previous_environment = dict(line.split('=', 1) for line in old_environment.decode().splitlines() if '=' in line)
+    profiles = sorted(set(profiles or previous_environment.get('KAREN_LIGHT_PROFILES', 'greeting').split(',')))
+    if not set(profiles) <= {'greeting', 'social', 'summary', 'rewrite', 'translation', 'brief'}:
+        raise ValueError('Unreviewed task profile')
+    lines = [line for line in old_environment.decode().splitlines()
+             if not line.startswith(('KAREN_FAST_GREETINGS=', 'KAREN_MODEL_RESIDENCY_LIMIT=',
+                                     'KAREN_LIGHT_PROFILES=', 'KAREN_EVALUATE_PROFILES='))]
+    if not any(line.startswith('KAREN_INFERENCE_TOKEN=') for line in lines):
+        raise ValueError('Existing proxy credential required')
+    environment = ('\n'.join(lines) + '\nKAREN_FAST_GREETINGS=1\nKAREN_MODEL_RESIDENCY_LIMIT=2\n'
+                   'KAREN_LIGHT_PROFILES=' + ','.join(profiles) + '\nKAREN_EVALUATE_PROFILES=' + str(int(evaluation)) + '\n').encode()
+    report = {'applied': False, 'restart': ['karen-inference'] if repair else ['ollama', 'karen-inference'],
+              'maintenance': ('task_profile_update' if repair and expected in [TASK_ROUTING_MODULES, EVALUATION_MODULES, VERIFIED_TASK_MODULES, target]
+                              else 'memory_scope_repair' if repair else 'dual_residency'), 'gateway_restart': False,
+              'max_resident_models': 2, 'parallel_per_model': 1,
+              'inference_admission': 1, 'fast_greetings': True,
+              'enabled_profiles': profiles, 'operator_evaluation': evaluation,
+              'files': {name: item['sha256'] for name, item in bundle.items()}}
+    if not apply:
+        return report
+    require_idle()
+    backup = BACKUP_ROOT / ('inference-upgrade-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ'))
+    backup.mkdir(mode=0o700, parents=True)
+    backup.chmod(0o700)
+    for name in bundle:
+        atomic(backup / name, FILES[name].read_bytes(), 0o600)
+    atomic(backup / 'environment-before', old_environment, 0o600)
+    if repair:
+        atomic(backup / 'override-before', RESIDENCY_OVERRIDE.read_bytes(), 0o600)
+    manifest = {**report['files'], 'environment': hashlib.sha256(environment).hexdigest(),
+                'override': hashlib.sha256(override).hexdigest(), 'restart_ollama': not repair}
+    atomic(backup / 'manifest.json', json.dumps(manifest).encode(), 0o600)
+    changed = False
+    try:
+        for name, content in decoded.items():
+            atomic(FILES[name], content, 0o644)
+            changed = True
+        atomic(ENVIRONMENT, environment, 0o600)
+        RESIDENCY_OVERRIDE.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+        atomic(RESIDENCY_OVERRIDE, override, 0o644)
+        run('systemctl', 'daemon-reload')
+        if not repair:
+            run('systemctl', 'restart', 'ollama')
+        run('systemctl', 'restart', 'karen-inference')
+        if ollama_settings().get('OLLAMA_MAX_LOADED_MODELS') != '2':
+            raise RuntimeError('Residency override did not take effect')
+        wait_ready()
+        report.update(applied=True, backup=str(backup))
+        return report
+    except Exception:
+        if changed:
+            rollback_upgrade(backup)
+        raise
+
+
+def rollback_upgrade(backup):
+    if os.geteuid() != 0:
+        raise ValueError('Root required')
+    backup = Path(backup).resolve()
+    if backup.parent != BACKUP_ROOT.resolve() or not backup.name.startswith('inference-upgrade-'):
+        raise ValueError('Unexpected upgrade backup')
+    manifest = json.loads((backup / 'manifest.json').read_text())
+    for name in PREVIOUS_MODULES:
+        current = hashlib.sha256(FILES[name].read_bytes()).hexdigest()
+        old = hashlib.sha256((backup / name).read_bytes()).hexdigest()
+        if current not in {old, manifest[name]}:
+            raise ValueError('Module has concurrent edits')
+    current = hashlib.sha256(ENVIRONMENT.read_bytes()).hexdigest()
+    old = hashlib.sha256((backup / 'environment-before').read_bytes()).hexdigest()
+    if current not in {old, manifest['environment']}:
+        raise ValueError('Environment has concurrent edits')
+    if RESIDENCY_OVERRIDE.is_symlink() or (RESIDENCY_OVERRIDE.exists() and
+            hashlib.sha256(RESIDENCY_OVERRIDE.read_bytes()).hexdigest() != manifest['override']):
+        raise ValueError('Residency override has concurrent edits')
+    for name in PREVIOUS_MODULES:
+        atomic(FILES[name], (backup / name).read_bytes(), 0o644)
+    atomic(ENVIRONMENT, (backup / 'environment-before').read_bytes(), 0o600)
+    if (backup / 'override-before').exists():
+        atomic(RESIDENCY_OVERRIDE, (backup / 'override-before').read_bytes(), 0o644)
+    elif RESIDENCY_OVERRIDE.exists():
+        RESIDENCY_OVERRIDE.unlink()  # Exact owned file, never a recursive operation.
+    run('systemctl', 'daemon-reload')
+    if manifest.get('restart_ollama', True):
+        run('systemctl', 'restart', 'ollama')
+    run('systemctl', 'restart', 'karen-inference')
+    return {'restored': True, 'gateway_restart': False}
 
 
 def run(*args):
@@ -144,8 +350,11 @@ if __name__ == '__main__':
     parser.add_argument('--apply', action='store_true')
     parser.add_argument('--activate', action='store_true')
     parser.add_argument('--rollback')
+    parser.add_argument('--rollback-upgrade')
     args = parser.parse_args()
-    if args.rollback:
+    if args.rollback_upgrade:
+        print(json.dumps(rollback_upgrade(args.rollback_upgrade)))
+    elif args.rollback:
         print(json.dumps(rollback(args.rollback)))
     else:
         print(json.dumps(install(json.load(sys.stdin), args.apply, args.activate)))
