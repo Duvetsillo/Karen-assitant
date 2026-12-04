@@ -334,7 +334,8 @@ class Trace:
                'model_ttft_ms': self.model_ttft_ms, 'cache_hit': self.cache_hit,
                'thinking_chars': self.thinking_chars, 'tool_results': self.tool_results,
                'tool_execution_ms': None}
-        for key in ('system_chars_before', 'system_chars_after', 'tool_schemas_before', 'tool_schemas_after'):
+        for key in ('system_chars_before', 'system_chars_after', 'tool_schemas_before', 'tool_schemas_after',
+                    'last_user_chars', 'history_messages', 'previous_tool_calls'):
             value = self.context_sizes.get(key)
             if type(value) is int and value >= 0:
                 row[key] = value

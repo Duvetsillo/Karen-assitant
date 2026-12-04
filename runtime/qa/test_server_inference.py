@@ -270,6 +270,26 @@ class InferenceTests(unittest.TestCase):
         self.assertNotIn('thinking_count', row)  # Missing token counts remain unknown.
         self.assertEqual(quantiles([{'total_ms': 2}, {'total_ms': 1}])['p50_ms'], 1)
 
+    def test_admission_timeouts_do_not_trip_model_circuit(self):
+        server = Proxy(('127.0.0.1', 0), 'x' * 40)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        server.catalog = {'qwen3.5:9b'}
+        server.catalog_until = time.monotonic() + 60
+        try:
+            request = urllib.request.Request(f'http://127.0.0.1:{server.server_port}/api/chat',
+                data=json.dumps(self.payload('Analiza este problema')).encode(),
+                headers={'Authorization': 'Bearer ' + 'x' * 40})
+            with patch.object(server.admission, 'lease', side_effect=TimeoutError('Admission expired')):
+                for _ in range(3):
+                    with self.assertRaises(urllib.error.HTTPError) as failure:
+                        urllib.request.urlopen(request)
+                    failure.exception.close()
+            self.assertEqual(server.manager.failures, {})
+            self.assertTrue(server.manager.permitted('qwen3.5:9b'))
+        finally:
+            server.shutdown(); server.server_close(); thread.join()
+
     def test_authenticated_http_deterministic_path_never_calls_ollama(self):
         token = 'x' * 40
         server = Proxy(('127.0.0.1', 0), token)

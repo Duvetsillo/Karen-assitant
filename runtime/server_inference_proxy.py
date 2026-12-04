@@ -89,6 +89,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header('Content-Type', 'application/json')
         self.send_header('Content-Length', str(len(data)))
+        if getattr(self, 'request_id', None):
+            self.send_header('X-Karen-Request-Id', self.request_id)
         self.end_headers()
         self.wfile.write(data)
 
@@ -170,7 +172,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def chat(self, payload):
         trace = Trace()
+        self.request_id = trace.request_id
         trace.tool_results = sum(m.get('role') == 'tool' for m in payload['messages'])
+        last = payload['messages'][-1]
+        trace.context_sizes = {'last_user_chars': len(last.get('content', '')),
+                              'history_messages': len(payload['messages']),
+                              'previous_tool_calls': int(bool(len(payload['messages']) > 1 and
+                                  payload['messages'][-2].get('tool_calls')))}
         decision = Decision(3, 'qwen3.5:9b', 'quality_preserving_default')
         final, ttft, error, headers_sent = None, None, None, False
         compact, cache_key = None, None
@@ -356,7 +364,9 @@ class Handler(BaseHTTPRequestHandler):
             error = 'client'
         except (OSError, ValueError, TypeError, TimeoutError) as exc:
             error = 'timeout' if isinstance(exc, (TimeoutError, socket.timeout)) else 'upstream'
-            self.server.manager.completed(decision.model, False)
+            # Admission pressure is not evidence that a healthy model failed.
+            if trace.calls:
+                self.server.manager.completed(decision.model, False)
             if not headers_sent:
                 self.respond(503, {'error': error})
         finally:
