@@ -50,6 +50,7 @@ class NeuralInstallerTests(unittest.TestCase):
             self.assertFalse(paths('/etc/karen-neural.env').exists())
             for _ in range(2):
                 self.assertTrue(installer.install_neural(bundle, '192.168.100.41', True)['applied'])
+            installer.require_idle.assert_not_called()
             calls = [call.args for call in run.call_args_list]
             self.assertNotIn(('systemctl', 'restart', 'karen-inference'), calls)
             self.assertNotIn(('systemctl', 'restart', 'ollama'), calls)

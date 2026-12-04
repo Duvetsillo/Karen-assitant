@@ -479,3 +479,11 @@ onboot=1. Consulta real gateway 17+26=43 (36,162 s); generación observada en we
 Gateway/Ollama conservan PID, WhatsApp conectado y lectores health OK. Memoria,
 ciclo completo de tools, HA/nodos sin fuente activa; dispositivos físicos y reinicio
 completo pendientes. Contrato, despliegue y evidencia en [NEURAL_CORE.md](NEURAL_CORE.md).
+
+## Neural Core: referencia orgánica — 2026-12-04
+
+Red blanca irregular con nodos interiores y 3351/1209 conexiones PC/móvil;
+pulsos rojizos por generación y registro real inferior acotado. Build, tres pruebas
+Node y 15 Python dirigidas correctos. Consulta real 1–12, 38 tokens, 15,868 s;
+web mostró 14 eventos y destellos. Tres tamaños sin overflow/errores JS.
+Desplegado sin reiniciar proxy/gateway/Ollama. Detalles en NEURAL_CORE.md.

@@ -392,7 +392,10 @@ def install_neural(bundle, bind, apply=False):
               'files': {name: item['sha256'] for name, item in bundle.items()}}
     if not apply:
         return report
-    require_idle()
+    # Static/observer updates cannot interrupt inference and need no idle window.
+    proxy_changed = installed != bundle['server_inference_proxy.py']['sha256']
+    if proxy_changed:
+        require_idle()
     if not environment.exists():
         with socket.socket() as probe:
             probe.bind((bind, 8766))

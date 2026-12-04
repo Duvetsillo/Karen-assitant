@@ -408,3 +408,11 @@ Interfaz Three.js independiente, SSE de eventos reales y telemetría ligera inst
 en CT101. Consulta gateway correcta, 539 pruebas, reconexión/reinicio de módulo
 y tres tamaños de interfaz comprobados. Backend 3f41bc3 e interfaz 0201eb9 publicados.
 Ver runtime/docs/NEURAL_CORE.md para evidencia y límites; Pet conservado.
+
+## Neural Core: referencia orgánica — 2026-12-04
+
+Red blanca irregular con nodos interiores y 3351/1209 conexiones PC/móvil;
+pulsos rojizos por generación y registro real inferior acotado. Build, tres pruebas
+Node y 15 Python dirigidas correctos. Consulta real 1–12, 38 tokens, 15,868 s;
+web mostró 14 eventos y destellos. Tres tamaños sin overflow/errores JS.
+Desplegado sin reiniciar proxy/gateway/Ollama. Detalles en NEURAL_CORE.md.

@@ -45,8 +45,9 @@ del modelo. HA/servidores permanecen desconectados sin credenciales/adaptadores.
 En `runtime/neural_web`: `npm ci --no-audit --no-fund`, `npm run build`.
 En `runtime`: `python deploy/server/publish_neural.py --bind 192.168.100.41`
 revisa; añadir `--apply` instala con el transporte SSH/pct existente, hashes,
-backup privado, escritura atómica y rollback. Rechaza proxy no revisado/inferencia
-ocupada. Solo reinicia el proxy si cambió su código; nunca gateway u Ollama.
+backup privado, escritura atómica y rollback. Rechaza un proxy no revisado y exige
+reposo si cambia ese código. Actualizar estáticos no espera ni interrumpe inferencia.
+Solo reinicia el proxy si cambió su código; nunca gateway u Ollama.
 La actualización de inferencia exige que su módulo de eventos esté instalado.
 Reaplicación y reinicio del observador verificados. Servicio enabled y CT onboot=1.
 
@@ -71,3 +72,19 @@ Reaplicación y reinicio del observador verificados. Servicio enabled y CT onboo
 Pendiente: Safari/dispositivos físicos, reinicio completo del CT/host y fuentes
 operativas de memoria, ciclo de herramientas, HA y servidores. No se reinició
 infraestructura ni se ampliaron permisos para cubrir esas pruebas.
+
+## Ajuste a referencia visual — 2026-12-04
+
+Sustituida la malla superficial regular por volumen irregular: 28 % de nodos
+interiores, conexiones locales y cuerdas largas. PC: 280 nodos/3351 conexiones;
+móvil: 150/1209. Nodos y red blancos, tres ramificaciones de pulsos rojizos durante
+generación real. Se conservan colores de otros estados, límites de FPS y suspensión.
+Registro inferior de seis filas con hora/estado/modelo; agrupa eventos recibidos,
+sin prompts, respuestas ni actividad inventada. La rotación ambiental es decorativa.
+
+Build y tres pruebas de geometría correctos; 15 pruebas Python dirigidas correctas.
+Vista PC 1440 y tamaños 390/820 sin overflow ni errores JS. Pausa/centrar correctos.
+Consulta real por el proxy: secuencia 1–12 correcta, 38 tokens, 15,868 s. Web mostró
+generación, destellos rojizos, 14 eventos agrupados y retorno a reposo. Actualización
+instalada por hashes mientras una inferencia anterior seguía activa, sin reiniciar
+proxy, gateway u Ollama. No se repitió la suite completa de 539 por cambios gráficos.
