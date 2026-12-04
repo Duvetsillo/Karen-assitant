@@ -9,7 +9,7 @@ import time
 import urllib.error
 import urllib.request
 
-from server_inference import (Admission, Decision, ModelManager, Trace, route,
+from server_inference import (Admission, Decision, ModelManager, ReplyCache, Trace, route,
                               light_payload, valid_light_reply, LIGHT_PROFILES)
 from server_neural_events import NeuralEvents
 
@@ -59,6 +59,12 @@ class Proxy(ThreadingHTTPServer):
             raise ValueError('Unreviewed task profile')
         self.admission = Admission()
         self.manager = ModelManager()
+        self.reply_cache = ReplyCache()
+        self.cache_enabled = os.environ.get('KAREN_REPLY_CACHE', '1') == '1'
+        self.instant_greetings = os.environ.get('KAREN_INSTANT_GREETINGS', '1') == '1'
+        self.threads = int(os.environ.get('KAREN_INFERENCE_THREADS', '4'))
+        if self.threads not in {4, 6, 8}:
+            raise ValueError('Unreviewed CPU thread count')
         self.neural = NeuralEvents()
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         super().__init__(address, Handler)
@@ -164,8 +170,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def chat(self, payload):
         trace = Trace()
+        trace.tool_results = sum(m.get('role') == 'tool' for m in payload['messages'])
         decision = Decision(3, 'qwen3.5:9b', 'quality_preserving_default')
         final, ttft, error, headers_sent = None, None, None, False
+        compact, cache_key = None, None
         self.server.neural.emit(trace.request_id, 'routing')
         try:
             with trace.stage('routing'):
@@ -179,7 +187,8 @@ class Handler(BaseHTTPRequestHandler):
                         return
                     profiles = {requested}
                 decision = route(payload, {'qwen3.5:9b', 'qwen3.5:4b'}, fast,
-                                 enabled_profiles=profiles)
+                                 enabled_profiles=profiles,
+                                 instant_greetings=self.server.instant_greetings)
             if decision.reply is not None:
                 final = {'model': payload['model'], 'message': {'role': 'assistant', 'content': decision.reply},
                          'done': True, 'done_reason': 'stop', 'eval_count': 0, 'prompt_eval_count': 0,
@@ -188,6 +197,21 @@ class Handler(BaseHTTPRequestHandler):
                 with trace.stage('send'):
                     self.respond(200, final)
                 return
+            if decision.reason.startswith('evaluated_'):
+                try:
+                    compact = light_payload(payload, self.server.workspace,
+                                            decision.reason.removeprefix('evaluated_'))
+                    if self.server.cache_enabled and decision.reason in {'evaluated_greeting', 'evaluated_social'}:
+                        cache_key = self.server.reply_cache.key(payload, compact)
+                        final = self.server.reply_cache.get(cache_key)
+                        if final is not None:
+                            trace.cache_hit = True
+                            ttft = round((time.monotonic() - trace.started) * 1000, 3)
+                            with trace.stage('send'):
+                                self.respond(200, final)
+                            return
+                except (OSError, ValueError, TypeError):
+                    decision = Decision(3, 'qwen3.5:9b', 'light_profile_fallback')
             self.server.neural.emit(trace.request_id, 'processing', decision.model)
             if any(m.get('role') == 'tool' for m in payload['messages'][-2:]):
                 self.server.neural.emit(trace.request_id, 'tools', decision.model, 'tool_result')
@@ -222,27 +246,45 @@ class Handler(BaseHTTPRequestHandler):
                     # reach the gateway. Only a verified error may escalate once.
                     try:
                         profile = decision.reason.removeprefix('evaluated_')
-                        compact = light_payload(payload, self.server.workspace, profile)
                         trace.context_sizes = {
                             'system_chars_before': sum(len(m['content']) for m in payload['messages'] if m['role'] == 'system'),
                             'system_chars_after': len(compact['messages'][0]['content']),
                             'tool_schemas_before': len(payload.get('tools', [])), 'tool_schemas_after': 0}
-                        compact.update(model=decision.model, stream=False, think=False,
-                                       keep_alive='10m')
+                        compact.update(model=decision.model, stream=True, think=False,
+                                       keep_alive=self.server.manager.keep_alive(decision.model, available_memory()))
                         compact['options'] = {**payload.get('options', {}), 'num_ctx': 16384,
-                            'num_thread': 4, 'num_gpu': 0, 'num_predict': decision.output}
+                            'num_thread': self.server.threads, 'num_gpu': 0, 'num_predict': decision.output}
                         trace.calls += 1
                         request = urllib.request.Request('http://127.0.0.1:11434/api/chat',
                             data=json.dumps(compact).encode(), headers={'Content-Type': 'application/json'})
                         with trace.stage('upstream'):
                             with self.server.opener.open(request, timeout=decision.timeout) as response:
-                                raw = response.read(65537)
-                                if len(raw) > 65536:
-                                    raise ValueError('Greeting too large')
-                                candidate = json.loads(raw)
+                                content, size, candidate = [], 0, None
+                                for raw in response:
+                                    size += len(raw)
+                                    if size > 1024 * 1024 or time.monotonic() - trace.started > decision.timeout:
+                                        raise ValueError('Light reply exceeds budget')
+                                    event = json.loads(raw)
+                                    if event.get('error'):
+                                        raise ValueError('Upstream light reply failed')
+                                    message = event.get('message', {})
+                                    if message.get('tool_calls'):
+                                        raise ValueError('Unexpected light tool call')
+                                    trace.thinking_chars += len(message.get('thinking', ''))
+                                    if message.get('content'):
+                                        content.append(message['content'])
+                                        if trace.model_ttft_ms is None:
+                                            trace.model_ttft_ms = round((time.monotonic() - trace.started) * 1000, 3)
+                                    if event.get('done'):
+                                        candidate = event
+                                if candidate is None:
+                                    raise ValueError('Incomplete light reply')
+                                candidate['message'] = {**candidate.get('message', {}), 'content': ''.join(content)}
                         if not valid_light_reply(candidate, profile, payload):
                             raise ValueError('Invalid greeting')
                         final = candidate
+                        if cache_key is not None:
+                            self.server.reply_cache.put(cache_key, final)
                         self.server.neural.emit(trace.request_id, 'generating', decision.model)
                         ttft = round((time.monotonic() - trace.started) * 1000, 3)
                         with trace.stage('send'):
@@ -261,7 +303,7 @@ class Handler(BaseHTTPRequestHandler):
                 payload = {**payload, 'model': decision.model,
                     'keep_alive': self.server.manager.keep_alive(decision.model, available_memory()),
                     'options': {**payload.get('options', {}), 'num_ctx': decision.context,
-                                'num_thread': 4, 'num_gpu': 0,
+                                'num_thread': self.server.threads, 'num_gpu': 0,
                                 'num_predict': min(decision.output,
                                     max(1, int(payload.get('options', {}).get('num_predict', decision.output))))}}
                 if decision.tier < 3:
@@ -293,12 +335,14 @@ class Handler(BaseHTTPRequestHandler):
                                 if size > 8 * 1024 * 1024 or time.monotonic() - trace.started > decision.timeout:
                                     raise TimeoutError('Request deadline')
                                 event = json.loads(raw)
+                                trace.thinking_chars += len(event.get('message', {}).get('thinking', ''))
                                 if event.get('message', {}).get('content') or event.get('message', {}).get('thinking'):
                                     self.server.neural.emit(trace.request_id, 'generating', decision.model)
                                 if event.get('error'):
                                     raise ValueError('Upstream error')
                                 if ttft is None and event.get('message', {}).get('content'):
                                     ttft = round((time.monotonic() - trace.started) * 1000, 3)
+                                    trace.model_ttft_ms = ttft
                                 if event.get('done'):
                                     final = event
                                 self.wfile.write(raw)

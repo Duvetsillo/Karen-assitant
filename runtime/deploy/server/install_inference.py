@@ -42,6 +42,10 @@ VERIFIED_TASK_MODULES = {
     'server_inference.py': '919762742a05679268fe99724f46b3ed5d1ac6e17a60bb9720813da778c3b153',
     'server_inference_proxy.py': 'dfe58c6f7d2998a606a3255493dcda1172d14793c55de6aa6480e718ff5692cc',
 }
+NEURAL_MODULES = {
+    'server_inference.py': '558bea0407c828756222e9ff0852c12d542a17bd03ded300cbe819b2e9428799',
+    'server_inference_proxy.py': 'a081733bbc03acb0cf929b3e301de001f38b08e6fb9e1559edd6fae70e2073bc',
+}
 
 
 class MaintenanceBusy(RuntimeError):
@@ -127,6 +131,8 @@ def upgrade(bundle, apply=False, profiles=None, evaluation=False):
             expected = EVALUATION_MODULES
         elif installed == VERIFIED_TASK_MODULES:
             expected = VERIFIED_TASK_MODULES
+        elif installed == NEURAL_MODULES:
+            expected = NEURAL_MODULES
         elif installed == target:
             expected = target
     if settings.get('OLLAMA_MAX_LOADED_MODELS') not in {'1', '2'} or settings.get('OLLAMA_NUM_PARALLEL') != '1':
@@ -152,7 +158,7 @@ def upgrade(bundle, apply=False, profiles=None, evaluation=False):
     environment = ('\n'.join(lines) + '\nKAREN_FAST_GREETINGS=1\nKAREN_MODEL_RESIDENCY_LIMIT=2\n'
                    'KAREN_LIGHT_PROFILES=' + ','.join(profiles) + '\nKAREN_EVALUATE_PROFILES=' + str(int(evaluation)) + '\n').encode()
     report = {'applied': False, 'restart': ['karen-inference'] if repair else ['ollama', 'karen-inference'],
-              'maintenance': ('task_profile_update' if repair and expected in [TASK_ROUTING_MODULES, EVALUATION_MODULES, VERIFIED_TASK_MODULES, target]
+              'maintenance': ('task_profile_update' if repair and expected in [TASK_ROUTING_MODULES, EVALUATION_MODULES, VERIFIED_TASK_MODULES, NEURAL_MODULES, target]
                               else 'memory_scope_repair' if repair else 'dual_residency'), 'gateway_restart': False,
               'max_resident_models': 2, 'parallel_per_model': 1,
               'inference_admission': 1, 'fast_greetings': True,

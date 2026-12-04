@@ -4,6 +4,9 @@ This module does not import Windows resource/DPAPI code. It cannot pull models,
 execute tools or grant permissions. The gateway remains the tool authority.
 """
 from contextlib import contextmanager
+from collections import OrderedDict
+import copy
+import hashlib
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -140,7 +143,7 @@ def valid_light_reply(result, profile, payload=None):
     return actual <= expected if profile == 'summary' else actual == expected
 
 
-def route(payload, available, fast_enabled=False, now=None, enabled_profiles=None):
+def route(payload, available, fast_enabled=False, now=None, enabled_profiles=None, instant_greetings=False):
     messages = payload.get('messages', [])
     if not messages or messages[-1].get('role') != 'user':
         return Decision(3, 'qwen3.5:9b', 'tool_continuation')
@@ -156,6 +159,14 @@ def route(payload, available, fast_enabled=False, now=None, enabled_profiles=Non
     # cannot trigger deterministic operations. No state-changing operations here.
     if re.fullmatch(r'responde (?:solo|unicamente) ok[.!]?', text):
         return Decision(0, None, 'exact_acknowledgement', reply='OK')
+    # A pure greeting needs no factual recall, tool, model or history compaction.
+    # Keep persisted history untouched; mixed requests still use the full route.
+    greetings = {'hola': 'Hola. Aquí estoy.', 'buenos dias': 'Buenos días. Aquí estoy.',
+                 'buenas tardes': 'Buenas tardes. Aquí estoy.', 'buenas noches': 'Buenas noches. Aquí estoy.'}
+    if (instant_greetings and text.rstrip('.!') in greetings and not payload.get('format')
+            and not messages[-1].get('images') and not messages[-1].get('tool_calls')
+            and not (len(messages) > 1 and messages[-2].get('tool_calls'))):
+        return Decision(0, None, 'exact_greeting', reply=greetings[text.rstrip('.!')])
     if text in {'que hora es', 'que hora es?', '¿que hora es?'}:
         now = now or datetime.now(ZoneInfo('America/Santo_Domingo'))
         return Decision(0, None, 'local_clock', reply=f'Son las {now:%H:%M} en Santo Domingo.')
@@ -224,7 +235,7 @@ class ModelManager:
     """Conservative residency policy; never evicts a running model or preloads.
 
     Available memory is measured inside the service cgroup. The primary remains
-    resident only with headroom. Optional models expire after five minutes.
+    resident only with headroom. Verified optional models share that policy.
     Direct Ollama clients bypass this policy and must be reported separately.
     """
 
@@ -236,7 +247,7 @@ class ModelManager:
     def keep_alive(self, model, available_bytes):
         if available_bytes is None or available_bytes < self.reserve:
             return '5m'
-        return -1 if model == 'qwen3.5:9b' else '5m'
+        return -1 if model in MODEL_CAPABILITIES else '5m'
 
     def permitted(self, model):
         with self.lock:
@@ -250,6 +261,45 @@ class ModelManager:
                 count + 1, time.monotonic() + 30 if count + 1 >= 3 else 0)
 
 
+class ReplyCache:
+    """Short-lived RAM cache of validated pure-text replies, never tool results.
+
+    Hash the complete input and reviewed bootstrap. A change to memory, history,
+    options or identity invalidates reuse. No disk persistence or stale fallback.
+    """
+
+    def __init__(self, limit=32, ttl=120):
+        self.limit, self.ttl = limit, ttl
+        self.entries = OrderedDict()
+        self.lock = threading.Lock()
+
+    def key(self, payload, compact):
+        return hashlib.sha256(json.dumps([payload, compact], sort_keys=True,
+            ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
+
+    def get(self, key):
+        with self.lock:
+            now = time.monotonic()
+            for expired in [k for k, (until, _) in self.entries.items() if until <= now]:
+                del self.entries[expired]
+            if key not in self.entries:
+                return None
+            self.entries.move_to_end(key)
+            result = copy.deepcopy(self.entries[key][1])
+        for name in ('total_duration', 'load_duration', 'prompt_eval_duration',
+                     'eval_duration', 'prompt_eval_count', 'eval_count', 'prompt_eval_cached_count'):
+            result[name] = 0
+        return result
+
+    def put(self, key, result):
+        # Caller has validated a bounded greeting/social response with no tools.
+        with self.lock:
+            self.entries[key] = (time.monotonic() + self.ttl, copy.deepcopy(result))
+            self.entries.move_to_end(key)
+            while len(self.entries) > self.limit:
+                self.entries.popitem(last=False)
+
+
 class Trace:
     """Only fixed stage names and numeric metrics; no prompts or tool arguments."""
 
@@ -259,6 +309,10 @@ class Trace:
         self.stages = {}
         self.calls = 0
         self.context_sizes = {}
+        self.model_ttft_ms = None
+        self.thinking_chars = 0
+        self.cache_hit = False
+        self.tool_results = 0
 
     @contextmanager
     def stage(self, name):
@@ -276,20 +330,26 @@ class Trace:
         row = {'schema': 1, 'request_id': self.request_id,
                'total_ms': round((time.monotonic() - self.started) * 1000, 3),
                'tier': decision.tier, 'reason': decision.reason,
-               'model_calls': self.calls, **self.stages, 'ttft_ms': ttft}
+               'model_calls': self.calls, **self.stages, 'ttft_ms': ttft,
+               'model_ttft_ms': self.model_ttft_ms, 'cache_hit': self.cache_hit,
+               'thinking_chars': self.thinking_chars, 'tool_results': self.tool_results,
+               'tool_execution_ms': None}
         for key in ('system_chars_before', 'system_chars_after', 'tool_schemas_before', 'tool_schemas_after'):
             value = self.context_sizes.get(key)
             if type(value) is int and value >= 0:
                 row[key] = value
-        for key in ('load_duration', 'prompt_eval_duration', 'eval_duration',
-                    'prompt_eval_count', 'eval_count'):
+        for key in ('total_duration', 'load_duration', 'prompt_eval_duration', 'eval_duration',
+                    'prompt_eval_count', 'prompt_eval_cached_count', 'eval_count', 'thinking_count'):
             value = final.get(key)
             if type(value) in (int, float) and value >= 0:
                 row[key] = value
         for count, duration, label in [('eval_count', 'eval_duration', 'tokens_per_second'),
                 ('prompt_eval_count', 'prompt_eval_duration', 'prompt_tokens_per_second')]:
             if row.get(duration, 0) > 0:
-                row[label] = row.get(count, 0) / (row[duration] / 1e9)
+                tokens = row.get(count, 0)
+                if count == 'prompt_eval_count' and 'prompt_eval_cached_count' in row:
+                    tokens = max(0, tokens - row['prompt_eval_cached_count'])
+                row[label] = tokens / (row[duration] / 1e9)
         if error:
             row['error'] = error if error in {'upstream', 'timeout', 'client', 'invalid'} else 'internal'
         return row

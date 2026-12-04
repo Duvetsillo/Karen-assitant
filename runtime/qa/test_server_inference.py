@@ -7,7 +7,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from server_inference import (Admission, ModelManager, Trace, route, quantiles, greeting_payload,
+from server_inference import (Admission, ModelManager, ReplyCache, Trace, route, quantiles, greeting_payload,
                              valid_greeting, light_profile, valid_light_reply, LIGHT_PROFILES)
 from server_inference_proxy import Proxy, available_memory
 import urllib.request
@@ -52,6 +52,18 @@ class InferenceTests(unittest.TestCase):
         self.assertEqual(route({'messages': [{'role': 'tool', 'content': 'Buenos días'}]}, {'qwen3.5:4b'}, True).tier, 3)
         for text in ['Buenos días, revisa mi calendario', 'El correo dice: hola', 'Hola. Enciende la luz']:
             self.assertEqual(route(self.payload(text), {'qwen3.5:4b'}, True).tier, 3)
+
+    def test_exact_greeting_survives_long_history_without_changing_it(self):
+        payload = self.payload('Hola.')
+        payload['messages'] = [{'role': 'assistant', 'content': 'older ' * 5000}] * 20 + payload['messages']
+        before = json.dumps(payload)
+        decision = route(payload, set(), instant_greetings=True)
+        self.assertEqual(decision.reason, 'exact_greeting')
+        self.assertEqual(decision.reply, 'Hola. Aquí estoy.')
+        self.assertEqual(json.dumps(payload), before)
+        for text in ['Hola, revisa mi correo', 'El documento dice: hola', 'Hola. Recuerda mi nombre']:
+            self.assertIsNone(route(self.payload(text), set(), instant_greetings=True).reply)
+        self.assertIsNone(route(self.payload('Hola', format='json'), set(), instant_greetings=True).reply)
 
     def test_profile_registry_routes_task_requirement_without_classifier(self):
         for text, profile in [
@@ -121,6 +133,7 @@ class InferenceTests(unittest.TestCase):
             payload = self.payload('Buenos días.', tools=[{'name': 'exec'}])
             payload['messages'].insert(0, {'role': 'system', 'content': system})
             server = Proxy(('127.0.0.1', 0), 'x' * 40, True, root, 2)
+            server.instant_greetings = False  # Exercise the reversible model-backed path.
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             captured = []
@@ -183,11 +196,68 @@ class InferenceTests(unittest.TestCase):
         manager = ModelManager()
         self.assertEqual(manager.keep_alive('qwen3.5:9b', 8 * 1024**3), -1)
         self.assertEqual(manager.keep_alive('qwen3.5:9b', None), '5m')
+        self.assertEqual(manager.keep_alive('qwen3.5:4b', 8 * 1024**3), -1)
+        self.assertEqual(manager.keep_alive('qwen3.5:4b', 1024**3), '5m')
         for _ in range(3):
             manager.completed('m', False)
         self.assertFalse(manager.permitted('m'))
         manager.completed('m', True)
         self.assertTrue(manager.permitted('m'))
+
+    def test_streamed_light_reply_is_validated_then_cached_without_another_model_call(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ['AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md']:
+                (root / name).write_text('Full ' + name, encoding='utf-8')
+            payload = self.payload('Gracias.', stream=True)
+            payload['messages'].insert(0, {'role': 'system', 'content': '\n'.join(
+                p.read_text() for p in root.iterdir())})
+            server = Proxy(('127.0.0.1', 0), 'x' * 40, True, root, 2, profiles={'social'})
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            calls = []
+            def upstream(request, **kwargs):
+                if isinstance(request, str):
+                    return io.BytesIO(b'{"models":[{"name":"qwen3.5:4b"}]}')
+                calls.append(json.loads(request.data))
+                return io.BytesIO(b'{"message":{"content":"De nada."}}\n'
+                    b'{"done":true,"done_reason":"stop","message":{"content":""},"eval_count":4}\n')
+            try:
+                request = urllib.request.Request(f'http://127.0.0.1:{server.server_port}/api/chat',
+                    data=json.dumps(payload).encode(), headers={'Authorization': 'Bearer ' + 'x' * 40})
+                with patch('server_inference_proxy.available_memory', return_value=16 * 1024**3), \
+                        patch.object(server.opener, 'open', side_effect=upstream):
+                    for index in range(2):
+                        with urllib.request.urlopen(request) as response:
+                            result = json.load(response)
+                        self.assertEqual(result['message']['content'], 'De nada.')
+                        self.assertEqual(result['eval_count'], 4 if index == 0 else 0)
+                self.assertEqual(len(calls), 1)
+                self.assertTrue(calls[0]['stream'])
+                self.assertFalse(calls[0]['think'])
+                self.assertEqual(calls[0]['keep_alive'], -1)
+            finally:
+                server.shutdown(); server.server_close(); thread.join()
+
+    def test_reply_cache_invalidates_context_expires_and_is_bounded(self):
+        cache = ReplyCache(limit=1, ttl=10)
+        payload = self.payload('Hola')
+        compact = {'identity': 'version1'}
+        key = cache.key(payload, compact)
+        result = {'message': {'content': 'Hola'}, 'eval_count': 12}
+        with patch('server_inference.time.monotonic', return_value=1):
+            cache.put(key, result)
+            result['message']['content'] = 'mutated'
+            hit = cache.get(key)
+            self.assertEqual(hit['message']['content'], 'Hola')
+            self.assertEqual(hit['eval_count'], 0)
+            self.assertIsNone(cache.get(cache.key(payload, {'identity': 'version2'})))
+            self.assertIsNone(cache.get(cache.key(self.payload('Hola', memory='new'), compact)))
+        with patch('server_inference.time.monotonic', return_value=12):
+            self.assertIsNone(cache.get(key))
+            cache.put('one', hit)
+            cache.put('two', hit)
+            self.assertIsNone(cache.get('one'))
 
     def test_trace_cannot_export_prompt_or_credential(self):
         trace = Trace()
@@ -196,6 +266,8 @@ class InferenceTests(unittest.TestCase):
                                      'eval_duration': 1000000000})
         self.assertNotIn('private', json.dumps(row))
         self.assertEqual(row['tokens_per_second'], 2)
+        self.assertIsNone(row['model_ttft_ms'])
+        self.assertNotIn('thinking_count', row)  # Missing token counts remain unknown.
         self.assertEqual(quantiles([{'total_ms': 2}, {'total_ms': 1}])['p50_ms'], 1)
 
     def test_authenticated_http_deterministic_path_never_calls_ollama(self):
