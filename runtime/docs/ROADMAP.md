@@ -2,6 +2,12 @@
 
 ## Integración, optimización e infraestructura — 2026-12-04
 
+- [x] Activar dos residentes tras autorización explícita y comprobar margen real.
+- [x] Corregir scope de RAM y seleccionar 4B/9B por perfiles de tarea acotados.
+- [x] Evaluar seis perfiles, promoverlos y cerrar el modo de evaluación operativa.
+- [ ] Ampliar capacidades verificadas, cobertura de conversación y precisión de tools.
+- [ ] Reducir latencia fría y coste de alternar prefijos; no confundir residencia con caché.
+
 - [x] Revalidar host, CT, modelos, nodo de servicios, Jellyfin y ubicación de HA.
 - [x] Reproducir latencia API/gateway con entradas sintéticas y sin entrega.
 - [x] Implementar y probar proxy local, reglas exactas, cola, métricas y residencia.

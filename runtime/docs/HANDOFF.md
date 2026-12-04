@@ -1,5 +1,34 @@
 # Checkpoint de desarrollo — 2026-11-26
 
+## Router por exigencia y dos residentes — 2026-12-04
+
+Usuario autorizó reiniciar Ollama cuando estuviera libre y pidió intercalar según
+la tarea. Política activa: sin LLM para exactos; 4B para perfiles acotados de saludo,
+social, resumen de texto aportado, reformulación, traducción y explicación breve;
+9B para tools, diagnóstico, planificación, contexto largo/ambiguo y fallback.
+Reglas sin clasificador LLM, una inferencia por proxy, dos modelos residentes.
+
+532 pruebas correctas (81,350 s), 20 dirigidas posteriores correctas. Seis perfiles
+reales pasaron antes de promover; evaluación operativa deshabilitada. Saludo real
+43,00 s frío / 5,52 y 8,03 s continuación. Tool health real 68,72 s en esa secuencia:
+no declarar mejora global ni de WhatsApp. Ambos residentes, unos 12,66 GB disponibles,
+swap sin incremento (4096 bytes antes/después). Gateway conserva PID 277.
+
+La primera activación reveló un fallo de scope: el proxy medía su propio límite
+512 MB. Corregido a cgroup Ollama con prueba temporal y selección real. Ollama se
+reinició una vez (PID 2275); los ajustes posteriores reiniciaron solo el proxy.
+Los perfiles conservan completos los cuatro archivos y todo el contexto admitido;
+no dejan ejecutar tool_calls del pequeño y escalan una vez si falla validación.
+
+Ver [GREETING_ROUTING_2026-12-04.md](GREETING_ROUTING_2026-12-04.md) y su evidencia.
+La prueba conjunta inicial de tool no pasó; la final hizo health real con 9B en
+29,88 s y traducción 4B en 5,84 s. Resumen escaló al 9B al rechazarse/fallar el
+pequeño (74,98 s), correctamente según contrato. El verificador inicialmente
+prohibía ese fallback; evidencia y reanálisis explícitos en el informe.
+No repetir instalación: el helper compara versiones/hash
+y backups. Sigue pendiente correlación integral de canal, calidad amplia, HA/nodos
+autenticados, cancelación/preempción global y aceptación física PC apagado.
+
 ## Integración distribuida — 2026-12-04, proxy instalado
 
 Primer incremento de la directiva nueva en `server_inference*.py` y

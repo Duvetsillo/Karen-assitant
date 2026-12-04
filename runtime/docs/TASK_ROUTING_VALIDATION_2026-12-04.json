@@ -1,0 +1,14 @@
+{
+  "source": "TASK_ROUTING_FINAL_2026-12-04.jsonl",
+  "evidence_reanalysis_not_new_model_execution": true,
+  "checks": {
+    "four_functional_cases_passed": true,
+    "task_selection_and_tool_continuation": true,
+    "summary_small_or_verified_escalation": true,
+    "both_models_resident": true
+  },
+  "passed": true,
+  "test_correction": "The original sequence assertion incorrectly prohibited the explicitly designed validated fallback. Raw failed assertion is preserved.",
+  "whatsapp_end_to_end": false,
+  "semantic_quality_generalized": false
+}

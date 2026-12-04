@@ -1,0 +1,4 @@
+{"case": 0, "seconds": 114.2891404189977, "passed": true, "prompt_eval_count": 1398, "eval_count": 16, "prompt_eval_duration": 71391689000, "eval_duration": 42716646000}
+{"case": 1, "seconds": 59.21521036500053, "passed": true, "prompt_eval_count": 1425, "eval_count": 21, "prompt_eval_duration": 7674783000, "eval_duration": 51485597000}
+{"case": 2, "seconds": 63.72547952500099, "passed": true, "prompt_eval_count": 1460, "eval_count": 23, "prompt_eval_duration": 9376174000, "eval_duration": 54307860000}
+{"dual_resident": true, "model_bytes": 10398958874, "available_bytes": 5307990016, "memory_before": {"anon": 8356089856, "file": 12490698752, "inactive_file": 12200308736}, "memory_after": {"anon": 20387971072, "file": 4975325184, "inactive_file": 4864311296}, "swap_current": 65495040, "production_restarted": false, "isolated": true}

@@ -1,5 +1,22 @@
 # Estado comprobado — 2026-11-26
 
+## Intercalación automática activa — 2026-12-04
+
+Dos residentes permitidos: 4B para seis perfiles de texto verificados y 9B para
+herramientas, razonamiento/contexto amplio y casos no reconocidos. Sin LLM para
+OK/hora exactos. Una inferencia total por el proxy; llamadas directas aún pueden
+saltarlo. Identidad y conversación admitida completas; no se truncaron archivos.
+
+532 pruebas, 20 dirigidas posteriores y seis casos reales de perfiles correctos.
+Saludo real 43,00 s frío; 5,52/8,03 s continuación. Herramienta 68,72 s en esa
+secuencia: latencia general sigue abierta. Aproximadamente 12,66 GB disponibles,
+dos modelos en /api/ps y swap sin incremento. Gateway sigue PID 277; Ollama se
+reinició con autorización. [Contrato y límites](GREETING_ROUTING_2026-12-04.md).
+
+El modo de evaluación de perfiles está cerrado. HA/nodos siguen preparados sin
+credenciales de servicio. Pet y cuatro rutinas conservados; WhatsApp no medido
+de extremo a extremo. Las secciones siguientes conservan evidencia anterior.
+
 ## Proxy instalado e integración distribuida preparada — 2026-12-04
 
 Código nuevo: proxy de inferencia autenticado loopback, cola P0–P4 de una

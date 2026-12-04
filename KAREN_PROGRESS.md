@@ -1,5 +1,20 @@
 # Karen — repositorio e integración del runtime
 
+## 2026-12-04 — Modelos intercalados por tarea
+
+Tras autorización expresa de reinicio en reposo, dos modelos residentes y una
+inferencia por el proxy. Router local: exactos sin LLM; 4B en saludo/social y
+transformaciones/explicación breves verificadas; 9B en tools, diagnóstico, contexto
+amplio y fallback. Seis perfiles reales pasaron antes de promoverlos. El pequeño
+no recibe tools y su salida se valida antes de entregar; un error puede escalar.
+
+532 pruebas correctas y 20 dirigidas posteriores. Saludo real 43,00 s frío,
+5,52/8,03 s continuación; tool health 68,72 s en esa secuencia. Dos residentes,
+12,66 GB disponibles y sin incremento de swap. No se certifica mejora general de
+WhatsApp. Se corrigió un fallo de scope del cgroup detectado en aceptación; no se
+ocultaron pruebas fallidas ni la contención del backend temporal.
+Detalles en [contrato y evidencia](runtime/docs/GREETING_ROUTING_2026-12-04.md).
+
 ## 2026-12-04 — Integración distribuida y proxy de inferencia instalado
 
 Revalidada infraestructura por SSH. CT101 Karen conserva 4 vCPU/24 GB y servicios;

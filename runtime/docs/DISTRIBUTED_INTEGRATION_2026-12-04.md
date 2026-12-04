@@ -1,5 +1,9 @@
 # Integración distribuida: primer incremento verificable
 
+Continuación vigente: [router por tarea y dos residentes](GREETING_ROUTING_2026-12-04.md).
+Este informe conserva la línea base y el primer despliegue; las políticas de
+residencia y selección posteriores están en esa continuación y CURRENT_STATE.
+
 Fecha: 2026-12-04. Fuente vigente: `Karen-assitant/runtime`; `C:/karen` es histórico.
 Este incremento implementa componentes y pruebas, pero **no completa toda la fase**.
 El usuario autorizó expresamente instalar y activar el proxy de inferencia: ya
