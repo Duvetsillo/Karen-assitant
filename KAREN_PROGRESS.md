@@ -1,5 +1,19 @@
 # Karen — repositorio e integración del runtime
 
+## 2026-12-03 — Menor coste CPU en rutinas del servidor
+
+Por petición de eficiencia se retira la inferencia de los resúmenes programados
+predeterminados. Los datos, formato, consejos y variación por historial ya se
+resuelven por código; llamar al modelo solo para elegir índices añadía latencia.
+El modo cognitivo se conserva como opción administrativa explícita `--cognitive`,
+ausente de los cuatro cron. La conversación habitual conserva su modelo/perfil.
+
+Instalado y probado: 63 pruebas específicas correctas; matutino con fuentes reales
+y SQLite temporal, sin transporte, 6,011 s, cinco eventos íntegros, cero inferencia.
+Los cuatro IDs y destinatario se mantienen. Próximo matutino verificado:
+2026-12-04 07:00 America/Santo_Domingo; recepción futura aún no confirmada.
+Evidencia saneada en runtime/docs/DAILY_EFFICIENCY_2026-12-03.json.
+
 ## 2026-12-03 — Inteligencia diaria instalada en servidor
 
 El usuario centra el desarrollo exclusivamente en el servidor salvo petición

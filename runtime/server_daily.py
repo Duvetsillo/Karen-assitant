@@ -427,7 +427,7 @@ class DailyContext:
                        (day, item_id, action, time.time()))
 
 
-def scheduled(slot, secrets, store, job_id, now=None, morning=(7, 0), session=None):
+def scheduled(slot, secrets, store, job_id, now=None, morning=(7, 0), session=False):
     from server_assistant import collect_sources
     now = (now or datetime.now(TZ)).astimezone(TZ)
     hour, minute = morning if slot == 'morning' else SLOTS[slot]
@@ -462,6 +462,8 @@ def main():
     parser.add_argument('--now')
     parser.add_argument('--job-id', default='')
     parser.add_argument('--morning', default='07:00')
+    parser.add_argument('--cognitive', action='store_true',
+                        help='Selección opcional con modelo local; las rutinas no la necesitan.')
     parser.add_argument('--item-id')
     parser.add_argument('--action', choices=('complete', 'reject'))
     parser.add_argument('--day')
@@ -487,7 +489,8 @@ def main():
         if len(morning) != 2 or not (0 <= morning[0] < 24 and 0 <= morning[1] < 60):
             raise ValueError('Horario no válido.')
         from server_assistant import load_secrets
-        result = scheduled(args.slot, load_secrets(), DailyContext(args.db), args.job_id, morning=morning)
+        result = scheduled(args.slot, load_secrets(), DailyContext(args.db), args.job_id,
+                           morning=morning, session=None if args.cognitive else False)
         if result:
             print(result['message'])
         return 0

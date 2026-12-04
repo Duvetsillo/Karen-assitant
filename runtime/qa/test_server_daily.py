@@ -284,6 +284,17 @@ class PersistenceTests(unittest.TestCase):
         self.assertEqual(collect.call_args.args[1], 'tomorrow')
         self.assertIn('4 de diciembre', result['message'])
 
+    def test_scheduled_default_never_requests_model_or_loads_profile(self):
+        with patch('server_assistant.collect_sources', return_value=(sources([event()]), [])), \
+                patch('server_assistant.private_session') as network, \
+                patch('personal_profile.load') as profile:
+            result = daily.scheduled('morning', {}, self.store, 'fixture', now=NOW)
+        self.assertEqual(result['metrics']['mode'], 'deterministic')
+        self.assertEqual(result['metrics']['attempts'], 0)
+        self.assertIn('Trabajo con KAREN: 16:00–17:00', result['message'])
+        network.assert_not_called()
+        profile.assert_not_called()
+
     def test_simulation_cli_uses_fixture_without_creating_db(self):
         fixture = Path(self.directory.name) / 'fixture.json'
         fixture.write_text(json.dumps({'now': NOW.isoformat(), 'sources': sources([event()])}), encoding='utf-8')

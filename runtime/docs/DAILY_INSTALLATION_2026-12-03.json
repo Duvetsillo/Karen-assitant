@@ -1,5 +1,7 @@
 {
   "date": "2026-12-03",
+  "revision": "initial_installation_before_cpu_optimization",
+  "superseded_by": "DAILY_EFFICIENCY_2026-12-03.json",
   "scope": "server_only",
   "base_commit": "8b1c1d8",
   "scheduled_timezone": "America/Santo_Domingo",

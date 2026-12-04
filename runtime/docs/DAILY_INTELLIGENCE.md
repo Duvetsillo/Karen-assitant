@@ -15,7 +15,15 @@ contribución cognitiva, renderizado y validación. El código conserva títulos
 inicio/fin, orden cronológico y cruces; reconoce eventos de duración cero sin
 interpretarlos como errores ni dar actividades por completadas.
 
-La identidad existente guía una petición local estructurada, sin tools,
+Las rutinas programadas no solicitan inferencia por defecto: seleccionan los
+candidatos y consejos deterministas, conservando datos y variación mediante
+historial. No ocupan la cola de Ollama y no dependen de su disponibilidad.
+Una previsualización real del matutino instalado, sin transporte y con SQLite
+temporal, tomó 6,011 s: cinco eventos preservados, cero peticiones de modelo.
+Evidencia de esta revisión en `DAILY_EFFICIENCY_2026-12-03.json`.
+
+Con `scheduled --cognitive`, opción administrativa explícita no usada en cron,
+la identidad existente guía una petición local estructurada, sin tools,
 razonamiento extendido ni cuerpos de correo. El modelo selecciona índices de
 saludos, despedidas y consejos fundamentados por las reglas. No puede reescribir
 horarios ni insertar prosa libre. Se valida tipo, rango y cardinalidad; hay una
@@ -137,11 +145,12 @@ restaurar los archivos del respaldo privado. No restaurar toda la base antigua
 sobre un gateway vivo: se perderían cambios posteriores. Conservar las tablas
 diarias y estados ambiguos hasta resolver la entrega; no borrarlos para reintentar.
 
-El proceso usa la identidad y modelo existentes, `qwen3.5:9b`, contexto 16384 y
+El modo cognitivo optativo usa la identidad y modelo existentes, `qwen3.5:9b`, contexto 16384 y
 `keep_alive=-1` para alinearse con la conversación. No descarga modelos ni usa GPU
 del PC. Recopilación y generación se miden por separado. La petición es breve,
-pero la cola interna de Ollama no garantiza prioridad del usuario: la integración
-con una cola de inferencia del gateway sigue pendiente. No se afirman mejoras de
+pero la cola interna de Ollama no garantiza prioridad del usuario en ese modo:
+las rutinas predeterminadas evitan esa contención al no pedir inferencia.
+Una cola con prioridades para el modo optativo sigue pendiente. No se afirman mejoras de
 latencia WhatsApp a partir de una prueba aislada.
 
 No están conectados al motor diario recordatorios, Obsidian/GitHub autorizados,
