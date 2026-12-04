@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#05090f"><meta name="description" content="Actividad real del núcleo local de Karen.">
+  <title>Karen · Neural Core</title><link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header><a class="brand" href="/" aria-label="Karen Neural Core"><span class="mark">K</span><span>KAREN<small>Neural Core</small></span></a><span id="connection" role="status">Conectando</span></header>
+  <main>
+    <section class="core" aria-label="Actividad de Karen">
+      <div class="intro"><span class="eyebrow">Inteligencia local</span><h1>Una presencia.<br>Todo conectado.</h1><p>El pulso de Karen, en tiempo real.</p></div>
+      <div id="viewport" tabindex="0" role="img" aria-label="Esfera 3D de eventos. Arrastra para rotar; usa flechas para girar y más o menos para zoom."><div class="halo"></div><p id="graphics-error" hidden>Visualización 3D no disponible. La actividad y las métricas siguen accesibles.</p></div>
+      <div class="core-caption"><span id="state" role="status" aria-live="polite">Esperando conexión</span><span id="detail">Sin actividad recibida</span></div>
+      <div class="controls"><button id="rotation" type="button" aria-pressed="false">Pausar rotación</button><button id="reset" type="button">Centrar esfera</button></div>
+    </section>
+    <aside aria-label="Telemetría del servidor">
+      <div class="model-block"><span class="label">Modelo activo</span><strong id="model">—</strong><span id="residents">Esperando telemetría</span></div>
+      <dl class="performance"><div><dt>Generación</dt><dd id="speed">—<small>tokens/s · última inferencia</small></dd></div><div><dt>Latencia</dt><dd id="latency">—<small>ms · última petición</small></dd></div></dl>
+      <div class="resources"><div><span id="cpu-label">CPU</span><strong id="cpu">—</strong></div><meter id="cpu-meter" min="0" max="100" value="0" aria-label="Uso de CPU" hidden></meter><div><span id="ram-label">RAM</span><strong id="ram">—</strong></div><meter id="ram-meter" min="0" max="100" value="0" aria-label="Uso de RAM" hidden></meter></div>
+      <ul class="connections" aria-label="Conexiones"><li><span>Ollama</span><span id="ollama">Sin datos</span></li><li><span>Gateway</span><span id="gateway">Sin datos</span></li><li><span>Servidores</span><span id="servers">Desconectados</span></li><li><span>Home Assistant</span><span id="home_assistant">Desconectado</span></li></ul>
+      <p id="freshness" class="muted">Sin muestra recibida</p>
+    </aside>
+  </main>
+  <footer><div class="legend" aria-label="Colores de actividad"><span data-state="idle">Reposo</span><span data-state="routing">Modelo</span><span data-state="processing">Proceso</span><span data-state="generating">Generación</span><span data-state="memory">Memoria</span><span data-state="tools">Herramientas</span><span data-state="error">Error</span></div><p>Representación de eventos, no de neuronas del LLM. <span id="sources">Memoria sin fuente activa; herramientas: resultados recibidos.</span></p><p id="render-info"></p></footer>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

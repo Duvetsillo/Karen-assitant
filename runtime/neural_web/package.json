@@ -1,0 +1,8 @@
+{
+  "name": "karen-neural-core",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {"build": "esbuild src.js --bundle --minify --format=esm --target=safari16,chrome110 --outfile=app.js --legal-comments=eof"},
+  "dependencies": {"three": "0.187.0"},
+  "devDependencies": {"esbuild": "0.28.2"}
+}
