@@ -1,5 +1,19 @@
 # Karen — repositorio e integración del runtime
 
+## 2026-12-03 — Canal recuperado para la rutina matutina
+
+Se cancelaron las pruebas al retirarlas el usuario. Dos entradas quedaron
+encoladas tras errores de transporte; se retiraron por API tras comprobar texto
+y ausencia de dispatch. Cero pruebas pendientes. Un sidecar vacío de 10,19 horas
+sin propietario impedía conectar el canal; preservado con comprobación de inode
+y exclusión, sin modificar credenciales ni reiniciar servicios. La reconexión
+normal produjo lock válido y WhatsApp connected sin error, verificado dos veces.
+
+Próximo matutino: 2026-12-04 07:00 America/Santo_Domingo, habilitado y con destino
+original. Eficiencia publicada en 8012c8e; fuente instalada coincide por hash.
+La recepción futura permanece pendiente. Evidencia y límites en
+runtime/docs/WHATSAPP_READINESS_2026-12-03.md.
+
 ## 2026-12-03 — Menor coste CPU en rutinas del servidor
 
 Por petición de eficiencia se retira la inferencia de los resúmenes programados

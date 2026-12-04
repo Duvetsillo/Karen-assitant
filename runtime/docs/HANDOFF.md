@@ -1,5 +1,21 @@
 # Checkpoint de desarrollo — 2026-11-26
 
+## Preparación matutina y eficiencia — cierre 2026-12-03
+
+Último incremento funcional: 8012c8e, instalado por hash. Scheduled usa cero
+inferencia salvo opción administrativa explícita --cognitive, ausente de los
+cuatro cron. 63 pruebas específicas; matutino real en base temporal, sin transporte,
+6,011 s, cinco eventos íntegros. Conversación y modelo existentes conservados.
+
+Prueba WhatsApp cancelada por el usuario. Se retiraron sus dos entradas de cola
+verificadas antes de recuperar el canal: cero pendientes y ningún dispatch
+iniciado observado. Se preservó un lock vacío inválido de 10,19 h sin propietario;
+reconexión automática correcta sin reinicio ni cambio de credenciales. WhatsApp
+connected y lock JSON con propietario vivo; ambos servicios activos/habilitados.
+Próximo matutino 2026-12-04 07:00 America/Santo_Domingo. No reenviar pruebas ni
+repetir reparación de locks por este handoff. Recepción humana futura pendiente.
+Ver WHATSAPP_READINESS_2026-12-03.md y DAILY_EFFICIENCY_2026-12-03.json.
+
 ## Destino servidor y resúmenes diarios — 2026-12-03
 
 Desde hoy el usuario pide trabajar Karen exclusivamente en el servidor salvo

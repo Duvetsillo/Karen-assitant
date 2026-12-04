@@ -1,6 +1,7 @@
 {
   "date": "2026-12-03",
   "scope": "server_only",
+  "implementation_commit": "8012c8e",
   "installed_server_daily_sha256": "1cb7769002feace62f5f8f64d12a03c0abd2ca745c231e62329d3e4cbaf7fb3a",
   "scheduled_default_model_requests": 0,
   "cognitive_mode": "explicit_administrator_opt_in_with_--cognitive",

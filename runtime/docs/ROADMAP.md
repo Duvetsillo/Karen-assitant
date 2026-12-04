@@ -11,6 +11,10 @@
 - [x] Instalar con respaldo privado y verificar cuatro horarios, hashes,
   permisos, destinatario anterior, IDs estables, servicios y fuentes reales.
 - [x] Suprimir errores internos capturables tras revisar el runner de OpenClaw.
+- [x] Retirar inferencia innecesaria de las rutinas: 6,011 s de previsualización
+  matutina real, cero solicitudes al modelo y cinco eventos preservados.
+- [x] Recuperar canal de WhatsApp tras lock vacío inválido, retirar pruebas
+  canceladas y verificar conexión y próxima ejecución matutina de las 07:00.
 - [ ] Confirmar recepción humana de nuevos resúmenes y PC físicamente apagado.
 - [ ] Conectar recordatorios, memoria y proyectos autorizados del servidor.
 - [ ] Conectar respuestas WhatsApp y preferencias explícitas sin ampliar exec.

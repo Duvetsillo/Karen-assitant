@@ -1,5 +1,17 @@
 # Estado comprobado — 2026-11-26
 
+## Canal disponible y rutinas sin inferencia — 2026-12-03
+
+8012c8e publicado e instalado: los cuatro resúmenes programados no llaman al
+modelo por defecto. 63 pruebas específicas; vista matutina real en base temporal,
+sin transporte, 6,011 s y cinco eventos completos. --cognitive es optativo.
+
+WhatsApp conectado y sin error tras preservar un lock vacío inválido que bloqueaba
+la reconexión. Credenciales, servicios y destinatario conservados. Pruebas
+encoladas retiradas al cancelar el usuario; cero pendientes. Matutino habilitado
+para 2026-12-04 07:00 America/Santo_Domingo. Recepción futura todavía no confirmada.
+Evidencia en WHATSAPP_READINESS_2026-12-03.md y DAILY_EFFICIENCY_2026-12-03.json.
+
 ## Inteligencia diaria instalada en servidor — 2026-12-03
 
 Alcance vigente: servidor exclusivamente, salvo petición expresa del usuario.
