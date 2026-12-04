@@ -16,7 +16,7 @@ import sys
 import urllib.request
 
 FILES = {name: Path('/opt/karen-tools') / name for name in
-         ('server_inference.py', 'server_inference_proxy.py')}
+         ('server_inference.py', 'server_inference_proxy.py', 'server_neural_events.py')}
 FILES['karen-inference.service'] = Path('/etc/systemd/system/karen-inference.service')
 CONFIG = Path('/var/lib/karen/.openclaw/openclaw.json')
 ENVIRONMENT = Path('/etc/karen-inference.env')
@@ -342,6 +342,124 @@ def rollback(backup):
     atomic(CONFIG, original, stat.st_mode & 0o777, stat.st_uid, stat.st_gid)
     run('systemctl', 'disable', '--now', 'karen-inference.service')
     return {'restored': True, 'gateway_restart': False}
+
+
+def install_neural(bundle, bind, apply=False):
+    """Reuse atomic writes, idle admission and private backups for the LAN observer.
+
+    Only the inference proxy restarts, after its idle check. The gateway, Ollama,
+    configuration, credentials, channels and network settings are never changed.
+    """
+    import ipaddress
+    import socket
+    import time
+    address = ipaddress.ip_address(bind)
+    if os.geteuid() != 0 or address.version != 4 or not address.is_private or address.is_loopback:
+        raise ValueError('Root and an existing private LAN address required')
+    local = subprocess.check_output(['hostname', '-I'], text=True, timeout=3).split()
+    if bind not in local:
+        raise ValueError('Address is not assigned to this container')
+    files = {name: Path('/opt/karen-tools') / name for name in
+             ('server_inference_proxy.py', 'server_neural_events.py', 'server_neural.py',
+              'neural_web/index.html', 'neural_web/app.js', 'neural_web/style.css')}
+    files['karen-neural.service'] = Path('/etc/systemd/system/karen-neural.service')
+    if set(bundle) != set(files):
+        raise ValueError('Exact Neural Core bundle required')
+    decoded = {}
+    for name, item in bundle.items():
+        content = base64.b64decode(item['data'], validate=True)
+        if len(content) > 2 * 1024 * 1024 or hashlib.sha256(content).hexdigest() != item['sha256']:
+            raise ValueError('Neural bundle hash mismatch')
+        decoded[name] = content
+    for path in files.values():
+        if path.is_symlink() or path.parent.is_symlink():
+            raise ValueError('Refusing symlink deployment')
+    proxy = files['server_inference_proxy.py']
+    installed = hashlib.sha256(proxy.read_bytes()).hexdigest()
+    if installed not in {'6e9b2c4824d647f1740ad7b1b15203f2e883bcf00a2b3f803327ec4435e7dc11',
+                         bundle['server_inference_proxy.py']['sha256']}:
+        raise ValueError('Installed proxy differs from reviewed source')
+    environment = Path('/etc/karen-neural.env')
+    # Listen on assigned LAN interfaces after DHCP renewals, without network edits.
+    # The HTTP handler still rejects public peers and foreign Host/Origin values.
+    content = b'KAREN_NEURAL_BIND=0.0.0.0\nKAREN_NEURAL_PORT=8766\n'
+    previous_environment = environment.read_bytes() if environment.exists() else None
+    legacy_environment = ('KAREN_NEURAL_BIND=' + bind + '\nKAREN_NEURAL_PORT=8766\n').encode()
+    if environment.is_symlink() or previous_environment not in {None, content, legacy_environment}:
+        raise ValueError('Existing observer environment requires review')
+    report = {'applied': False, 'url': 'http://' + bind + ':8766',
+              'gateway_restart': False, 'ollama_restart': False,
+              'files': {name: item['sha256'] for name, item in bundle.items()}}
+    if not apply:
+        return report
+    require_idle()
+    if not environment.exists():
+        with socket.socket() as probe:
+            probe.bind((bind, 8766))
+    backup = BACKUP_ROOT / ('neural-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ'))
+    backup.mkdir(mode=0o700, parents=True)
+    before = {name: path.read_bytes() if path.exists() else None for name, path in files.items()}
+    for name, previous in before.items():
+        if previous is not None:
+            path = backup / name
+            path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            atomic(path, previous, 0o600)
+    atomic(backup / 'manifest.json', json.dumps(report).encode(), 0o600)
+    had_environment = environment.exists()
+    if had_environment:
+        atomic(backup / 'environment-before', previous_environment, 0o600)
+    proxy_restarted = False
+    observer_touched = False
+    try:
+        for name, path in files.items():
+            path.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+            atomic(path, decoded[name], 0o644)
+        atomic(environment, content, 0o600)
+        run('systemctl', 'daemon-reload')
+        if before['server_inference_proxy.py'] != decoded['server_inference_proxy.py']:
+            # Recheck immediately before restart, after staging the files.
+            require_idle()
+            run('systemctl', 'restart', 'karen-inference')
+            proxy_restarted = True
+        wait_ready()
+        run('systemctl', 'enable', 'karen-neural.service')
+        observer_touched = True
+        run('systemctl', 'restart', 'karen-neural.service')
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        for _ in range(30):
+            try:
+                with opener.open(report['url'] + '/health', timeout=2) as response:
+                    if json.load(response).get('backend') == 'connected':
+                        break
+            except OSError:
+                pass
+            time.sleep(.2)
+        else:
+            raise RuntimeError('Neural Core did not connect to the real proxy')
+        if any(path.read_bytes() != decoded[name] for name, path in files.items()):
+            raise RuntimeError('Installed hash verification failed')
+        report.update(applied=True, backup=str(backup))
+        return report
+    except Exception:
+        if observer_touched:
+            run('systemctl', 'stop', 'karen-neural.service')
+        if observer_touched and before['karen-neural.service'] is None:
+            run('systemctl', 'disable', 'karen-neural.service')
+        for name, previous in before.items():
+            if previous is None:
+                files[name].unlink(missing_ok=True)
+            else:
+                atomic(files[name], previous, 0o644)
+        if not had_environment:
+            environment.unlink(missing_ok=True)
+        else:
+            atomic(environment, previous_environment, 0o600)
+        run('systemctl', 'daemon-reload')
+        if proxy_restarted:
+            run('systemctl', 'restart', 'karen-inference')
+        if observer_touched and before['karen-neural.service'] is not None:
+            run('systemctl', 'start', 'karen-neural.service')
+        raise
 
 
 if __name__ == '__main__':

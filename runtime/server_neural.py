@@ -1,5 +1,6 @@
 """LAN read-only Neural Core. One shared sampler; no inference or control API."""
 import ipaddress
+from collections import deque
 import json
 import os
 from pathlib import Path
@@ -47,6 +48,7 @@ class Sampler:
         self.lock = threading.Lock()
         self.stop = threading.Event()
         self.cursor, self.epoch, self.version = 0, None, 0
+        self.history = deque(maxlen=128)
         self.slow_at = 0
         self.value = {'schema': 1, 'backend': 'disconnected', 'events': [], 'active': [], 'last': None}
         self.slow = {'ollama': 'unknown', 'gateway': 'unknown', 'servers': 'disconnected',
@@ -83,7 +85,10 @@ class Sampler:
                 raise ValueError('Unsupported event contract')
             if self.epoch != value['epoch']:
                 self.cursor = 0
+                self.history.clear()
                 value['reset_required'] = True
+            self.history.extend(value['events'])
+            value['events'] = list(self.history)
             self.epoch, self.cursor = value['epoch'], value['cursor']
             value['backend'] = 'connected'
         except (OSError, ValueError, KeyError):
@@ -154,7 +159,8 @@ class Handler(BaseHTTPRequestHandler):
             peer = ipaddress.ip_address(self.client_address[0])
             host = urlsplit('http://' + self.headers.get('Host', '')).hostname
             origin = self.headers.get('Origin')
-            if not (peer.is_private or peer.is_loopback) or host not in self.server.hosts:
+            local_hosts = self.server.hosts | {self.connection.getsockname()[0]}
+            if not (peer.is_private or peer.is_loopback) or host not in local_hosts:
                 self.send_error(403)
                 return
             if self.headers.get('Sec-Fetch-Site') == 'cross-site' or (origin and urlsplit(origin).netloc != self.headers.get('Host')):
@@ -164,12 +170,18 @@ class Handler(BaseHTTPRequestHandler):
                 self.headers_for(200, 'text/event-stream')
                 self.wfile.write(b'retry: 2000\n\n')
                 previous = -1
+                cursor, epoch = 0, None
                 while not self.server.sampler.stop.is_set():
                     version, value = self.server.sampler.snapshot()
                     if version != previous:
                         # Initial connection is a snapshot, not replayed visual activity.
                         if previous == -1:
                             value['events'] = []
+                        else:
+                            if epoch != value.get('epoch'):
+                                cursor = 0
+                            value['events'] = [event for event in value['events'] if event['id'] > cursor]
+                        cursor, epoch = value.get('cursor', 0), value.get('epoch')
                         packet = json.dumps(value, separators=(',', ':'), allow_nan=False)
                         self.wfile.write(('event: snapshot\ndata: ' + packet + '\n\n').encode())
                         self.wfile.flush()

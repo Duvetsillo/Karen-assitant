@@ -25,16 +25,21 @@ def main():
     for name, path in {
         'server_inference.py': root / 'server_inference.py',
         'server_inference_proxy.py': root / 'server_inference_proxy.py',
+        'server_neural_events.py': root / 'server_neural_events.py',
         'karen-inference.service': root / 'deploy/server/karen-inference.service',
     }.items():
         content = path.read_bytes()
-        if args.upgrade and name == 'karen-inference.service':
+        if args.upgrade and name in {'karen-inference.service', 'server_neural_events.py'}:
             continue
         bundle[name] = {'data': base64.b64encode(content).decode(),
                         'sha256': hashlib.sha256(content).hexdigest()}
     source = (root / 'deploy/server/install_inference.py').read_text(encoding='utf-8')
     code = "scope={'__name__':'inference_installer'}\nexec(" + repr(source) + ",scope)\n"
     if args.upgrade:
+        # Dependency changes travel through the reviewed Neural Core installer.
+        # Never restart a proxy whose event module is absent or differs locally.
+        event_hash = hashlib.sha256((root / 'server_neural_events.py').read_bytes()).hexdigest()
+        code += 'assert scope["hashlib"].sha256(scope["Path"]("/opt/karen-tools/server_neural_events.py").read_bytes()).hexdigest() == ' + repr(event_hash) + ', "Deploy Neural Core dependency before inference upgrade"\n'
         profiles = args.profiles.split(',') if args.profiles else None
         code += 'try:\n print(scope["json"].dumps(scope["upgrade"](' + repr(bundle) + ',apply=' + repr(args.apply)
         code += ',profiles=' + repr(profiles) + ',evaluation=' + repr(args.evaluate_profiles) + ')))\n'

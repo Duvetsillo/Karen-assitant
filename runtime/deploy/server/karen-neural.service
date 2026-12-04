@@ -1,0 +1,30 @@
+[Unit]
+Description=Karen Neural Core read-only LAN observer
+After=network-online.target karen-inference.service
+Wants=network-online.target karen-inference.service
+
+[Service]
+Type=simple
+User=karen
+Group=karen
+WorkingDirectory=/opt/karen-tools
+EnvironmentFile=/etc/karen-inference.env
+EnvironmentFile=/etc/karen-neural.env
+ExecStart=/usr/bin/python3 -B /opt/karen-tools/server_neural.py
+Restart=always
+RestartSec=3
+TimeoutStopSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+MemoryMax=96M
+CPUQuota=5%
+TasksMax=24
+LimitNOFILE=128
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=30
+
+[Install]
+WantedBy=multi-user.target
