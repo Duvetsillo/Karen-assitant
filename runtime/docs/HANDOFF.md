@@ -1,5 +1,24 @@
 # Checkpoint de desarrollo — 2026-11-26
 
+## P2 Obsidian/Syncthing — 2026-12-04, detenido en descubrimiento
+
+Nueva solicitud separada de P0/P1: lectura de vault completo y escritura solo
+en carpeta dedicada, dos carpetas Syncthing y protección del SO. Windows ya tiene
+Syncthing 2.1.7 en ejecución, API local 127.0.0.1:8384 y cero carpetas. Karen CT101
+es Ubuntu 24.04; no tiene Syncthing. Candidato APT 1.27.2~ds4-1ubuntu0.24.04.3.
+No se detectó otra instancia activa reutilizable en los catorce CT inspeccionados.
+
+Bloqueo contractual: documentación oficial actual y 1.27.2 declara el anidamiento
+no soportado. El usuario pidió detenerse en ese caso. No instalar/configurar ni
+improvisar alternativa. Receive Only sí está soportado y no revierte automáticamente
+todo cambio local en cada escaneo. Ruta/árbol del vault en bitácora privada.
+
+No hay backup, carpetas nuevas, permisos/ignore/versioning, watchdog ni pruebas
+de sincronización. Nombre propuesto Inbox/, sin crear y pendiente de confirmar.
+Continuar solo tras revisar el requisito; backup completo antes de instalar.
+Modelos, scheduler, discos y runtime conservados. Informe:
+[OBSIDIAN_SYNCTHING_DISCOVERY_2026-12-04.md](OBSIDIAN_SYNCTHING_DISCOVERY_2026-12-04.md).
+
 ## Router por exigencia y dos residentes — 2026-12-04
 
 Usuario autorizó reiniciar Ollama cuando estuviera libre y pidió intercalar según

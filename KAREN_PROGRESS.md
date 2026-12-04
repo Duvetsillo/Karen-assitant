@@ -1,5 +1,17 @@
 # Karen — repositorio e integración del runtime
 
+## 2026-12-04 — P2 Syncthing detenido por requisito de soporte
+
+Descubrimiento real: vault identificado, Windows con Syncthing 2.1.7 activo y cero
+carpetas; Karen CT101 Ubuntu 24.04 sin Syncthing, candidato APT 1.27.2. No se detectó
+instancia activa reutilizable en catorce CT inspeccionados. GUI Windows en loopback.
+Receive Only sí está soportado; carpetas anidadas no tienen soporte oficial.
+
+El usuario ordenó detenerse si faltaba ese soporte. No se instaló/configuró, creó
+carpeta ni ejecutó pruebas de escritura; backup aún pendiente antes de instalar.
+Modelos, resúmenes y discos conservados. Informe técnico de P2 en
+[descubrimiento Syncthing](runtime/docs/OBSIDIAN_SYNCTHING_DISCOVERY_2026-12-04.md).
+
 ## 2026-12-04 — Modelos intercalados por tarea
 
 Tras autorización expresa de reinicio en reposo, dos modelos residentes y una

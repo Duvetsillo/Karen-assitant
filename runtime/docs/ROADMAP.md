@@ -1,5 +1,19 @@
 # Roadmap por fases
 
+## P2 — Vault Obsidian y Syncthing, 2026-12-04
+
+- [x] Identificar vault y carpetas, Windows/Syncthing actuales y SO del CT Karen.
+- [x] Buscar instancias activas reutilizables en hosts y CT del homelab.
+- [x] Verificar Receive Only y soporte oficial de anidamiento.
+- [ ] Revisar con el usuario el requisito de carpetas anidadas: no tiene soporte oficial.
+- [ ] Confirmar nombre dedicado; propuesta Inbox/, sin crear.
+- [ ] Backup completo y verificado antes de cualquier instalación/configuración.
+- [ ] Configurar solo con diseño compatible aprobado; permisos OS y alertas de conflictos.
+- [ ] Ejecutar las tres pruebas reales de sincronización y bloqueo de escritura.
+
+Parada solicitada en fase 1; no se implementan alternativas. P0/P1 fuera del alcance.
+[Evidencia y entregables pendientes](OBSIDIAN_SYNCTHING_DISCOVERY_2026-12-04.md).
+
 ## Integración, optimización e infraestructura — 2026-12-04
 
 - [x] Activar dos residentes tras autorización explícita y comprobar margen real.
