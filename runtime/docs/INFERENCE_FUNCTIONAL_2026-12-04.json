@@ -1,0 +1,16 @@
+{
+  "synthetic": true,
+  "delivery": false,
+  "layer": "deployed_gateway",
+  "cases": [
+    {"case": "greeting", "seconds": 184.203992429, "returncode": 0, "status": "ok", "has_response": true, "semantic_quality_reviewed": false, "input": 4294, "output": 27, "cache_read": 0},
+    {"case": "reader_tool", "seconds": 27.259159559, "returncode": 0, "status": "ok", "exact_ok": true, "input": 188, "output": 53, "cache_read": 8662, "model_calls_observed": 2}
+  ],
+  "proxy_traces": [
+    {"request_id": "5cc03255-3ba4-404e-b6c4-f35a4ca12b8d", "reason": "quality_preserving_default", "total_ms": 182758.16, "ttft_ms": 177108.812, "load_duration": 7012396092, "prompt_eval_duration": 170076164000, "eval_duration": 5648663000, "prompt_eval_count": 4294, "eval_count": 27, "tokens_per_second": 4.779892162092162},
+    {"request_id": "7a377ed5-79a3-4c34-a1ef-22ffbc184dd9", "reason": "quality_preserving_default", "total_ms": 14872.555, "ttft_ms": null, "prompt_eval_duration": 4090041000, "eval_duration": 10763974000, "prompt_eval_count": 4376, "eval_count": 51},
+    {"request_id": "e3a83749-cc8d-4fee-95f8-ad4dd417c674", "reason": "tool_continuation", "total_ms": 4976.48, "ttft_ms": 4750.009, "prompt_eval_duration": 4735231000, "eval_duration": 224458000, "prompt_eval_count": 4474, "eval_count": 2}
+  ],
+  "configuration": {"other_fields_match_backup": true, "rollback_hash_matches": true, "gateway_pid": 277, "ollama_pid": 271, "proxy_pid": 1869, "four_routines_preserved": true},
+  "limits": ["Not WhatsApp end-to-end", "No per-request CPU/RAM peak sampling", "Only exact OK bypasses inference in these gateway tests", "Prompt counts on cached requests are not uncached CPU prefill throughput"]
+}

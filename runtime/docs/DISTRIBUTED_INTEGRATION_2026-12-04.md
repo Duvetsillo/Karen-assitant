@@ -2,18 +2,19 @@
 
 Fecha: 2026-12-04. Fuente vigente: `Karen-assitant/runtime`; `C:/karen` es histórico.
 Este incremento implementa componentes y pruebas, pero **no completa toda la fase**.
-No se instalaron servicios persistentes ni se cambió la configuración productiva.
-Las pruebas Linux usaron código en memoria, configuración y estado temporales.
+El usuario autorizó expresamente instalar y activar el proxy de inferencia: ya
+está operativo en CT101. Los adaptadores de entorno permanecen preparados sin
+credenciales ni instalación. La aceptación previa usó estado/configuración temporales.
 
 ## Arquitectura actual y preparada
 
 ```mermaid
 flowchart LR
     WhatsApp --> Gateway[OpenClaw: autenticación, conversación, tools y cron]
-    Gateway --> Ollama[Ollama CPU local: 9B actual]
+    Ollama[Ollama CPU local: 9B actual]
     Gateway --> Readers[Lectores Python Gmail / iCloud]
     Gateway --> State[(SQLite existente)]
-    Gateway -. activación pendiente .-> Proxy[Proxy loopback autenticado]
+    Gateway --> Proxy[Proxy loopback autenticado]
     Proxy --> Router[Reglas, presupuesto y selección conservadora]
     Router --> Queue[Admisión: una inferencia; prioridades P0 a P4]
     Queue --> Ollama
@@ -73,11 +74,17 @@ Los modelos no se descargan ni se fuerzan fuera de RAM para simular frío.
 | Proxy temporal, OK | Tres peticiones exactas; cero inferencia | 1,656 / 0,772 / 0,651 ms |
 | Proxy temporal, 17+26 | 9B residente; streaming real | 0,697 s; TTFT 317,533 ms; 7,858 tokens/s |
 | Gateway embebido aislado con proxy, OK | Dos invocaciones CLI; cero inferencia | 4,303 / 30,580 s; turnos internos 442 / 2913 ms |
+| Gateway productivo tras activar, OK | Sesión nueva, misma entrada y CLI sin entrega | 4,171 s; turno interno 2779 ms; cero inferencia |
+| Mismo gateway tras activar, OK | Continuación | 1,425 s; turno interno 115 ms; cero inferencia |
+| Gateway activado, Buenos días | Sesión nueva, 9B sin prefijo en caché | 184,204 s; 170,076 s de prompt; TTFT 177,109 s |
+| Mismo gateway, health de lectores | Herramienta autorizada y dos llamadas al modelo | 27,259 s; respuesta OK |
 
 Últimas filas: [INFERENCE_FINAL_2026-12-04.jsonl](INFERENCE_FINAL_2026-12-04.jsonl).
-**No es una comparación antes/después de WhatsApp ni del mismo proceso gateway.**
-El arranque CLI aislado introduce variación importante. No se afirma reducción
-de extremo a extremo en producción hasta activar y repetir la misma prueba.
+Las filas embebidas no son comparación del mismo proceso. Las dos últimas sí
+repiten la petición al gateway productivo con PID 277 conservado; evidencia en
+[INFERENCE_DEPLOYED_2026-12-04.jsonl](INFERENCE_DEPLOYED_2026-12-04.jsonl).
+Son dos muestras del caso exacto OK: **no es una medición de WhatsApp** ni demuestra
+la misma mejora en conversación general. El arranque CLI aislado introduce variación.
 
 Conclusión medida: el contexto inicial domina el caso del gateway; la generación
 de dos tokens no explica 181 segundos. El caso exacto puede resolverse sin modelo.
@@ -87,6 +94,13 @@ recepción/envío, recuperación de memoria y herramientas por separado.
 La muestra es pequeña. `quantiles()` calcula percentiles descriptivos; p95/p99
 con estos tamaños no permiten certificar un SLO. Faltan matriz completa de correo,
 calendario, HA, memoria, análisis complejo y herramientas, y repeticiones sostenidas.
+
+La comprobación funcional adicional conserva respuesta y tools, pero demuestra
+que **la latencia general no está resuelta**: un saludo todavía procesa 4294 tokens
+con el 9B. Evidencia: [INFERENCE_FUNCTIONAL_2026-12-04.json](INFERENCE_FUNCTIONAL_2026-12-04.json).
+La calidad semántica del saludo no se calificó; existencia de texto no acredita
+personalidad global. En peticiones con caché, prompt_eval_count/duration puede
+incluir tokens reutilizados: no presentarlo como rendimiento de prefill nuevo.
 
 Los primeros intentos embebidos fallaron por bloqueo de estado compartido y un
 EACCES de arranque. Se conservan como diagnóstico privado; el verificador final
@@ -160,14 +174,15 @@ La comparación directa futura exige mismo GGUF, contexto, hilos, caché y entra
 [llama-bench oficial](https://github.com/ggml-org/llama.cpp/tree/master/tools/llama-bench)
 permite separar prefill/decode. No se instaló otro motor ni se tocó la RTX del PC.
 
-## Activación y recuperación preparadas
+## Activación realizada y recuperación preparada
 
-El AGENTS proporcionado para C:/karen prohíbe despliegues en Proxmox. Se conserva
-esa restricción hasta excepción expresa para este paquete concreto. La solicitud
-amplia se ejecutó como código, diagnóstico y pruebas temporales, sin asumir permiso
-para instalar un servicio persistente.
+El AGENTS proporcionado para C:/karen prohíbe despliegues en Proxmox. El usuario
+autorizó expresamente la excepción para instalar y activar este paquete concreto.
+Instalación aplicada a las 14:56:57 UTC. La excepción no autoriza otros despliegues,
+tokens, cambios de infraestructura ni operaciones sensibles del producto.
 
-Revisión sin mutación desde la raíz del repositorio:
+Revisión inicial sin mutación desde la raíz del repositorio (ya realizada; el
+instalador ahora rechazará reinstalar sobre los archivos existentes):
 
 ```powershell
 python runtime/deploy/server/publish_inference.py
@@ -178,25 +193,34 @@ servidor en archivo root 0600, archivos de código root 0644 y respaldo root 070
 El servicio nuevo limita memoria a 512 MB, tareas a 64 y logging por unidad.
 Journald gestiona retención; no se cambió su cuota global ni se certificó rotación.
 
-Solo tras autorización explícita de despliegue y activación:
+Comando autorizado y ejecutado; no repetirlo como comprobación:
 
 ```powershell
 python runtime/deploy/server/publish_inference.py --apply --activate
 ```
 
-Instala únicamente la nueva unidad, verifica readiness y modelo existente y cambia
-el endpoint/clave del proveedor y userTimezone a America/Santo_Domingo. No emite
-comandos para reiniciar el gateway. El efecto de su recarga automática debe
-verificarse por PID, petición sintética, cron y estado del canal después de aplicar.
-No aplicar durante una conversación activa. El instalador rechaza instalaciones
-anteriores para evitar sobrescribirlas como una actualización no revisada.
+Se verificaron hashes y permisos instalados, unidad nueva activa/habilitada,
+PID 1869 y gateway/Ollama con los mismos PID 277/271. Solo cambiaron endpoint,
+clave del proveedor y userTimezone a America/Santo_Domingo: comparación del resto
+del JSON con el backup idéntica. Cuatro cron activos conservan sus horarios y zona;
+WhatsApp sigue vinculado/ejecutándose/conectado, sin último error. Sin entregas.
+La unidad del proxy consumía 14389248 bytes y 134166000 ns CPU acumulados en la
+instantánea posterior. No son picos ni una medición de CPU de la inferencia.
 
 Rollback preparado: ejecutar `rollback()` del instalador dentro de CT con la ruta
 de respaldo devuelta. Comprueba el hash de configuración activa para no sobrescribir
 cambios posteriores, restaura el JSON original y deshabilita solo la nueva unidad.
 No borra bases ni modelos. El instalador debe estar disponible como herramienta
 administrativa o cargarse por la misma ruta SSH revisada; no es herramienta del LLM.
-La restauración productiva y aceptación del canal permanecen sin ejecutar.
+Backup verificado modo 0700; hash de rollback coincide con configuración activa.
+Procedimiento concreto desde la raíz del repositorio, solo si se solicita restaurar:
+
+```powershell
+Get-Content -Raw runtime/deploy/server/install_inference.py | ssh -T -o BatchMode=yes karen-local pct exec 101 -- python3 - --rollback /var/lib/karen/backups/inference-20261204T145657Z
+```
+
+El código restaurador está versionado; no ejecuta shell propuesto por modelos.
+La restauración productiva y recepción humana permanecen sin ejecutar.
 
 ## Credenciales y conexiones pendientes
 

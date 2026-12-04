@@ -1,17 +1,21 @@
 # Estado comprobado — 2026-11-26
 
-## Integración distribuida preparada — 2026-12-04
+## Proxy instalado e integración distribuida preparada — 2026-12-04
 
 Código nuevo: proxy de inferencia autenticado loopback, cola P0–P4 de una
 inferencia, métricas sin prompts, breaker y residencia conservadora; adaptadores
 Proxmox READ, índice HA FTS5, mirror con transporte existente y eventos locales.
-Probado con contratos temporales y proxy Linux en memoria. **No desplegado**.
-La configuración productiva y los servicios existentes permanecen intactos.
+Probado con contratos temporales y proxy Linux en memoria. Tras excepción expresa
+del usuario, proxy instalado y activado con respaldo privado, token root 0600 y
+hashes/permisos verificados. Adaptadores del entorno todavía sin desplegar.
 
 Gateway real: OK 181,359 s nuevo / 5,212 s continuación; contexto inicial de
 4285 tokens. API 9B residente cerca de 0,507 s. Proxy exacto sin modelo por debajo
-de 2 ms, pero no se certifica mejora de WhatsApp. 4B instalado, aún sin promoción
-de calidad; no se descargó ningún modelo. Memoria personal y coordinación global
+de 2 ms; gateway real después 4,171 s nuevo / 1,425 s continuación, sin modelo.
+No se certifica mejora de WhatsApp. 4B instalado, aún sin promoción
+de calidad. Saludo normal 9B: 184,204 s; health mediante herramienta: 27,259 s.
+La latencia general sigue abierta. No se interpreta OK rápido como mejora global.
+No se descargó ningún modelo. Memoria personal y coordinación global
 siguen incompletas. Ver [informe y límites](DISTRIBUTED_INTEGRATION_2026-12-04.md).
 
 Nodo antiguo y HA localizados; faltan credenciales de servicio y transporte TLS

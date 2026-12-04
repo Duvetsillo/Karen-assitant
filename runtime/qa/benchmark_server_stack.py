@@ -59,6 +59,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--gateway', action='store_true')
+    parser.add_argument('--gateway-only', action='store_true', help='Repeat gateway cases without changing model residency')
     args = parser.parse_args()
     # Exclusive creation preserves earlier measurements.
     with args.output.open('x', encoding='utf-8') as out:
@@ -66,7 +67,10 @@ def main():
                                     'karen-local', 'pct', 'exec', '101', '--', 'python3', '-'],
                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                    stderr=subprocess.PIPE, text=True, encoding='utf-8')
-        process.stdin.write(REMOTE.replace('if GATEWAY:', f'if {args.gateway!r}:'))
+        source = REMOTE.replace('if GATEWAY:', f'if {(args.gateway or args.gateway_only)!r}:')
+        if args.gateway_only:
+            source = source.replace("for model in ['qwen3.5:9b','qwen3.5:4b']:", 'for model in []:')
+        process.stdin.write(source)
         process.stdin.close()
         for line in process.stdout:
             row = json.loads(line)

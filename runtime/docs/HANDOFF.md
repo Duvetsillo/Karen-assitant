@@ -1,6 +1,6 @@
 # Checkpoint de desarrollo — 2026-11-26
 
-## Integración distribuida — 2026-12-04, paquete sin activar
+## Integración distribuida — 2026-12-04, proxy instalado
 
 Primer incremento de la directiva nueva en `server_inference*.py` y
 `server_environment*.py`. Inventario SSH real: Karen CT101 4 vCPU/24 GB, dos DIMM
@@ -15,12 +15,16 @@ en 0,651–1,656 ms; streaming matemático real correcto. Gateway embebido aisla
 
 522 pruebas generales finales correctas (79,406 s); pruebas dirigidas y revisión
 remota sin mutación correctas. Instalador con hashes, secreto generado en servidor,
-respaldo privado y rollback que rechaza cambios concurrentes. No se instaló ni
-activó ningún servicio: solicitada excepción al AGENTS que prohíbe despliegues.
-No repetir benchmarks ni instalar para comprobar estado sin revisar la respuesta.
+respaldo privado y rollback que rechaza cambios concurrentes. El usuario autorizó
+la excepción: proxy instalado/activo/habilitado, hashes y permisos verificados.
+Gateway productivo OK bajó de 181,359 a 4,171 s nuevo y de 5,212 a 1,425 s en
+continuación; cero inferencia. PID gateway/Ollama conservados, otros ajustes JSON
+idénticos al backup y WhatsApp conectado sin error. No repetir instalación.
+Saludo normal todavía 184,204 s (170,076 s de prompt) y lectura con herramienta
+27,259 s. La latencia general permanece abierta; no declarar solucionada por OK.
 
 Continuar en [DISTRIBUTED_INTEGRATION_2026-12-04.md](DISTRIBUTED_INTEGRATION_2026-12-04.md).
-Pendientes: autorización de activación, token/CA READ por Proxmox y token/transporte
+Pendientes: token/CA READ por Proxmox y token/transporte
 HA; matriz de calidad y latencia, coordinación global, memoria y controles de
 acción. Pet intacto. Cron y PID 277/271 del gateway/Ollama conservados.
 

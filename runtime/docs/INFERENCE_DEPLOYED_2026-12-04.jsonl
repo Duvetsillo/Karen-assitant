@@ -1,0 +1,2 @@
+{"layer": "gateway", "run": 0, "seconds": 4.171102898999379, "returncode": 0, "status": "ok", "usage": {}, "correct": true, "durationMs": 2779}
+{"layer": "gateway", "run": 1, "seconds": 1.4254518699999608, "returncode": 0, "status": "ok", "usage": {}, "correct": true, "durationMs": 115}

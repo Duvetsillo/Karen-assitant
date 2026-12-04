@@ -7,7 +7,7 @@
 - [x] Implementar y probar proxy local, reglas exactas, cola, métricas y residencia.
 - [x] Preparar instalación autenticada con respaldo, hashes y rollback conservador.
 - [x] Implementar adaptadores READ, índice HA y eventos con pruebas temporales.
-- [ ] Autorizar excepción de despliegue, activar y repetir prueba del mismo gateway.
+- [x] Autorizar excepción de despliegue, activar y repetir prueba del mismo gateway.
 - [ ] Aprovisionar token/CA READ por nodo y transporte/token de HA sin secretos en Git.
 - [ ] Validar integración real HA y nodos desde el servidor; no solo desde Windows.
 - [ ] Evaluar calidad de 4B y candidatos pequeños antes de promover modelos.
