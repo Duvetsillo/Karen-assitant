@@ -1,5 +1,15 @@
 # Karen: asistente independiente del PC
 
+## Estado vigente — inteligencia diaria de 2026-12-03
+
+El desarrollo se centra exclusivamente en el servidor por instrucción del usuario.
+El nuevo motor y la operación vigente están en [DAILY_INTELLIGENCE.md](DAILY_INTELLIGENCE.md);
+la comparación y límites están en [SERVER_PARITY_AUDIT_2026-12-03.md](SERVER_PARITY_AUDIT_2026-12-03.md).
+El renderizado nuevo reemplaza la generación libre descrita en las secciones
+históricas siguientes. La identidad, lectores, servicio y transporte se reutilizan.
+El comando manual sin argumentos sigue siendo previsualización; las rutinas
+programadas usan `scheduled`, contexto compartido y la zona America/Santo_Domingo.
+
 `server_assistant.py` ofrece lectura de Gmail e iCloud y un resumen matutino
 con Ollama local. El scheduler y el transporte de mensajes pertenecen a OpenClaw;
 este adaptador no envía mensajes, modifica correo ni escribe eventos.

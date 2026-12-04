@@ -25,7 +25,7 @@ class ServerAssistantTests(unittest.TestCase):
                 patch.object(server, 'collect_sources', return_value=(
                     {'calendario': {'events': [{}]}}, [])):
             result = server.briefing({}, session)
-        self.assertIn('1 eventos de hoy', result)
+        self.assertIn('1 eventos con fechas no válidas', result)
         self.assertNotIn('private-profile-error', result)
         session.post.assert_not_called()
 
@@ -250,7 +250,7 @@ class ServerAssistantTests(unittest.TestCase):
         with patch.object(server, 'collect_sources', return_value=(
                 {'calendario': {'events': [{}, {}]}}, [])):
             result = server.briefing({}, session)
-        self.assertIn('2 eventos de hoy', result)
+        self.assertIn('2 eventos con fechas no válidas', result)
         self.assertNotIn('Texto incompleto', result)
 
     def test_secrets_require_service_credentials_and_private_mode(self):

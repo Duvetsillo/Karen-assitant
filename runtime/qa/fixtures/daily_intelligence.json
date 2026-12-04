@@ -1,0 +1,16 @@
+{
+  "now": "2026-12-03T07:00:00-04:00",
+  "sources": {
+    "calendario": {
+      "events": [
+        {"id": "fixture-gym", "title": "Gimnasio", "start": "2026-12-03T08:15:00-04:00", "end": "2026-12-03T09:45:00-04:00"},
+        {"id": "fixture-cook", "title": "Cocinar", "start": "2026-12-03T10:30:00-04:00", "end": "2026-12-03T11:45:00-04:00"},
+        {"id": "fixture-work", "title": "Trabajar con KAREN + GitHub", "start": "2026-12-03T16:00:00-04:00", "end": "2026-12-03T17:00:00-04:00"},
+        {"id": "fixture-exam", "title": "Examen de certificación", "start": "2026-12-04T09:00:00-04:00", "end": "2026-12-04T11:00:00-04:00"},
+        {"id": "fixture-routine", "title": "Gimnasio", "start": "2026-12-04T08:00:00-04:00", "end": "2026-12-04T08:45:00-04:00"}
+      ]
+    },
+    "correo": {"messages": [{"id": "fixture-mail", "subject": "Documentación de la entrevista", "body": "Contenido sintético para pruebas; no corresponde a ninguna cuenta."}]}
+  },
+  "failures": []
+}

@@ -1,3 +1,6 @@
 #!/bin/sh
 export KAREN_PERSONALITY_FILE=/etc/karen-personality.json
-exec /opt/karen-tools/venv/bin/python /opt/karen-tools/server_assistant.py briefing
+if [ "$#" -eq 0 ]; then
+    exec /opt/karen-tools/venv/bin/python /opt/karen-tools/server_assistant.py briefing
+fi
+exec /opt/karen-tools/venv/bin/python /opt/karen-tools/server_daily.py "$@"

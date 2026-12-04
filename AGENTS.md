@@ -1,7 +1,12 @@
 # Continuidad de Karen
 
-- Trabaja en este repositorio: `Duvetsillo/Karen-assitant`. La interfaz principal
-  del usuario es `pet/`; priorízala frente al cliente verde histórico.
+- Desde 2026-12-03, el usuario establece que el desarrollo de Karen se dirige
+  exclusivamente a la instancia del servidor. No modificar ni instalar cambios
+  en el escritorio o Pet salvo petición expresa. El repositorio local sirve como
+  fuente versionada, pruebas y preparación de despliegues del servidor.
+
+- Trabaja en este repositorio: `Duvetsillo/Karen-assitant`. Para el alcance vigente
+  prioriza el asistente del servidor; `pet/` conserva la interfaz de escritorio.
 - Haz commits por cambios concretos y probados, con mensajes claros, y push
   durante el trabajo. No uses commits vacíos ni alteres fechas para sumar actividad.
 - El usuario pidió documentar siempre el avance en Obsidian. La bóveda actual

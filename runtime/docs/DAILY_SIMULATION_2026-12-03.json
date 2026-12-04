@@ -1,0 +1,272 @@
+{
+  "synthetic_only": true,
+  "prior_delivery_assumed_for_simulation": true,
+  "real_messages_sent": 0,
+  "outputs": [
+    {
+      "slot": "morning",
+      "now": "2026-12-03T07:00:00-04:00",
+      "result": {
+        "message": "Buenos días. Vamos con lo importante de hoy.\n\n📋 *Resumen matutino — jueves, 3 de diciembre de 2026*\n\n📅 *Agenda*\n• Gimnasio: 08:15–09:45\n• Cocinar: 10:30–11:45\n• Trabajar con KAREN + GitHub: 16:00–17:00\n\n📧 *Correos importantes*\n• Documentación de la entrevista — Extracto: «Contenido sintético para pruebas; no corresponde a ninguna cuenta.»\n\nSin fuente conectada de recordatorios, proyectos y memoria personal.",
+        "snapshot": {
+          "day": "2026-12-03",
+          "events": [
+            {
+              "id": "77a963713b4f3083af9f4f23",
+              "title": "Gimnasio",
+              "start": "2026-12-03T08:15:00-04:00",
+              "end": "2026-12-03T09:45:00-04:00",
+              "all_day": false,
+              "calendar": "",
+              "hash": "754d7c0fe57f8c4ea16f7ab9"
+            },
+            {
+              "id": "c92b2b81fb1d761c196e4f59",
+              "title": "Cocinar",
+              "start": "2026-12-03T10:30:00-04:00",
+              "end": "2026-12-03T11:45:00-04:00",
+              "all_day": false,
+              "calendar": "",
+              "hash": "2ecc759c475d60d1312404bf"
+            },
+            {
+              "id": "7680a3a7623e1afcc44666c4",
+              "title": "Trabajar con KAREN + GitHub",
+              "start": "2026-12-03T16:00:00-04:00",
+              "end": "2026-12-03T17:00:00-04:00",
+              "all_day": false,
+              "calendar": "",
+              "hash": "e5ee7122fa6e01718de0e9e8"
+            }
+          ],
+          "mail": [
+            {
+              "id": "fixture-mail",
+              "subject": "Documentación de la entrevista",
+              "excerpt": "Contenido sintético para pruebas; no corresponde a ninguna cuenta.",
+              "body_truncated": false,
+              "hash": "557a18258fc6291dd7794e0e"
+            }
+          ],
+          "failures": [],
+          "unavailable": [
+            "recordatorios",
+            "proyectos",
+            "memoria"
+          ],
+          "partial": [],
+          "invalid_events": 0
+        },
+        "greeting": "Buenos días. Vamos con lo importante de hoy.",
+        "farewell": "",
+        "metrics": {
+          "mode": "deterministic",
+          "attempts": 0
+        },
+        "recommendations": [],
+        "communicated_events": [
+          "77a963713b4f3083af9f4f23",
+          "c92b2b81fb1d761c196e4f59",
+          "7680a3a7623e1afcc44666c4"
+        ],
+        "communicated_mail": [
+          "fixture-mail"
+        ]
+      }
+    },
+    {
+      "slot": "midday",
+      "now": "2026-12-03T13:00:00-04:00",
+      "result": {
+        "message": "Buenas tardes. Ya tengo a la vista tu agenda de hoy.\n\n📋 *Actualización del día — jueves, 3 de diciembre de 2026*\n\n📅 *Agenda*\n• Trabajar con KAREN + GitHub: 16:00–17:00\n\nSin fuente conectada de recordatorios, proyectos y memoria personal.\n\nLos eventos transcurridos no se consideran completados sin tu confirmación.",
+        "snapshot": {
+          "day": "2026-12-03",
+          "events": [
+            {
+              "id": "77a963713b4f3083af9f4f23",
+              "title": "Gimnasio",
+              "start": "2026-12-03T08:15:00-04:00",
+              "end": "2026-12-03T09:45:00-04:00",
+              "all_day": false,
+              "calendar": "",
+              "hash": "754d7c0fe57f8c4ea16f7ab9"
+            },
+            {
+              "id": "c92b2b81fb1d761c196e4f59",
+              "title": "Cocinar",
+              "start": "2026-12-03T10:30:00-04:00",
+              "end": "2026-12-03T11:45:00-04:00",
+              "all_day": false,
+              "calendar": "",
+              "hash": "2ecc759c475d60d1312404bf"
+            },
+            {
+              "id": "7680a3a7623e1afcc44666c4",
+              "title": "Trabajar con KAREN + GitHub",
+              "start": "2026-12-03T16:00:00-04:00",
+              "end": "2026-12-03T17:00:00-04:00",
+              "all_day": false,
+              "calendar": "",
+              "hash": "e5ee7122fa6e01718de0e9e8"
+            }
+          ],
+          "mail": [
+            {
+              "id": "fixture-mail",
+              "subject": "Documentación de la entrevista",
+              "excerpt": "Contenido sintético para pruebas; no corresponde a ninguna cuenta.",
+              "body_truncated": false,
+              "hash": "557a18258fc6291dd7794e0e"
+            }
+          ],
+          "failures": [],
+          "unavailable": [
+            "recordatorios",
+            "proyectos",
+            "memoria"
+          ],
+          "partial": [],
+          "invalid_events": 0
+        },
+        "greeting": "Buenas tardes. Ya tengo a la vista tu agenda de hoy.",
+        "farewell": "",
+        "metrics": {
+          "mode": "deterministic",
+          "attempts": 0
+        },
+        "recommendations": [],
+        "communicated_events": [
+          "7680a3a7623e1afcc44666c4"
+        ],
+        "communicated_mail": []
+      }
+    },
+    {
+      "slot": "afternoon",
+      "now": "2026-12-03T15:00:00-04:00",
+      "result": {
+        "message": "Buenas tardes. El 03/12 merece un poco de perspectiva.\n\n📋 *Preparación de la tarde — jueves, 3 de diciembre de 2026*\n\n📅 *Próximos compromisos*\n• Trabajar con KAREN + GitHub: 16:00–17:00\n\nSin fuente conectada de recordatorios, proyectos y memoria personal.",
+        "snapshot": {
+          "day": "2026-12-03",
+          "events": [
+            {
+              "id": "77a963713b4f3083af9f4f23",
+              "title": "Gimnasio",
+              "start": "2026-12-03T08:15:00-04:00",
+              "end": "2026-12-03T09:45:00-04:00",
+              "all_day": false,
+              "calendar": "",
+              "hash": "754d7c0fe57f8c4ea16f7ab9"
+            },
+            {
+              "id": "c92b2b81fb1d761c196e4f59",
+              "title": "Cocinar",
+              "start": "2026-12-03T10:30:00-04:00",
+              "end": "2026-12-03T11:45:00-04:00",
+              "all_day": false,
+              "calendar": "",
+              "hash": "2ecc759c475d60d1312404bf"
+            },
+            {
+              "id": "7680a3a7623e1afcc44666c4",
+              "title": "Trabajar con KAREN + GitHub",
+              "start": "2026-12-03T16:00:00-04:00",
+              "end": "2026-12-03T17:00:00-04:00",
+              "all_day": false,
+              "calendar": "",
+              "hash": "e5ee7122fa6e01718de0e9e8"
+            }
+          ],
+          "mail": [
+            {
+              "id": "fixture-mail",
+              "subject": "Documentación de la entrevista",
+              "excerpt": "Contenido sintético para pruebas; no corresponde a ninguna cuenta.",
+              "body_truncated": false,
+              "hash": "557a18258fc6291dd7794e0e"
+            }
+          ],
+          "failures": [],
+          "unavailable": [
+            "recordatorios",
+            "proyectos",
+            "memoria"
+          ],
+          "partial": [],
+          "invalid_events": 0
+        },
+        "greeting": "Buenas tardes. El 03/12 merece un poco de perspectiva.",
+        "farewell": "",
+        "metrics": {
+          "mode": "deterministic",
+          "attempts": 0
+        },
+        "recommendations": [],
+        "communicated_events": [
+          "7680a3a7623e1afcc44666c4"
+        ],
+        "communicated_mail": []
+      }
+    },
+    {
+      "slot": "night",
+      "now": "2026-12-03T23:30:00-04:00",
+      "result": {
+        "message": "Buenas noches. Vamos con lo importante de mañana.\n\n🌙 *Lo importante de mañana — viernes, 4 de diciembre de 2026*\n\n📅 *Próximos compromisos*\n• Examen de certificación: 09:00–11:00\n\n💡 *Para tener presente*\n• Reserva preparación para «Examen de certificación» (09:00–11:00).\n\nSin fuente conectada de recordatorios, proyectos y memoria personal.\n\nDescansa. Mañana retomamos con calma.",
+        "snapshot": {
+          "day": "2026-12-04",
+          "events": [
+            {
+              "id": "46121e9c14d16511516ec7c2",
+              "title": "Gimnasio",
+              "start": "2026-12-04T08:00:00-04:00",
+              "end": "2026-12-04T08:45:00-04:00",
+              "all_day": false,
+              "calendar": "",
+              "hash": "cd375d83013ab524802f3d9b"
+            },
+            {
+              "id": "fcba24f7b00fe33fd2ad2a9b",
+              "title": "Examen de certificación",
+              "start": "2026-12-04T09:00:00-04:00",
+              "end": "2026-12-04T11:00:00-04:00",
+              "all_day": false,
+              "calendar": "",
+              "hash": "f77259b161699d72580504eb"
+            }
+          ],
+          "mail": [
+            {
+              "id": "fixture-mail",
+              "subject": "Documentación de la entrevista",
+              "excerpt": "Contenido sintético para pruebas; no corresponde a ninguna cuenta.",
+              "body_truncated": false,
+              "hash": "557a18258fc6291dd7794e0e"
+            }
+          ],
+          "failures": [],
+          "unavailable": [
+            "recordatorios",
+            "proyectos",
+            "memoria"
+          ],
+          "partial": [],
+          "invalid_events": 0
+        },
+        "greeting": "Buenas noches. Vamos con lo importante de mañana.",
+        "farewell": "Descansa. Mañana retomamos con calma.",
+        "metrics": {
+          "mode": "deterministic",
+          "attempts": 0
+        },
+        "recommendations": [
+          "prepare:fcba24f7b00fe33fd2ad2a9b"
+        ],
+        "communicated_events": [
+          "fcba24f7b00fe33fd2ad2a9b"
+        ],
+        "communicated_mail": []
+      }
+    }
+  ]
+}

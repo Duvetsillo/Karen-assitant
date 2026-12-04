@@ -47,6 +47,9 @@ obsidian-forge/
 
 # QA contains local transcripts, logs and diagnostic captures. Track tests only.
 /qa/*
+!/qa/fixtures/
+/qa/fixtures/*
+!/qa/fixtures/daily_intelligence.json
 !/qa/test_*.py
 !/qa/verify_core_interop.py
 !/qa/verify_conversation_live.py

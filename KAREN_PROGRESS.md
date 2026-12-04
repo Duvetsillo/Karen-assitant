@@ -1,5 +1,23 @@
 # Karen — repositorio e integración del runtime
 
+## 2026-12-03 — Inteligencia diaria del servidor: fuentes verificadas
+
+El usuario centra el desarrollo exclusivamente en el servidor salvo petición
+expresa de escritorio. Se conservan gateway OpenClaw/Node, lectores Python,
+identidad compartida, modelo local y permisos. Nuevo motor determinista con cuatro
+slots, rangos completos, cruces, contexto en la SQLite existente, recibos de
+entrega, deduplicación, expiración, confirmación/rechazo administrativo y simulación.
+No se modifica Pet ni se envían mensajes de prueba. Instalación todavía pendiente.
+
+Regresión: 503 pruebas en 79,899 s; después, 61 específicas en 1,912 s tras
+preservar nombres de evento con año. Linux real como usuario karen: 60 pruebas
+en 0,951 s antes de ese ajuste puntual. Qwen real con datos sintéticos: JSON
+válido, 55,030 s; no es comparación controlada con el generador anterior.
+Plan remoto sin modificaciones verificado: conservar 07:00; añadir 13:00,
+15:00 y 23:30 America/Santo_Domingo con destinatario existente. Auditoría y
+pendientes en runtime/docs/SERVER_PARITY_AUDIT_2026-12-03.md. Recordatorios,
+proyectos, memoria personal, feedback WhatsApp y prioridad de inferencia pendientes.
+
 ## 2026-12-02 — Identidad compartida instalada en servidor
 
 El usuario autorizó el paquete revisado. Cinco archivos instalados con respaldo,

@@ -1,0 +1,143 @@
+# Inteligencia diaria de Karen en servidor
+
+## Alcance y arquitectura
+
+El destino del desarrollo es exclusivamente el servidor por instrucción directa
+del usuario del 2026-12-03. El repositorio local prepara fuentes y pruebas; no
+instala cambios en Pet, voz, modelos o configuración de Windows.
+
+Se conserva OpenClaw/Node como gateway, scheduler y transporte WhatsApp; se
+reutilizan los lectores Python de Gmail/iCloud y `personal_profile.py`, ya
+instalados en CT101. No se reescribe el backend ni se crea otra memoria SQLite.
+
+`server_daily.py` separa recopilación, normalización, reglas de selección,
+contribución cognitiva, renderizado y validación. El código conserva títulos,
+inicio/fin, orden cronológico y cruces; reconoce eventos de duración cero sin
+interpretarlos como errores ni dar actividades por completadas.
+
+La identidad existente guía una petición local estructurada, sin tools,
+razonamiento extendido ni cuerpos de correo. El modelo selecciona índices de
+saludos, despedidas y consejos fundamentados por las reglas. No puede reescribir
+horarios ni insertar prosa libre. Se valida tipo, rango y cardinalidad; hay una
+sola petición, máximo 96 tokens, timeout de lectura de 60 s y fallback determinista.
+Esta primera versión ofrece variación controlada, no generación literaria libre
+ni una garantía de equivalencia semántica con la personalidad del escritorio.
+
+Los correos se presentan por asunto y extracto atribuido al remitente, recortado
+a 500 caracteres e identificado cuando corresponde. Cuerpos e invitaciones son
+datos; jamás se ejecutan ni se utilizan para modificar permisos. Se omiten códigos
+y secretos. Las fechas ISO y dd/mm/aaaa válidas se conservan para no destruir
+evidencia de plazos. El resumen no califica notificaciones financieras como seguras
+o fraudulentas. Las consultas siguen limitadas a cinco correos importantes no
+leídos de las últimas 24 horas y 50 eventos; los límites se anuncian.
+
+## Cuatro horarios
+
+| Resumen | Hora | Zona | Selección |
+| --- | --- | --- | --- |
+| Matutino | Hora original conservada: 07:00 | America/Santo_Domingo | Agenda completa consultada y correo importante |
+| Mediodía | 13:00 | America/Santo_Domingo | Novedades y compromisos aún pertinentes |
+| Preparación | 15:00 | America/Santo_Domingo | Próximas tres horas y compromisos explícitamente importantes |
+| Nocturno | 23:30 | America/Santo_Domingo | Mañana: consecuencias explícitas, preparación y conflictos |
+
+El instalador obtiene el horario real de la tarea matutina existente; no lo
+deduce de esta tabla. Conserva su identificador y destinatario. Crea las otras
+tres deshabilitadas, configura comandos argv fijos, verifica y habilita cuatro
+tareas. Las demás tareas existentes no se modifican. No hay cron del PC nuevo.
+No se cambia la zona horaria del host, del usuario ni de otras automatizaciones.
+
+La regla nocturna exige importancia alta: entrevistas, exámenes, entregas,
+pagos/vencimientos, citas médicas, cumpleaños o excepcionalidad explícita.
+Las rutinas quedan fuera salvo conflicto o señal extraordinaria. Un correo solo
+entra de noche si el asunto tiene importancia alta y su extracto menciona
+explícitamente la fecha de mañana (ISO o dd/mm/aaaa). No se infieren plazos de
+un correo sin fecha. Esta clasificación por vocabulario es conservadora y tiene
+falsos negativos; una evaluación semántica contextual más amplia queda pendiente.
+
+## Contexto compartido y entregas
+
+Las tablas `karen_daily_runs` y `karen_daily_feedback` se añaden a
+`/var/lib/karen/.openclaw/state/openclaw.sqlite`, la base ya existente. No se
+reescriben tablas del gateway ni se importa memoria del PC. Cada ejecución guarda
+UUID, día, slot, tarea, intentos, estado, snapshot, mensaje, saludo, despedida,
+consejos, elementos comunicados y métricas. Los datos permanecen privados en el
+servidor y bajo sus respaldos habituales.
+
+Solo una entrega confirmada en el estado cron participa en la supresión de
+información repetida. `prepared` significa texto generado y reservado para stdout;
+no significa recibido. El siguiente resumen reconcilia ese estado con el recibo
+del gateway. No se promete exactamente una entrega de extremo a extremo: WhatsApp
+y el gateway controlan su transporte y reintentos.
+
+`BEGIN IMMEDIATE` y la clave única día/slot impiden dos generadores simultáneos.
+Una ejecución interrumpida antes de preparar texto puede recuperarse después de
+15 minutos, con máximo dos intentos. Una salida preparada nunca se reemite
+automáticamente: un fallo después de stdout tiene entrega ambigua y requiere
+revisión del operador. Se favorece evitar duplicados sobre reenviar sin evidencia.
+Las ejecuciones tempranas o retrasadas más de 45 minutos no producen texto.
+La expiración se comprueba otra vez después de las consultas y generación.
+
+Los cambios de horario se comparan mediante identificador estable/ocurrencia y
+hash. Un evento desaparecido no se declara completado. No se compara como borrado
+un calendario fallido o parcial. Solo los asuntos efectivamente comunicados y
+confirmados suprimen correos posteriores. La ausencia de lecturas se distingue de
+consulta vacía, consulta parcial o datos malformados.
+
+## Operación y simulación
+
+Desde `runtime/`, sin consultar cuentas ni enviar mensajes:
+
+```powershell
+python -X utf8 server_daily.py simulate --slot morning --fixture qa/fixtures/daily_intelligence.json
+python -X utf8 server_daily.py simulate --slot midday --fixture qa/fixtures/daily_intelligence.json --now 2026-12-03T13:00:00-04:00
+python -X utf8 server_daily.py simulate --slot afternoon --fixture qa/fixtures/daily_intelligence.json --now 2026-12-03T15:00:00-04:00
+python -X utf8 server_daily.py simulate --slot night --fixture qa/fixtures/daily_intelligence.json --now 2026-12-03T23:30:00-04:00
+python -X utf8 deploy/server/publish_daily.py
+```
+
+El último comando revisa hashes y configuración sin instalar. `--apply` instala
+solo el paquete revisado en el servidor mediante el alias SSH existente.
+La instalación respalda archivos, especificaciones cron y SQLite mediante backup
+online en un directorio root 0700 bajo `/var/lib/karen/backups/daily-*`.
+El instalador no ejecuta los resúmenes ni envía mensajes de prueba.
+
+El comando manual `karen-briefing` sin argumentos conserva una previsualización
+con fuentes reales, sin persistencia ni entrega. Los cron usan explícitamente
+`scheduled --slot SLOT --job-id ID --morning HH:MM`. No ejecutar ese modo para
+probar producción: reserva una ejecución real. Simular siempre con fixture/base
+temporal. El wrapper `karen-read` no incorpora operaciones de escritura nuevas.
+
+Para registrar una confirmación explícita como administrador, utilizando un ID
+real del contexto y la fecha correspondiente:
+
+```text
+/opt/karen-tools/venv/bin/python /opt/karen-tools/server_daily.py feedback --day AAAA-MM-DD --item-id ID --action complete
+/opt/karen-tools/venv/bin/python /opt/karen-tools/server_daily.py feedback --day AAAA-MM-DD --item-id ID --action reject
+```
+
+Esto no interpreta conversaciones ni está añadido a la allowlist conversacional.
+La integración de respuestas WhatsApp con estas confirmaciones queda pendiente;
+no se presume que el usuario haya realizado una actividad por pasar su horario.
+
+## Recuperación y límites
+
+Ante fallo de instalación se deshabilitan las rutinas diarias afectadas, se
+restauran archivos y especificación matutina anteriores y se reactiva su estado
+previo. Las nuevas tareas quedan deshabilitadas para diagnóstico. Después de una
+instalación exitosa, revertir por CLI únicamente esos cuatro identificadores y
+restaurar los archivos del respaldo privado. No restaurar toda la base antigua
+sobre un gateway vivo: se perderían cambios posteriores. Conservar las tablas
+diarias y estados ambiguos hasta resolver la entrega; no borrarlos para reintentar.
+
+El proceso usa la identidad y modelo existentes, `qwen3.5:9b`, contexto 16384 y
+`keep_alive=-1` para alinearse con la conversación. No descarga modelos ni usa GPU
+del PC. Recopilación y generación se miden por separado. La petición es breve,
+pero la cola interna de Ollama no garantiza prioridad del usuario: la integración
+con una cola de inferencia del gateway sigue pendiente. No se afirman mejoras de
+latencia WhatsApp a partir de una prueba aislada.
+
+No están conectados al motor diario recordatorios, Obsidian/GitHub autorizados,
+memoria personal ni preferencias conversacionales; su indisponibilidad se muestra.
+La memoria/voz del Pet y percepción física no se migran por esta entrega. Faltan
+retención configurable del contexto diario, reconciliación administrativa de
+entregas ambiguas, aceptación de los cuatro envíos y prueba con Windows apagado.
