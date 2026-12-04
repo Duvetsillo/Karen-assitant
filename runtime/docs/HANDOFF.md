@@ -1,5 +1,35 @@
 # Checkpoint de desarrollo — 2026-11-26
 
+## Destino servidor y resúmenes diarios — 2026-12-03
+
+Desde hoy el usuario pide trabajar Karen exclusivamente en el servidor salvo
+petición expresa. Pet/escritorio no se modificaron. Código base publicado en
+8b1c1d8; paquete instalado en CT101 con respaldo privado, cuatro tareas activas
+a 07:00, 13:00, 15:00 y 23:30 America/Santo_Domingo, destinatario e ID matutino
+conservados. Reaplicación del ajuste de errores mantuvo los cuatro IDs sin duplicar.
+No repetir la instalación para comprobarla ni ejecutar scheduled como prueba.
+
+Motor `server_daily.py`: normalización, rangos, cruces, filtros nocturnos, JSON
+validado y fallback, contexto en SQLite existente, recibos de entrega y leases.
+La revisión del scheduler confirmó que también entrega stderr: los errores del
+modo programado ahora quedan en syslog/estado de ejecución, sin texto capturable.
+Solo entregas confirmadas suprimen información. Estado prepared ambiguo no se
+reenvía automáticamente. No se ejecutó ninguna entrega nueva durante las pruebas.
+
+503 pruebas generales (79,899 s), 62 específicas finales (1,962 s); Linux real
+como usuario del servicio: 60 de la revisión anterior. Hashes, permisos 0644/0755,
+base 0600, respaldo 0700 y servicios activos/habilitados verificados. Cuatro
+previsualizaciones con Gmail/iCloud reales sin transporte: 15,765 s, sin errores;
+matutino conserva los cinco eventos de la consulta. Cero filas de ejecuciones
+diarias reales al cierre de la aceptación. Evidencia saneada en
+DAILY_INSTALLATION_2026-12-03.json; auditoría y operación en DAILY_INTELLIGENCE.md
+y SERVER_PARITY_AUDIT_2026-12-03.md.
+
+Pendientes: recepción humana de los cuatro nuevos resúmenes, Windows apagado,
+recordatorios/memoria/proyectos del servidor, feedback WhatsApp, relevancia
+semántica amplia y prioridad frente a inferencia conversacional. No certificar
+paridad integral ni migración de memoria/voz a partir de estos contratos.
+
 ## Identidad instalada y verificada — 2026-12-02
 
 El usuario autorizó explícitamente instalar el paquete revisado de cinco archivos,

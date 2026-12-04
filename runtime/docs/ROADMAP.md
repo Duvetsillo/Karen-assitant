@@ -1,5 +1,24 @@
 # Roadmap por fases
 
+## Alcance exclusivo servidor e inteligencia diaria — 2026-12-03
+
+- [x] Registrar instrucción del usuario: escritorio solo con petición expresa.
+- [x] Auditar adaptador, identidad, fuentes, cron y persistencia existentes.
+- [x] Renderizar nombres, inicio/fin, cruces, fallos y límites por código.
+- [x] Compartir estado de cuatro slots en la SQLite existente, con entregas
+  confirmadas, leases, no repetición y expiración de 45 minutos.
+- [x] Simular cuatro resúmenes sin cuentas/entrega y probar crash/concurrencia.
+- [x] Instalar con respaldo privado y verificar cuatro horarios, hashes,
+  permisos, destinatario anterior, IDs estables, servicios y fuentes reales.
+- [x] Suprimir errores internos capturables tras revisar el runner de OpenClaw.
+- [ ] Confirmar recepción humana de nuevos resúmenes y PC físicamente apagado.
+- [ ] Conectar recordatorios, memoria y proyectos autorizados del servidor.
+- [ ] Conectar respuestas WhatsApp y preferencias explícitas sin ampliar exec.
+- [ ] Ampliar relevancia/saludos semánticos y prioridad de inferencia del usuario.
+
+Operación y límites: DAILY_INTELLIGENCE.md. La auditoría comparativa no certifica
+paridad integral del servidor ni funciones físicas de escritorio.
+
 ## Nueva directiva: evolución cognitiva — 2026-12-02
 
 Fases y aceptación en COGNITIVE_EVOLUTION.md, independientes del roadmap anterior.

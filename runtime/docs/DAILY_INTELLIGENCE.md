@@ -121,6 +121,14 @@ no se presume que el usuario haya realizado una actividad por pasar su horario.
 
 ## Recuperación y límites
 
+Instalación aplicada y verificada el 2026-12-03: cuatro tareas habilitadas, hashes
+y permisos correctos, fuentes reales disponibles y servicios activos/habilitados.
+Hay un respaldo inicial completo anterior al incremento y otro anterior al ajuste
+de errores capturables. Para volver a la rutina antigua completa, usar el respaldo
+inicial (`daily-20261204T023643Z`, UTC), no el del ajuste posterior. Los datos
+privados permanecen exclusivamente en el servidor. Evidencia saneada en
+`DAILY_INSTALLATION_2026-12-03.json`. Las pruebas no enviaron mensajes.
+
 Ante fallo de instalación se deshabilitan las rutinas diarias afectadas, se
 restauran archivos y especificación matutina anteriores y se reactiva su estado
 previo. Las nuevas tareas quedan deshabilitadas para diagnóstico. Después de una

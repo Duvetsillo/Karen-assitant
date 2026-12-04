@@ -492,9 +492,17 @@ def main():
             print(result['message'])
         return 0
     except Exception:
-        # Nonzero exit suppresses delivery of an internal error as a briefing.
-        import sys
-        print('Karen: ejecución diaria no disponible; revisar diagnóstico local.', file=sys.stderr)
+        # OpenClaw can announce stderr even on nonzero exit. Scheduled errors must
+        # have no captured output; its runner records the exit and suppresses empty text.
+        if args.mode == 'scheduled':
+            try:
+                import syslog
+                syslog.syslog(syslog.LOG_ERR, 'karen_daily: failed slot=' + args.slot)
+            except (ImportError, OSError):
+                pass
+        else:
+            import sys
+            print('Karen: ejecución diaria no disponible; revisar diagnóstico local.', file=sys.stderr)
         return 1
 
 

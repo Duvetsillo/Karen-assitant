@@ -1,5 +1,26 @@
 # Estado comprobado — 2026-11-26
 
+## Inteligencia diaria instalada en servidor — 2026-12-03
+
+Alcance vigente: servidor exclusivamente, salvo petición expresa del usuario.
+Cuatro cron activos con contexto compartido: 07:00 original, 13:00, 15:00 y 23:30
+America/Santo_Domingo. Se reutilizan gateway/scheduler/WhatsApp, identidad,
+lectores Gmail/iCloud y base SQLite; no se modificaron Pet ni Windows.
+Código y configuración verificados con hashes, permisos, respaldos privados e
+IDs persistentes; otros cron intactos y ambos servicios activos/habilitados.
+
+Renderizado de eventos, rangos y cruces por código; modelo limitado a elegir
+candidatos JSON validados. Errores de scheduled sin stdout/stderr reenviable.
+503 pruebas generales y 62 específicas finales correctas; aceptación Linux
+previa de 60 específicas y cuatro vistas reales sin envío correctas (15,765 s).
+No se enviaron mensajes de prueba ni se forzaron ejecuciones diarias reales.
+Qwen sintético anterior: 55,030 s; no es una comparación controlada de latencia.
+
+La restauración completa sigue parcial: faltan fuentes de recordatorios,
+memoria/proyectos, feedback conversacional, relevancia semántica más amplia y
+prioridad real de inferencia; recepción de los nuevos horarios y prueba física
+con Windows apagado pendientes. Ver DAILY_INTELLIGENCE.md y su auditoría.
+
 ## Identidad activa en servidor — 2026-12-02
 
 Instalación de cinco archivos autorizada directamente por el usuario y verificada.

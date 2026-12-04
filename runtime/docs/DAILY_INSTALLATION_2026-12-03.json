@@ -1,0 +1,63 @@
+{
+  "date": "2026-12-03",
+  "scope": "server_only",
+  "base_commit": "8b1c1d8",
+  "scheduled_timezone": "America/Santo_Domingo",
+  "daily_times": ["07:00", "13:00", "15:00", "23:30"],
+  "original_morning_time_and_recipient_preserved": true,
+  "job_count": 4,
+  "all_enabled": true,
+  "job_ids_preserved_on_second_application": true,
+  "unrelated_jobs_unchanged": true,
+  "installed_sha256": {
+    "server_daily.py": "184cebbaf25ae07f2ddd97fa8be60dfc2da4c95d6585cb7d72782664ea199b73",
+    "server_assistant.py": "2dcb86a5af7781695f68354da73b56bf6c5d5614a2d0092b8f933a6ddaccff1a",
+    "karen-briefing": "db27fcb1aa88fc542523ac5ee3faaba541d13a59101512672e2dc5892159083b"
+  },
+  "installed_hashes_match_sources": true,
+  "code_root_owned_0644_wrapper_0755": true,
+  "database_mode": "0600",
+  "backup_directory_mode": "0700",
+  "services_active_and_enabled": true,
+  "full_suite_before_final_small_adjustments": {"tests": 503, "seconds": 79.899, "result": "OK"},
+  "final_targeted_suite": {"tests": 62, "seconds": 1.962, "result": "OK"},
+  "linux_service_user_suite_before_last_two_tests": {"tests": 60, "seconds": 0.951, "result": "OK"},
+  "synthetic_local_model": {
+    "model": "qwen3.5:9b",
+    "seconds": 55.030,
+    "load_seconds": 17.646,
+    "prefill_seconds": 33.313,
+    "generation_seconds": 4.049,
+    "input_tokens": 861,
+    "output_tokens": 21,
+    "schema_valid": true,
+    "source_interval_preserved": true,
+    "not_a_controlled_before_after_comparison": true
+  },
+  "real_source_previews": {
+    "slots": 4,
+    "seconds": 15.765,
+    "source_failures": 0,
+    "invalid_events": 0,
+    "morning_source_events": 5,
+    "morning_rendered_events": 5,
+    "model_used": false,
+    "transport_used": false
+  },
+  "new_daily_run_rows_at_acceptance": 0,
+  "test_messages_sent": 0,
+  "installed_linux_scheduled_error_check": {
+    "exit_code": 1,
+    "stdout_bytes": 0,
+    "stderr_bytes": 0,
+    "credentials_or_daily_database_accessed": false
+  },
+  "pending": [
+    "Human acceptance of new scheduled deliveries",
+    "Physical test with Windows powered off",
+    "Authorized server reminder, project and personal-memory adapters",
+    "WhatsApp confirmation/rejection integration",
+    "Broader semantic relevance and greeting generation",
+    "Interactive inference priority and daily retention policy"
+  ]
+}

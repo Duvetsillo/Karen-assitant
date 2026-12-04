@@ -86,3 +86,27 @@ evalúa alcance funcional, no la sustitución de interacción física de escrito
    esta auditoría ni certificar pruebas físicas a partir de simulaciones.
 
 Arquitectura, instalación, reversión y mantenimiento en `DAILY_INTELLIGENCE.md`.
+
+## Cierre de instalación verificado
+
+El paquete de fuentes 8b1c1d8 se instaló en CT101. Un ajuste posterior evita
+que stderr de fallos internos se entregue como resumen: el runner instalado de
+OpenClaw anuncia texto aun con código distinto de cero; salida vacía se suprime.
+Prueba añadida de ausencia total de salida y registro local genérico. Total final
+específico: 62 pruebas en 1,962 s. La suite general previa pasó 503 en 79,899 s.
+
+Los cuatro horarios están habilitados, con el destinatario original y la zona
+solicitada. Dos aplicaciones del instalador mantuvieron exactamente los mismos
+IDs: una para instalación y otra para el ajuste. Otros cron intactos. Hashes de
+los tres archivos, permisos root 0644/0755, SQLite 0600 y respaldos root 0700
+correctos. Ollama y asistente activos y habilitados sin reinicio solicitado.
+
+Las vistas de los cuatro slots con fuentes reales, sin modelo ni transporte,
+tomaron 15,765 s en conjunto: ambas fuentes disponibles, cero eventos malformados,
+cinco de cinco eventos en el matutino. No se publican contenidos personales.
+El contexto diario real seguía vacío: no se hicieron ejecuciones de envío de
+prueba. La recepción/aceptación humana de los nuevos horarios sigue pendiente.
+
+La prioridad 1 de la lista anterior queda cerrada para instalación y lecturas;
+su recepción humana y los restantes puntos siguen pendientes. Evidencia saneada
+en `DAILY_INSTALLATION_2026-12-03.json`.

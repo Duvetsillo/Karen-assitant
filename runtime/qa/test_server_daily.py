@@ -1,8 +1,10 @@
 """Synthetic acceptance: no accounts, models, transport or production database."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timedelta
 import json
+import io
 from pathlib import Path
 import sqlite3
 import subprocess
@@ -292,6 +294,17 @@ class PersistenceTests(unittest.TestCase):
             self.assertEqual(run.returncode, 0, run.stderr)
             self.assertEqual(json.loads(run.stdout)['metrics']['mode'], 'deterministic')
         self.assertFalse(Path(str(fixture) + '.unused').exists())
+
+    def test_scheduled_error_has_no_captured_output_for_transport(self):
+        output, errors = io.StringIO(), io.StringIO()
+        with patch.object(sys, 'argv', ['server_daily.py', 'scheduled', '--job-id', 'fixture']), \
+                patch('server_assistant.load_secrets', side_effect=RuntimeError('private-error')), \
+                patch.object(daily.os, 'umask'), \
+                patch.dict(sys.modules, {'syslog': Mock()}), \
+                redirect_stdout(output), redirect_stderr(errors):
+            self.assertEqual(daily.main(), 1)
+        self.assertEqual(output.getvalue(), '')
+        self.assertEqual(errors.getvalue(), '')
 
 
 if __name__ == '__main__':
