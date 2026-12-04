@@ -1,0 +1,214 @@
+"""LAN read-only Neural Core. One shared sampler; no inference or control API."""
+import ipaddress
+import json
+import os
+from pathlib import Path
+import socket
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit
+import urllib.request
+
+ROOT = Path(__file__).resolve().parent / 'neural_web'
+
+
+class Resources:
+    def __init__(self, proc=Path('/proc'), cgroup=Path('/sys/fs/cgroup')):
+        self.proc, self.cgroup, self.previous = proc, cgroup, None
+
+    def sample(self):
+        result = {'cpu_percent': None, 'ram_used_bytes': None, 'ram_total_bytes': None,
+                  'cpu_scope': 'host', 'ram_scope': 'host'}
+        try:
+            values = [int(v) for v in (self.proc / 'stat').read_text().splitlines()[0].split()[1:9]]
+            total, idle = sum(values), values[3] + values[4]
+            if self.previous and total > self.previous[0]:
+                result['cpu_percent'] = round(100 * (1 - (idle - self.previous[1]) / (total - self.previous[0])), 1)
+            self.previous = total, idle
+            memory = dict(line.split(':', 1) for line in (self.proc / 'meminfo').read_text().splitlines())
+            result['ram_total_bytes'] = int(memory['MemTotal'].split()[0]) * 1024
+            result['ram_used_bytes'] = result['ram_total_bytes'] - int(memory['MemAvailable'].split()[0]) * 1024
+            # LXC resource view when the container has a finite memory budget.
+            maximum = (self.cgroup / 'memory.max').read_text().strip()
+            if maximum != 'max':
+                result.update(ram_scope='container', ram_total_bytes=int(maximum),
+                              ram_used_bytes=int((self.cgroup / 'memory.current').read_text()))
+        except (OSError, ValueError, KeyError, IndexError):
+            pass
+        return result
+
+
+class Sampler:
+    def __init__(self, token, url='http://127.0.0.1:11435'):
+        self.token, self.url = token, url
+        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        self.resources = Resources()
+        self.lock = threading.Lock()
+        self.stop = threading.Event()
+        self.cursor, self.epoch, self.version = 0, None, 0
+        self.slow_at = 0
+        self.value = {'schema': 1, 'backend': 'disconnected', 'events': [], 'active': [], 'last': None}
+        self.slow = {'ollama': 'unknown', 'gateway': 'unknown', 'servers': 'disconnected',
+                     'home_assistant': 'disconnected', 'memory_events': 'unavailable',
+                     'tool_events': 'results_only', 'resident_models': []}
+
+    def read(self, path):
+        request = urllib.request.Request(self.url + path, headers={'Authorization': 'Bearer ' + self.token})
+        with self.opener.open(request, timeout=1.5) as response:
+            body = response.read(128 * 1024 + 1)
+            if len(body) > 128 * 1024:
+                raise ValueError('Telemetry too large')
+            return json.loads(body)
+
+    def poll(self):
+        now = time.monotonic()
+        if now >= self.slow_at:
+            self.slow_at = now + 5
+            self.slow.update(self.resources.sample())
+            try:
+                data = self.read('/api/ps')
+                self.slow.update(ollama='connected', resident_models=[
+                    m['name'] for m in data.get('models', []) if m.get('name') in {'qwen3.5:4b', 'qwen3.5:9b'}])
+            except (OSError, ValueError, KeyError):
+                self.slow.update(ollama='disconnected', resident_models=[])
+            try:
+                with socket.create_connection(('127.0.0.1', 18789), timeout=.3):
+                    self.slow['gateway'] = 'reachable'
+            except OSError:
+                self.slow['gateway'] = 'disconnected'
+        try:
+            value = self.read('/neural/snapshot?after=' + str(self.cursor))
+            if value.get('schema') != 1:
+                raise ValueError('Unsupported event contract')
+            if self.epoch != value['epoch']:
+                self.cursor = 0
+                value['reset_required'] = True
+            self.epoch, self.cursor = value['epoch'], value['cursor']
+            value['backend'] = 'connected'
+        except (OSError, ValueError, KeyError):
+            value = {'schema': 1, 'backend': 'disconnected', 'events': [], 'active': [], 'last': None}
+        value.update(telemetry=dict(self.slow), sampled_at=time.time())
+        with self.lock:
+            self.version += 1
+            self.value = value
+
+    def snapshot(self):
+        with self.lock:
+            return self.version, dict(self.value)
+
+    def run(self):
+        while not self.stop.is_set():
+            self.poll()
+            self.stop.wait(.5)
+
+
+class NeuralServer(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+    def __init__(self, address, sampler):
+        self.sampler = sampler
+        self.slots = threading.BoundedSemaphore(16)
+        self.hosts = {'localhost', '127.0.0.1', address[0]}
+        super().__init__(address, Handler)
+
+    def process_request(self, request, client_address):
+        if not self.slots.acquire(blocking=False):
+            request.close()
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self.slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self.slots.release()
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(3)
+
+    def headers_for(self, status, kind, length=None):
+        self.send_response(status)
+        self.send_header('Content-Type', kind)
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('Referrer-Policy', 'no-referrer')
+        self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+        if length is not None:
+            self.send_header('Content-Length', str(length))
+        self.end_headers()
+
+    def do_GET(self):
+        try:
+            peer = ipaddress.ip_address(self.client_address[0])
+            host = urlsplit('http://' + self.headers.get('Host', '')).hostname
+            origin = self.headers.get('Origin')
+            if not (peer.is_private or peer.is_loopback) or host not in self.server.hosts:
+                self.send_error(403)
+                return
+            if self.headers.get('Sec-Fetch-Site') == 'cross-site' or (origin and urlsplit(origin).netloc != self.headers.get('Host')):
+                self.send_error(403)
+                return
+            if self.path == '/events':
+                self.headers_for(200, 'text/event-stream')
+                self.wfile.write(b'retry: 2000\n\n')
+                previous = -1
+                while not self.server.sampler.stop.is_set():
+                    version, value = self.server.sampler.snapshot()
+                    if version != previous:
+                        # Initial connection is a snapshot, not replayed visual activity.
+                        if previous == -1:
+                            value['events'] = []
+                        packet = json.dumps(value, separators=(',', ':'), allow_nan=False)
+                        self.wfile.write(('event: snapshot\ndata: ' + packet + '\n\n').encode())
+                        self.wfile.flush()
+                        previous = version
+                    self.server.sampler.stop.wait(.25)
+                return
+            if self.path == '/health':
+                _, value = self.server.sampler.snapshot()
+                data = json.dumps({'ready': True, 'backend': value['backend']}).encode()
+                kind = 'application/json'
+            else:
+                paths = {'/': ('index.html', 'text/html; charset=utf-8'),
+                         '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
+                         '/style.css': ('style.css', 'text/css; charset=utf-8')}
+                if self.path not in paths:
+                    self.send_error(404)
+                    return
+                name, kind = paths[self.path]
+                data = (ROOT / name).read_bytes()
+            self.headers_for(200, kind, len(data))
+            self.wfile.write(data)
+        except (OSError, ValueError):
+            self.close_connection = True
+
+
+def main():
+    address = os.environ.get('KAREN_NEURAL_BIND', '127.0.0.1')
+    ipaddress.ip_address(address)
+    sampler = Sampler(os.environ['KAREN_INFERENCE_TOKEN'])
+    server = NeuralServer((address, int(os.environ.get('KAREN_NEURAL_PORT', '8766'))), sampler)
+    thread = threading.Thread(target=sampler.run, daemon=True, name='neural-sampler')
+    thread.start()
+    try:
+        server.serve_forever(poll_interval=.25)
+    finally:
+        sampler.stop.set()
+        server.server_close()
+        thread.join(5)
+
+
+if __name__ == '__main__':
+    main()

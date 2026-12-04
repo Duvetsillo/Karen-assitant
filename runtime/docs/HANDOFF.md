@@ -461,3 +461,11 @@ aceptación, estado, archivos, resultados, fecha y bloqueos. Estados: pending,
 active, needs_validation, complete, blocked. Complete exige resultados reportados;
 no certifica evidencia externa ni habilita herramientas. Actualizaciones con hash
 obsoleto se rechazan. No hay acceso a sesiones privadas ni ejecución autónoma de código.
+
+## Neural Core — contrato de eventos, 2026-12-04
+
+Implementado feed autenticado loopback `/neural/snapshot?after=N`, buffer de 128
+metadatos, época/cursor y pulsos de generación limitados a 4 Hz por petición.
+No incluye prompts, respuestas ni argumentos. Telemetría consume Trace existente.
+Verificación: 4 pruebas Neural Core y 12 pruebas de inferencia correctas; compilación
+Python correcta. Interfaz, instalación LAN y aceptación real todavía pendientes.

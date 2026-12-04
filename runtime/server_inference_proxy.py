@@ -11,6 +11,7 @@ import urllib.request
 
 from server_inference import (Admission, Decision, ModelManager, Trace, route,
                               light_payload, valid_light_reply, LIGHT_PROFILES)
+from server_neural_events import NeuralEvents
 
 
 def available_memory(backend_cgroup='/sys/fs/cgroup/system.slice/ollama.service', cgroup_root='/sys/fs/cgroup'):
@@ -58,6 +59,7 @@ class Proxy(ThreadingHTTPServer):
             raise ValueError('Unreviewed task profile')
         self.admission = Admission()
         self.manager = ModelManager()
+        self.neural = NeuralEvents()
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         super().__init__(address, Handler)
 
@@ -91,6 +93,14 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == '/health':
             self.respond(200, {'ready': True, 'queue_depth': len(self.server.admission.waiters),
                                'busy': self.server.admission.busy})
+        elif self.path.startswith('/neural/snapshot?after='):
+            try:
+                after = int(self.path.split('=', 1)[1])
+                if not 0 <= after <= 2**63 - 1:
+                    raise ValueError('Invalid cursor')
+                self.respond(200, self.server.neural.snapshot(after))
+            except ValueError:
+                self.respond(400, {'error': 'invalid_cursor'})
         elif self.path in {'/api/tags', '/api/ps', '/api/version'}:
             self.read_upstream()
         else:
@@ -156,6 +166,7 @@ class Handler(BaseHTTPRequestHandler):
         trace = Trace()
         decision = Decision(3, 'qwen3.5:9b', 'quality_preserving_default')
         final, ttft, error, headers_sent = None, None, None, False
+        self.server.neural.emit(trace.request_id, 'routing')
         try:
             with trace.stage('routing'):
                 memory = available_memory() if self.server.fast_enabled else None
@@ -177,6 +188,9 @@ class Handler(BaseHTTPRequestHandler):
                 with trace.stage('send'):
                     self.respond(200, final)
                 return
+            self.server.neural.emit(trace.request_id, 'processing', decision.model)
+            if any(m.get('role') == 'tool' for m in payload['messages'][-2:]):
+                self.server.neural.emit(trace.request_id, 'tools', decision.model, 'tool_result')
             # No /tags call on deterministic requests: they survive an Ollama outage.
             if time.monotonic() >= self.server.catalog_until:
                 with self.server.opener.open('http://127.0.0.1:11434/api/tags', timeout=3) as response:
@@ -229,6 +243,7 @@ class Handler(BaseHTTPRequestHandler):
                         if not valid_light_reply(candidate, profile, payload):
                             raise ValueError('Invalid greeting')
                         final = candidate
+                        self.server.neural.emit(trace.request_id, 'generating', decision.model)
                         ttft = round((time.monotonic() - trace.started) * 1000, 3)
                         with trace.stage('send'):
                             self.respond(200, final)
@@ -240,6 +255,7 @@ class Handler(BaseHTTPRequestHandler):
                         if trace.calls:
                             self.server.manager.completed(decision.model, False)
                         decision = Decision(3, 'qwen3.5:9b', 'light_profile_fallback')
+                        self.server.neural.emit(trace.request_id, 'routing', decision.model, 'fallback')
                 # No history, personality or tool schema is silently truncated.
                 # Context is a capacity bound, not an invented token estimate.
                 payload = {**payload, 'model': decision.model,
@@ -268,6 +284,7 @@ class Handler(BaseHTTPRequestHandler):
                             if len(raw) > 8 * 1024 * 1024:
                                 raise ValueError('Response too large')
                             final = json.loads(raw)
+                            self.server.neural.emit(trace.request_id, 'generating', decision.model)
                             self.wfile.write(raw)
                         else:
                             size = 0
@@ -276,6 +293,8 @@ class Handler(BaseHTTPRequestHandler):
                                 if size > 8 * 1024 * 1024 or time.monotonic() - trace.started > decision.timeout:
                                     raise TimeoutError('Request deadline')
                                 event = json.loads(raw)
+                                if event.get('message', {}).get('content') or event.get('message', {}).get('thinking'):
+                                    self.server.neural.emit(trace.request_id, 'generating', decision.model)
                                 if event.get('error'):
                                     raise ValueError('Upstream error')
                                 if ttft is None and event.get('message', {}).get('content'):
@@ -297,7 +316,9 @@ class Handler(BaseHTTPRequestHandler):
             if not headers_sent:
                 self.respond(503, {'error': error})
         finally:
-            print(json.dumps(trace.report(decision, final, ttft, error)), flush=True)
+            report = trace.report(decision, final, ttft, error)
+            self.server.neural.finish(trace.request_id, report, decision.model)
+            print(json.dumps(report), flush=True)
 
 
 def main():
