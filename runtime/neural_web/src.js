@@ -1,7 +1,8 @@
 import * as THREE from 'three';
+import { createSphereGraph } from './sphere-graph.mjs';
 
 const $ = id => document.getElementById(id);
-const colors = {idle:0x72b7c9,routing:0xc4a0ff,processing:0xe3bb73,generating:0x6ce5ef,memory:0x91d4ae,tools:0x82a7ff,error:0xff8794,disconnected:0x687481};
+const colors = {idle:0xcbd5e0,routing:0xc4a0ff,processing:0xe3bb73,generating:0xff6873,memory:0x91d4ae,tools:0x82a7ff,error:0xff8794,disconnected:0x687481};
 const names = {idle:'En reposo',routing:'Seleccionando modelo',processing:'Procesando',generating:'Generando',memory:'Acceso a memoria',tools:'Resultado de herramienta',error:'Error de petición',disconnected:'Desconectado'};
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const mobile = matchMedia('(pointer: coarse)').matches || innerWidth < 760;
@@ -9,19 +10,25 @@ const constrained = mobile || (navigator.hardwareConcurrency || 4) <= 4;
 const count = constrained ? 150 : 280;
 const fps = constrained ? 24 : 30;
 let state = 'disconnected', pulse = 0, angle = 0, tilt = .12, paused = reduced.matches;
-let renderer, scene, camera, group, pointsMaterial, lineMaterial, pulseMaterial, pulseGeometry;
+let renderer, scene, camera, group, pointsMaterial, glowMaterial, lineMaterial, pulseMaterial, pulseGeometry, pulseNodesMaterial;
 let frame = 0, previousTime = 0, lastData = 0, source, reconnectTimer, staleTimer, attempt = 0;
 let epoch, cursor = 0, pulseIndex = 0, drag;
 const coordinates = [], edges = [];
+let adjacency = [], activityRow, activityKey;
+const baseNodeColor = new THREE.Color(0xf0f2f6), baseLineColor = new THREE.Color(0xd4d7e2);
+const pulseSegments = 24;
 
 function setState(next) {
   state = next in colors ? next : 'disconnected';
   $('state').textContent = names[state];
   $('state').style.color = '#' + colors[state].toString(16).padStart(6,'0');
   if (pointsMaterial) {
-    pointsMaterial.color.setHex(colors[state]);
-    lineMaterial.color.setHex(colors[state]);
-    pulseMaterial.color.setHex(colors[state]);
+    const tint = new THREE.Color(colors[state]);
+    const disconnected = state === 'disconnected';
+    pointsMaterial.color.copy(baseNodeColor).lerp(tint, disconnected ? .85 : .15);
+    glowMaterial.color.copy(pointsMaterial.color);
+    lineMaterial.color.copy(baseLineColor).lerp(tint, disconnected ? .85 : .12);
+    lineMaterial.opacity = disconnected ? .07 : (constrained ? .18 : .16);
   }
 }
 
@@ -33,35 +40,33 @@ function initializeGraphics() {
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(42,1,.1,30);camera.position.z=5.9;
     group = new THREE.Group();scene.add(group);
-    for(let i=0;i<count;i++) {
-      const y=1-2*(i+.5)/count, r=Math.sqrt(1-y*y), a=i*Math.PI*(3-Math.sqrt(5));
-      coordinates.push(new THREE.Vector3(Math.cos(a)*r*1.65,y*1.65,Math.sin(a)*r*1.65));
-    }
+    const graph = createSphereGraph(count, constrained);
+    coordinates.push(...graph.positions.map(position => new THREE.Vector3(...position)));
+    edges.push(...graph.edges);adjacency = graph.adjacency;
     const geometry=new THREE.BufferGeometry().setFromPoints(coordinates);
     // Soft circular points, without external textures or post-processing.
     const canvas=document.createElement('canvas');canvas.width=canvas.height=32;
     const ctx=canvas.getContext('2d'),gradient=ctx.createRadialGradient(16,16,0,16,16,16);
     gradient.addColorStop(0,'white');gradient.addColorStop(.2,'#ffffffdd');gradient.addColorStop(1,'#ffffff00');
     ctx.fillStyle=gradient;ctx.fillRect(0,0,32,32);
-    pointsMaterial=new THREE.PointsMaterial({color:colors.idle,size:.065,map:new THREE.CanvasTexture(canvas),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+    const texture = new THREE.CanvasTexture(canvas);
+    pointsMaterial=new THREE.PointsMaterial({color:baseNodeColor,size:.046,map:texture,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
     group.add(new THREE.Points(geometry,pointsMaterial));
-    const lines=[];
-    for(let i=0;i<count;i++) for(let j=i+1;j<count;j++) {
-      if(coordinates[i].distanceToSquared(coordinates[j])< (constrained ? .43 : .31)) {
-        lines.push(coordinates[i],coordinates[j]);edges.push([i,j]);
-      }
-    }
-    lineMaterial=new THREE.LineBasicMaterial({color:colors.idle,transparent:true,opacity:.15,depthWrite:false,blending:THREE.AdditiveBlending});
+    glowMaterial=new THREE.PointsMaterial({color:baseNodeColor,size:.095,map:texture,transparent:true,opacity:.28,depthWrite:false,blending:THREE.AdditiveBlending});
+    group.add(new THREE.Points(geometry,glowMaterial));
+    const lines=edges.flatMap(([a,b]) => [coordinates[a],coordinates[b]]);
+    lineMaterial=new THREE.LineBasicMaterial({color:baseLineColor,transparent:true,opacity:constrained?.18:.16,depthWrite:false,blending:THREE.AdditiveBlending});
     group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(lines),lineMaterial));
-    pulseGeometry=new THREE.BufferGeometry();pulseGeometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(36),3));
+    pulseGeometry=new THREE.BufferGeometry();pulseGeometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pulseSegments*6),3));
     pulseMaterial=new THREE.LineBasicMaterial({color:colors.generating,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
     group.add(new THREE.LineSegments(pulseGeometry,pulseMaterial));
-    const shell=new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(1.68,1)),new THREE.LineBasicMaterial({color:0x346780,transparent:true,opacity:.045}));
-    group.add(shell);
+    pulseNodesMaterial=new THREE.PointsMaterial({color:colors.generating,size:.12,map:texture,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
+    group.add(new THREE.Points(pulseGeometry,pulseNodesMaterial));
     new ResizeObserver(resize).observe($('viewport'));resize();
     renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();cancelAnimationFrame(frame);$('graphics-error').hidden=false;});
     renderer.domElement.addEventListener('webglcontextrestored',()=>{$('graphics-error').hidden=true;schedule();});
-    $('render-info').textContent=`Renderizado en este dispositivo · ${count} nodos · máximo ${fps} FPS`;
+    $('render-info').textContent=`Renderizado local · ${count} nodos · ${edges.length} conexiones · máximo ${fps} FPS`;
+    setState(state);
     schedule();
   } catch {
     $('graphics-error').hidden=false;$('render-info').textContent='Modo de telemetría sin WebGL';
@@ -76,25 +81,49 @@ function render(now){
   if(previousTime && now-previousTime<1000/fps)return;
   const delta=previousTime ? Math.min((now-previousTime)/1000,.1) : 0;previousTime=now;
   if(!paused && !reduced.matches)angle+=delta*.085;
-  group.rotation.set(tilt,angle,0);
+  group.rotation.set(tilt,angle,Math.sin(angle*.7)*.07);
   pulse=Math.max(0,pulse-delta*1.8);
   pulseMaterial.opacity=reduced.matches ? 0 : pulse*.95;
-  pointsMaterial.size=.065+(reduced.matches ? 0 : pulse*.035);
+  pulseNodesMaterial.opacity=reduced.matches ? 0 : pulse*.85;
   renderer.render(scene,camera);
 }
 
 function activate(event){
   if(!pointsMaterial || reduced.matches)return;
   pulse=1;pulseIndex=(pulseIndex+17)%coordinates.length;
+  const color = colors[event.state] || colors.generating;
+  pulseMaterial.color.setHex(color);pulseNodesMaterial.color.setHex(color);
   const positions=pulseGeometry.attributes.position.array;
-  let current=pulseIndex;
-  for(let i=0;i<6;i++) {
-    const neighbors=edges.filter(edge=>edge.includes(current));
-    const edge=neighbors[(event.id+i)%neighbors.length];
-    const next=edge ? (edge[0]===current ? edge[1] : edge[0]) : (current+1)%count;
-    coordinates[current].toArray(positions,i*6);coordinates[next].toArray(positions,i*6+3);current=next;
+  for(let branch=0;branch<3;branch++) {
+    let current=(pulseIndex+branch*37)%count, previous=-1;
+    for(let hop=0;hop<8;hop++) {
+      const neighbors=adjacency[current].filter(node=>node!==previous);
+      const next=neighbors[(event.id+hop*7+branch)%neighbors.length];
+      const offset=(branch*8+hop)*6;
+      coordinates[current].toArray(positions,offset);coordinates[next].toArray(positions,offset+3);
+      previous=current;current=next;
+    }
   }
   pulseGeometry.attributes.position.needsUpdate=true;
+}
+
+function recordActivity(event) {
+  const key = `${event.request_id}:${event.state}`;
+  const modelLabel = event.model || (event.state === 'idle' ? 'Sin LLM' : 'Modelo pendiente');
+  if (activityKey === key && activityRow?.isConnected) {
+    const amount = Number(activityRow.dataset.count) + 1;
+    activityRow.dataset.count = String(amount);
+    activityRow.lastChild.textContent = `${modelLabel} · ${amount} eventos`;
+    return;
+  }
+  $('event-log').querySelector('[data-empty]')?.remove();
+  activityKey = key;activityRow = document.createElement('li');activityRow.dataset.count='1';
+  const time = document.createElement('time');time.textContent = new Date(event.at*1000).toLocaleTimeString('es');
+  const label = document.createElement('span');label.textContent = names[event.state] || 'Evento';
+  label.style.color = '#' + (colors[event.state] || colors.idle).toString(16).padStart(6,'0');
+  const model = document.createElement('span');model.textContent = modelLabel;
+  activityRow.append(time,label,model);$('event-log').prepend(activityRow);
+  while ($('event-log').children.length > 6) $('event-log').lastChild.remove();
 }
 
 function number(value, digits=0){return typeof value==='number' && Number.isFinite(value) ? value.toLocaleString('es',{maximumFractionDigits:digits}) : '—';}
@@ -111,13 +140,13 @@ function update(value){
   const connected=value.backend==='connected';
   if(!connected){clearConnection('Backend desconectado');$('freshness').textContent='Proxy no disponible; reconexión automática';return;}
   $('connection').textContent='Conectado';$('connection').dataset.online='true';
-  if(epoch!==value.epoch || value.reset_required){epoch=value.epoch;cursor=0;}
+  if(epoch!==value.epoch || value.reset_required){epoch=value.epoch;cursor=0;activityKey=null;activityRow=null;}
   let latestEvent;
-  for(const event of value.events || [])if(event.id>cursor){cursor=event.id;latestEvent=event;if(event.state!=='idle')activate(event);}
+  for(const event of value.events || [])if(event.id>cursor){cursor=event.id;latestEvent=event;recordActivity(event);if(event.state!=='idle')activate(event);}
   const active=value.active || [], last=value.last, t=value.telemetry || {};
   const current=active.at(-1);
   setState(current?.state || (last?.error ? 'error' : 'idle'));
-  $('model').textContent=current?.model || 'En reposo';
+  $('model').textContent=current ? current.model || 'Seleccionando' : 'En reposo';
   $('residents').textContent=t.resident_models?.length ? `Residentes: ${t.resident_models.join(' / ')}` : 'Sin modelos residentes reportados';
   $('speed').firstChild.textContent=number(last?.tokens_per_second,1);
   $('latency').firstChild.textContent=number(last?.total_ms);
