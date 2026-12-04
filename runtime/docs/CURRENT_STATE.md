@@ -1,5 +1,23 @@
 # Estado comprobado — 2026-11-26
 
+## Integración distribuida preparada — 2026-12-04
+
+Código nuevo: proxy de inferencia autenticado loopback, cola P0–P4 de una
+inferencia, métricas sin prompts, breaker y residencia conservadora; adaptadores
+Proxmox READ, índice HA FTS5, mirror con transporte existente y eventos locales.
+Probado con contratos temporales y proxy Linux en memoria. **No desplegado**.
+La configuración productiva y los servicios existentes permanecen intactos.
+
+Gateway real: OK 181,359 s nuevo / 5,212 s continuación; contexto inicial de
+4285 tokens. API 9B residente cerca de 0,507 s. Proxy exacto sin modelo por debajo
+de 2 ms, pero no se certifica mejora de WhatsApp. 4B instalado, aún sin promoción
+de calidad; no se descargó ningún modelo. Memoria personal y coordinación global
+siguen incompletas. Ver [informe y límites](DISTRIBUTED_INTEGRATION_2026-12-04.md).
+
+Nodo antiguo y HA localizados; faltan credenciales de servicio y transporte TLS
+o túnel para HA. No hay control doméstico ni nuevas tools disponibles en producción.
+HDD 500 GB reaparecido con 19904 reasignados y 13232 pendientes: no fiable.
+
 ## Canal disponible y rutinas sin inferencia — 2026-12-03
 
 8012c8e publicado e instalado: los cuatro resúmenes programados no llaman al

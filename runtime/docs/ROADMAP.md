@@ -1,5 +1,24 @@
 # Roadmap por fases
 
+## Integración, optimización e infraestructura — 2026-12-04
+
+- [x] Revalidar host, CT, modelos, nodo de servicios, Jellyfin y ubicación de HA.
+- [x] Reproducir latencia API/gateway con entradas sintéticas y sin entrega.
+- [x] Implementar y probar proxy local, reglas exactas, cola, métricas y residencia.
+- [x] Preparar instalación autenticada con respaldo, hashes y rollback conservador.
+- [x] Implementar adaptadores READ, índice HA y eventos con pruebas temporales.
+- [ ] Autorizar excepción de despliegue, activar y repetir prueba del mismo gateway.
+- [ ] Aprovisionar token/CA READ por nodo y transporte/token de HA sin secretos en Git.
+- [ ] Validar integración real HA y nodos desde el servidor; no solo desde Windows.
+- [ ] Evaluar calidad de 4B y candidatos pequeños antes de promover modelos.
+- [ ] Completar router por capacidades, contexto selectivo y coordinación de todos los clientes.
+- [ ] Conectar monitor persistente, acciones con aprobación, idempotencia y alertas agrupadas.
+- [ ] Medir matriz completa, picos CPU/RAM, WhatsApp y restauración aislada.
+- [ ] Preparar scopes/API de eventos para PET; conservar su interfaz.
+
+Informe, arquitectura, evidencia y recuperación:
+[DISTRIBUTED_INTEGRATION_2026-12-04.md](DISTRIBUTED_INTEGRATION_2026-12-04.md).
+
 ## Alcance exclusivo servidor e inteligencia diaria — 2026-12-03
 
 - [x] Registrar instrucción del usuario: escritorio solo con petición expresa.

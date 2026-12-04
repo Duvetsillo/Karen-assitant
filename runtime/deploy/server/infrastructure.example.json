@@ -1,0 +1,20 @@
+{
+  "nodes": {
+    "karen-primary": {
+      "url": "https://primary.example.invalid:8006",
+      "token_env": "KAREN_PROXMOX_PRIMARY_TOKEN",
+      "ca": "/etc/karen/pve-ca.pem"
+    },
+    "services": {
+      "url": "https://services.example.invalid:8006",
+      "token_env": "KAREN_PROXMOX_SERVICES_TOKEN",
+      "ca": "/etc/karen/services-ca.pem"
+    }
+  },
+  "home_assistant": {
+    "url": "https://home.example.invalid:8123",
+    "token_env": "KAREN_HOME_ASSISTANT_TOKEN",
+    "allowed": {}
+  },
+  "timezone": "America/Santo_Domingo"
+}

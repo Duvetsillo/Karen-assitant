@@ -1,5 +1,29 @@
 # Checkpoint de desarrollo — 2026-11-26
 
+## Integración distribuida — 2026-12-04, paquete sin activar
+
+Primer incremento de la directiva nueva en `server_inference*.py` y
+`server_environment*.py`. Inventario SSH real: Karen CT101 4 vCPU/24 GB, dos DIMM
+2667 MT/s, governor performance; nodo de servicios accesible, Jellyfin activo y
+Home Assistant localizado en Docker del CT101 antiguo, API local 401 sin token.
+HDD reaparecido con degradación SMART grave; no usarlo para backups.
+
+Línea base sintética sin entrega: gateway 181,359 s en sesión nueva y 5,212 s
+en continuación; API 9B caliente 0,506–0,508 s. Proxy temporal OK sin inferencia
+en 0,651–1,656 ms; streaming matemático real correcto. Gateway embebido aislado
+4,303/30,580 s: no equivale a WhatsApp ni a optimización productiva certificada.
+
+522 pruebas generales finales correctas (79,406 s); pruebas dirigidas y revisión
+remota sin mutación correctas. Instalador con hashes, secreto generado en servidor,
+respaldo privado y rollback que rechaza cambios concurrentes. No se instaló ni
+activó ningún servicio: solicitada excepción al AGENTS que prohíbe despliegues.
+No repetir benchmarks ni instalar para comprobar estado sin revisar la respuesta.
+
+Continuar en [DISTRIBUTED_INTEGRATION_2026-12-04.md](DISTRIBUTED_INTEGRATION_2026-12-04.md).
+Pendientes: autorización de activación, token/CA READ por Proxmox y token/transporte
+HA; matriz de calidad y latencia, coordinación global, memoria y controles de
+acción. Pet intacto. Cron y PID 277/271 del gateway/Ollama conservados.
+
 ## Preparación matutina y eficiencia — cierre 2026-12-03
 
 Último incremento funcional: 8012c8e, instalado por hash. Scheduled usa cero

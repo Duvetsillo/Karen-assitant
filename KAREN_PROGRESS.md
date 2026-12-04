@@ -1,5 +1,22 @@
 # Karen — repositorio e integración del runtime
 
+## 2026-12-04 — Integración distribuida, diagnóstico y paquete preparado
+
+Revalidada infraestructura por SSH. CT101 Karen conserva 4 vCPU/24 GB y servicios;
+nodo antiguo disponible, Jellyfin activo y Home Assistant localizado en Docker.
+HDD reaparecido con SMART gravemente degradado; sin operaciones sobre el disco.
+
+Reproducida diferencia API/gateway: 9B caliente cerca de 0,507 s; gateway nuevo
+181,359 s con 4285 tokens, continuación 5,212 s con caché. Implementados proxy
+autenticado, reglas deterministas, métricas y admisión de una inferencia; índice
+HA/eventos y adaptadores READ preparados. Pruebas Linux temporales sin entrega,
+regresión y paquete reversible con revisión remota sin aplicar correctos.
+
+No hay despliegue ni mejora productiva de WhatsApp certificada. Solicitada excepción
+al AGENTS de no desplegar; faltan tokens/CA Proxmox y transporte/token HA. Pet,
+cron, permisos y servicios existentes conservados. Alcance y pendientes completos
+en [informe técnico](runtime/docs/DISTRIBUTED_INTEGRATION_2026-12-04.md).
+
 ## 2026-12-03 — Canal recuperado para la rutina matutina
 
 Se cancelaron las pruebas al retirarlas el usuario. Dos entradas quedaron
