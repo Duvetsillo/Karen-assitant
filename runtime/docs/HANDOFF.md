@@ -469,3 +469,13 @@ metadatos, época/cursor y pulsos de generación limitados a 4 Hz por petición.
 No incluye prompts, respuestas ni argumentos. Telemetría consume Trace existente.
 Verificación: 4 pruebas Neural Core y 12 pruebas de inferencia correctas; compilación
 Python correcta. Interfaz, instalación LAN y aceptación real todavía pendientes.
+
+## Neural Core instalado — 2026-12-04
+
+Interfaz LAN independiente en http://192.168.100.41:8766/ con Three.js cliente,
+SSE real del proxy, métricas sin contenido y reconexión. Servicio enabled; CT
+onboot=1. Consulta real gateway 17+26=43 (36,162 s); generación observada en web.
+539 pruebas OK; PC/iPhone/iPad emulados, offline/online y reinicio del servicio OK.
+Gateway/Ollama conservan PID, WhatsApp conectado y lectores health OK. Memoria,
+ciclo completo de tools, HA/nodos sin fuente activa; dispositivos físicos y reinicio
+completo pendientes. Contrato, despliegue y evidencia en [NEURAL_CORE.md](NEURAL_CORE.md).

@@ -401,3 +401,10 @@ protegido en esta pasada. Fases 4–6 y actualización del ejecutable pendientes
 2026-11-27: identificado sueño a 60 s que interrumpía la variedad. Añadido sueño automático desactivable (0) y pausas menores con actividad alta. 257 pruebas Pet correctas; verificación nativa/instalación 1.10.1 en curso.
 
 2026-11-27: 1.10.1 instalada y abierta. Sueño automático desactivado, primera actividad a 15 s y pausas cortas con actividad alta. Prueba nativa76s: tres clips distintos, sin dormir y cero errores; 257 pruebas. Instalador nuevo en escritorio y 78 audios entregados. Código del arreglo publicado en 3a15a30.
+
+## 2026-12-04 — Neural Core operativo en LAN
+
+Interfaz Three.js independiente, SSE de eventos reales y telemetría ligera instalados
+en CT101. Consulta gateway correcta, 539 pruebas, reconexión/reinicio de módulo
+y tres tamaños de interfaz comprobados. Backend 3f41bc3 e interfaz 0201eb9 publicados.
+Ver runtime/docs/NEURAL_CORE.md para evidencia y límites; Pet conservado.

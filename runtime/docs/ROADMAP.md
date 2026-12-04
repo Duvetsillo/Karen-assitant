@@ -156,3 +156,10 @@ Siguiente incremento: permisos por cliente para documentos, interfaz móvil y
 productores de eventos basados en mediciones. Aceptación física de voz requiere al usuario.
 Mantener pruebas con bases y vault temporal. La aceptación física de voz requiere al usuario.
 No cargar embeddings ni otro modelo sin demostrar mejora medible.
+
+## Neural Core — 2026-12-04
+
+- [x] Esfera cliente, SSE real, métricas y despliegue LAN con servicio enabled.
+- [x] Consulta gateway, generación real, reconexión y 539 pruebas verificadas.
+- [ ] Safari físico y reinicio completo de infraestructura.
+- [ ] Fuentes reales de memoria/ciclo de herramientas y conexión HA/nodos.
