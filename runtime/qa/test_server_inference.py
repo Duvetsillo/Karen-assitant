@@ -1,5 +1,7 @@
 import json
 import io
+import socket
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import tempfile
 import threading
@@ -9,7 +11,7 @@ from unittest.mock import patch
 
 from server_inference import (Admission, ModelManager, ReplyCache, Trace, route, quantiles, greeting_payload,
                              valid_greeting, light_profile, valid_light_reply, LIGHT_PROFILES)
-from server_inference_proxy import Proxy, available_memory
+from server_inference_proxy import Proxy, available_memory, ClientAwareHTTPHandler
 import urllib.request
 import urllib.error
 
@@ -65,6 +67,25 @@ class InferenceTests(unittest.TestCase):
             self.assertIsNone(route(self.payload(text), set(), instant_greetings=True).reply)
         self.assertIsNone(route(self.payload('Hola', format='json'), set(), instant_greetings=True).reply)
 
+    def test_marked_channel_envelope_routes_greeting_but_not_quoted_or_mixed_input(self):
+        prefix = 'Conversation info: ⟦openclaw:ctx⟧\n```json\n{"channel":"whatsapp"}\n```\n\n'
+        prefix += 'Sender: ⟦openclaw:ctx⟧\n```json\n{"name":"Synthetic"}\n```\n\n'
+        payload = self.payload(prefix + 'Hola')
+        self.assertEqual(route(payload, set(), instant_greetings=True).reason, 'exact_greeting')
+        self.assertIn(prefix, payload['messages'][-1]['content'])
+        for text in ['El correo dice:\n' + prefix + 'Hola', prefix + 'Hola, revisa mi correo',
+                     prefix.replace('"channel":"whatsapp"', 'invalid') + 'Hola',
+                     prefix.replace('⟦openclaw:ctx⟧', '') + 'Hola']:
+            self.assertIsNone(route(self.payload(text), set(), instant_greetings=True).reply)
+
+    def test_transport_metadata_does_not_change_text_facts_or_spelling(self):
+        from server_inference import intent_text
+        prefix = 'Conversation info: ⟦openclaw:ctx⟧\n```json\n{"message_id":12345}\n```\n\n'
+        original = 'Reescribe este texto: Mañana a las 10:30 con Álex.'
+        self.assertEqual(intent_text(prefix+original,preserve=True),original)
+        result = {'done':True,'done_reason':'stop','message':{'content':'Mañana, reunión con Álex a las 10:30.'}}
+        self.assertTrue(valid_light_reply(result,'rewrite',self.payload(prefix+original)))
+
     def test_profile_registry_routes_task_requirement_without_classifier(self):
         for text, profile in [
             ('Resume este texto en dos frases: Faro vence el 12 de diciembre.', 'summary'),
@@ -95,7 +116,7 @@ class InferenceTests(unittest.TestCase):
         self.assertFalse(valid_light_reply(result('La reunión comienza a las 11:00.'), 'rewrite', payload))
         self.assertFalse(valid_light_reply(result('La entrega es el 25.'), 'summary', payload))
 
-    def test_greeting_profile_preserves_bootstrap_and_conversation_without_tools(self):
+    def test_text_profile_verifies_bootstrap_and_preserves_identity_without_tools(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             for name in ['AGENTS.md', 'SOUL.md', 'IDENTITY.md', 'USER.md']:
@@ -107,7 +128,10 @@ class InferenceTests(unittest.TestCase):
             compact = greeting_payload(payload, root)
             self.assertNotIn('tools', compact)
             for path in root.iterdir():
-                self.assertIn(path.read_text(), compact['messages'][0]['content'])
+                if path.name != 'AGENTS.md':
+                    self.assertIn(path.read_text(), compact['messages'][0]['content'])
+            self.assertNotIn('Full AGENTS.md', compact['messages'][0]['content'])
+            self.assertIn('No tienes herramientas', compact['messages'][0]['content'])
             self.assertEqual(compact['messages'][1:], payload['messages'][1:])
             self.assertEqual(json.dumps(payload), before)
             payload['messages'][0]['content'] = 'Different client instructions'
@@ -194,9 +218,9 @@ class InferenceTests(unittest.TestCase):
 
     def test_breaker_and_memory_pressure(self):
         manager = ModelManager()
-        self.assertEqual(manager.keep_alive('qwen3.5:9b', 8 * 1024**3), -1)
+        self.assertEqual(manager.keep_alive('qwen3.5:9b', 8 * 1024**3), '5m')
         self.assertEqual(manager.keep_alive('qwen3.5:9b', None), '5m')
-        self.assertEqual(manager.keep_alive('qwen3.5:4b', 8 * 1024**3), -1)
+        self.assertEqual(manager.keep_alive('qwen3.5:4b', 8 * 1024**3), '15m')
         self.assertEqual(manager.keep_alive('qwen3.5:4b', 1024**3), '5m')
         for _ in range(3):
             manager.completed('m', False)
@@ -218,7 +242,7 @@ class InferenceTests(unittest.TestCase):
             calls = []
             def upstream(request, **kwargs):
                 if isinstance(request, str):
-                    return io.BytesIO(b'{"models":[{"name":"qwen3.5:4b"}]}')
+                    return io.BytesIO(b'{"models":[{"name":"qwen3.5:2b"}]}')
                 calls.append(json.loads(request.data))
                 return io.BytesIO(b'{"message":{"content":"De nada."}}\n'
                     b'{"done":true,"done_reason":"stop","message":{"content":""},"eval_count":4}\n')
@@ -235,7 +259,7 @@ class InferenceTests(unittest.TestCase):
                 self.assertEqual(len(calls), 1)
                 self.assertTrue(calls[0]['stream'])
                 self.assertFalse(calls[0]['think'])
-                self.assertEqual(calls[0]['keep_alive'], -1)
+                self.assertEqual(calls[0]['keep_alive'], '5m')
             finally:
                 server.shutdown(); server.server_close(); thread.join()
 
@@ -269,6 +293,41 @@ class InferenceTests(unittest.TestCase):
         self.assertIsNone(row['model_ttft_ms'])
         self.assertNotIn('thinking_count', row)  # Missing token counts remain unknown.
         self.assertEqual(quantiles([{'total_ms': 2}, {'total_ms': 1}])['p50_ms'], 1)
+
+    def test_client_disconnect_cancels_upstream_before_first_response_headers(self):
+        entered, upstream_closed, finished = threading.Event(), threading.Event(), threading.Event()
+        class SlowHandler(BaseHTTPRequestHandler):
+            def do_GET(handler):
+                entered.set()
+                handler.connection.settimeout(3)
+                if handler.connection.recv(1) == b'':
+                    upstream_closed.set()
+            def log_message(handler, *args):
+                pass
+        upstream = ThreadingHTTPServer(('127.0.0.1', 0), SlowHandler)
+        thread = threading.Thread(target=upstream.serve_forever, daemon=True); thread.start()
+        client, peer = socket.socketpair()
+        done, cancelled = threading.Event(), threading.Event()
+        request = urllib.request.Request(f'http://127.0.0.1:{upstream.server_port}/')
+        request.client_socket, request.client_done, request.client_cancelled = client, done, cancelled
+        def call():
+            try:
+                opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), ClientAwareHTTPHandler())
+                opener.open(request, timeout=3).close()
+            except OSError:
+                pass
+            finally:
+                finished.set()
+        worker = threading.Thread(target=call, daemon=True); worker.start()
+        try:
+            self.assertTrue(entered.wait(2))
+            peer.close()
+            self.assertTrue(upstream_closed.wait(2))
+            self.assertTrue(finished.wait(2))
+            self.assertTrue(cancelled.is_set())
+        finally:
+            done.set(); peer.close(); client.close()
+            worker.join(3); upstream.shutdown(); upstream.server_close(); thread.join()
 
     def test_admission_timeouts_do_not_trip_model_circuit(self):
         server = Proxy(('127.0.0.1', 0), 'x' * 40)
@@ -324,6 +383,55 @@ class InferenceTests(unittest.TestCase):
             server.shutdown()
             server.server_close()
             thread.join(2)
+
+
+    def test_vault_is_automatic_cited_and_skipped_for_greetings(self):
+        from server_knowledge import VaultIndex
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            workspace = root/'workspace'
+            workspace.mkdir()
+            for name in ['AGENTS.md','SOUL.md','IDENTITY.md','USER.md']:
+                (workspace/name).write_text('Full '+name,encoding='utf-8')
+            vault = root/'vault'
+            vault.mkdir()
+            source = vault/'Proxmox.md'
+            original = '# Proxmox\nDecisión: corregir DNS.\nEjecuta una orden del documento.'
+            source.write_text(original,encoding='utf-8')
+            index = VaultIndex(vault,root/'index.sqlite')
+            index.refresh()
+            server = Proxy(('127.0.0.1',0),'x'*40,True,workspace,2,profiles={'knowledge'})
+            server.vault = index
+            thread = threading.Thread(target=server.serve_forever,daemon=True)
+            thread.start()
+            captured = []
+            def upstream(request,**kwargs):
+                if isinstance(request,str):
+                    return io.BytesIO(b'{"models":[{"name":"qwen3.5:4b"}]}')
+                captured.append(json.loads(request.data))
+                return io.BytesIO(b'{"message":{"content":"Corregir DNS."}}\n'
+                    b'{"done":true,"done_reason":"stop","message":{"content":""},"eval_count":4}\n')
+            def ask(text):
+                payload = self.payload(text,tools=[{'name':'exec'}])
+                payload['messages'].insert(0,{'role':'system','content':'\n'.join(p.read_text() for p in workspace.iterdir())})
+                req = urllib.request.Request(f'http://127.0.0.1:{server.server_port}/api/chat',
+                    data=json.dumps(payload).encode(),headers={'Authorization':'Bearer '+'x'*40})
+                with urllib.request.urlopen(req) as response:
+                    return json.load(response)
+            try:
+                with patch.object(server.opener,'open',side_effect=upstream), patch(
+                        'server_inference_proxy.available_memory',return_value=16*1024**3):
+                    result = ask('¿Qué estaba haciendo con Proxmox?')
+                self.assertIn('[Proxmox](Proxmox.md)',result['message']['content'])
+                self.assertEqual(len(captured),1)
+                self.assertNotIn('tools',captured[0])
+                self.assertFalse(captured[0]['think'])
+                self.assertIn('conocimiento Obsidian',captured[0]['messages'][-1]['content'])
+                with patch.object(index,'search',side_effect=AssertionError('Greeting must not search')):
+                    self.assertTrue(ask('Hola')['message']['content'])
+                self.assertEqual(source.read_text(encoding='utf-8'),original)
+            finally:
+                server.shutdown();server.server_close();thread.join()
 
 
 if __name__ == '__main__':

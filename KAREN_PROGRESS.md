@@ -1,5 +1,22 @@
 # Karen — repositorio e integración del runtime
 
+## 2026-12-05 — Inferencia medida y Obsidian disponible en servidor
+
+Incidente WhatsApp: 499,662 s reales por contexto CPU y timeout/reintento.
+Router determinista y perfiles 2B social/4B texto-memoria/9B análisis-tools
+instalados; 2B factual no promovido tras fallar RAM. Saludos y casos exactos
+inmediatos, cuatro hilos, ventanas por tarea y residencia finita. Personalidad
+completa conservada; gateway, Ollama, correo, calendario y cron preservados.
+
+Réplica Syncthing Receive Only creada sin alterar shares Windows/iPhone existentes;
+lectura efectiva de Karen, 488 notas FTS5 incrementales con citas y relaciones.
+Consulta completa con sincronización pausada correcta y restaurada: 98,485 s.
+553 pruebas, 30 dirigidas posteriores y smoke instalado correctos. Saludo 1,410 s,
+cálculo 1,362 s, conversación 28,589 s fría/14,618 s con caché, análisis 67,139 s.
+RAG y charla fría no cumplen todavía sus objetivos. WhatsApp posterior, apagado
+físico y configuración HA/Proxmox desde Karen siguen pendientes. Fallos y evidencia
+en [informe técnico](runtime/docs/INFERENCE_OBSIDIAN_2026-12-05.md).
+
 ## 2026-12-04 — P2 Syncthing detenido por requisito de soporte
 
 Descubrimiento real: vault identificado, Windows con Syncthing 2.1.7 activo y cero

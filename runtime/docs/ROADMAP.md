@@ -1,5 +1,24 @@
 # Roadmap por fases
 
+## Inferencia/Obsidian del servidor — 2026-12-05
+
+- [x] Medir incidente: recepción/envío 499,662 s; prefill y retry identificados.
+- [x] Reglas inmediatas, selección de tres modelos y presupuestos por tarea.
+- [x] Comparar CPU 4/6/8 hilos y retenciones; mantener cuatro hilos.
+- [x] Réplica Syncthing solo recepción y permisos efectivos de lectura.
+- [x] FTS5 incremental, encabezados, metadatos, links y citas automáticas.
+- [x] Integración selectiva por intención sin búsqueda en saludos/charla.
+- [x] Pruebas reales de tres modelos, índice temporal y réplica sin transporte PC.
+- [ ] Reducir prefill/charla fría/RAG sin degradar personalidad ni evidencia.
+- [ ] Aceptación de WhatsApp posterior y PC físicamente apagado.
+- [ ] Ampliar calidad de 2B antes de promoverlo para hechos: RAM falló.
+- [ ] Correlación distribuida completa y splits de tokens si la API los expone.
+- [ ] Configuración READ/CA/transporte seguro para HA/Proxmox desde Karen.
+
+Evidencia y límites: [INFERENCE_OBSIDIAN_2026-12-05.md](INFERENCE_OBSIDIAN_2026-12-05.md).
+La sincronización de esta entrega es una réplica única, sin anidamiento ni Inbox
+de escritura; no modifica el alcance de escritura detenido en el P2 anterior.
+
 ## P2 — Vault Obsidian y Syncthing, 2026-12-04
 
 - [x] Identificar vault y carpetas, Windows/Syncthing actuales y SO del CT Karen.

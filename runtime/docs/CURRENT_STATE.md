@@ -1,5 +1,20 @@
 # Estado comprobado — 2026-11-26
 
+## Servidor CPU y Obsidian — 2026-12-05
+
+Desplegados router determinista/perfiles y RAG read-only sobre réplica Syncthing
+local de CT101. 2B solo social tras fallo factual; 4B texto y fuentes; 9B análisis
+y herramientas. Contextos 4096/8192/16384, cuatro hilos, retención 5/15 minutos.
+Saludo y cálculos/siglas conocidos sin inferencia, con preservación de personalidad.
+
+553 pruebas y aceptación real gateway/índice/sync correctas. Réplica offline para
+consulta: prueba completa con transporte pausado y restaurado, 98,485 s con citas.
+No equivale a apagar Windows. 488 notas, sin escritura de Karen ni embeddings.
+Charla fría y RAG siguen superando los objetivos de latencia. WhatsApp sin nueva
+medición de entrega. Correo/calendario y cinco cron Santo Domingo conservados;
+HA/Proxmox desde Karen no configurados. Detalles, fallos preservados y mediciones
+en [informe de inferencia/Obsidian](INFERENCE_OBSIDIAN_2026-12-05.md).
+
 ## Intercalación automática activa — 2026-12-04
 
 Dos residentes permitidos: 4B para seis perfiles de texto verificados y 9B para

@@ -18,7 +18,7 @@ class NeuralEvents:
         self.last_pulse = {}
 
     def emit(self, request_id, state, model=None, action=None):
-        if state not in STATES or model not in {None, 'qwen3.5:4b', 'qwen3.5:9b'}:
+        if state not in STATES or model not in {None, 'qwen3.5:2b', 'qwen3.5:4b', 'qwen3.5:9b'}:
             raise ValueError('Unsupported neural event')
         with self.lock:
             now = time.monotonic()

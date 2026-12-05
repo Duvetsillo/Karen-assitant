@@ -1,0 +1,3 @@
+{"layer": "offline_replica", "transport_paused": true}
+{"layer": "gateway", "case": "obsidian", "seconds": 98.48472672399657, "returncode": 0, "status": "ok", "nonempty": true, "citation": true, "correct": null, "source_unavailable": false, "no_evidence": false, "excerpt_fallback": false, "gateway_duration_ms": 97177, "usage": {"input": 2273, "output": 372, "cacheRead": 0, "cacheWrite": 0, "total": 2645, "cost": {"total": 0}}}
+{"layer": "offline_replica", "restored": true}

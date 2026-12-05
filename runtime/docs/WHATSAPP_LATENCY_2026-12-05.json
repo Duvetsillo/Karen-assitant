@@ -1,0 +1,65 @@
+{
+  "events": [
+    {
+      "at": "2026-12-05T01:17:42.541000-04:00",
+      "event": "receive"
+    },
+    {
+      "at": "2026-12-05T01:22:42.997000-04:00",
+      "event": "timeout"
+    },
+    {
+      "at": "2026-12-05T01:22:43.053000-04:00",
+      "event": "timeout"
+    },
+    {
+      "at": "2026-12-05T01:26:01.988000-04:00",
+      "event": "send_start"
+    },
+    {
+      "at": "2026-12-05T01:26:02.203000-04:00",
+      "event": "send_end"
+    }
+  ],
+  "inference": [
+    {
+      "request_id": "d5a11db3-5bd1-4bad-93a8-746ef930bcd9",
+      "total_ms": 300110.351,
+      "tier": 3,
+      "reason": "quality_preserving_default",
+      "model_calls": 1,
+      "routing_ms": 5.531,
+      "queue_ms": 0.017,
+      "upstream_ms": 300099.909,
+      "ttft_ms": null,
+      "model_ttft_ms": null,
+      "thinking_chars": 0,
+      "error": "timeout"
+    },
+    {
+      "request_id": "d7957f7b-d1c5-45d9-a60b-48ac59bc50e8",
+      "total_ms": 190544.349,
+      "tier": 3,
+      "reason": "quality_preserving_default",
+      "model_calls": 1,
+      "routing_ms": 1.632,
+      "queue_ms": 0.017,
+      "upstream_ms": 190536.083,
+      "ttft_ms": 187112.077,
+      "model_ttft_ms": 187112.077,
+      "thinking_chars": 0,
+      "load_duration": 1973608,
+      "prompt_eval_duration": 150794479000,
+      "eval_duration": 3431471000,
+      "prompt_eval_count": 11502,
+      "prompt_eval_cached_count": 8192,
+      "eval_count": 12,
+      "tokens_per_second": 3.497042521997126
+    }
+  ],
+  "single_inbound_to_last_send_seconds": 499.662,
+  "completed_tool_calls": 0,
+  "tool_execution_ms": null,
+  "unclosed_tool_calls": 0,
+  "correlation": "time_window_only"
+}

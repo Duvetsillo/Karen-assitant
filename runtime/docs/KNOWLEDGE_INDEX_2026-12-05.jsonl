@@ -1,0 +1,2 @@
+{"layer": "temporary_index", "first": {"changed": 2, "removed": 0, "skipped": 0, "seconds": 0.0061}, "second": {"changed": 1, "removed": 0, "skipped": 0, "seconds": 0.0048}, "third": {"changed": 0, "removed": 1, "skipped": 0, "seconds": 0.0045}, "multi_note_link": true, "search_seconds": 0.004810703991097398, "updated": true, "deleted": true}
+{"layer": "real_index", "notes": 488, "queries": [{"case": "pet", "sources": 4}, {"case": "servers", "sources": 4}, {"case": "pending", "sources": 4}, {"case": "jellyfin", "sources": 3}]}

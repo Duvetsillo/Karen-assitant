@@ -1,17 +1,69 @@
 """Authenticated loopback Ollama facade. No outbound tools or channel delivery."""
 import hmac
+import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+import random
 import socket
+import sqlite3
+import select
+import threading
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import unquote
+from server_knowledge import VaultIndex, evidence_message, needs_vault
 
 from server_inference import (Admission, Decision, ModelManager, ReplyCache, Trace, route,
-                              light_payload, valid_light_reply, LIGHT_PROFILES)
+                              light_payload, valid_light_reply, LIGHT_PROFILES, intent_text)
 from server_neural_events import NeuralEvents
+
+
+class ClientAwareHTTPHandler(urllib.request.HTTPHandler):
+    """Cancel native inference when its gateway HTTP client disconnects.
+
+    Start monitoring before response headers: CPU prefill can take minutes.
+    A duplicate socket permits shutdown even after urllib transfers ownership
+    of the response file. No gateway process or model process is terminated.
+    """
+
+    def http_open(self, request):
+        client = getattr(request, 'client_socket', None)
+        done = getattr(request, 'client_done', None)
+        cancelled = getattr(request, 'client_cancelled', None)
+        if client is None or done is None:
+            return super().http_open(request)
+
+        class Connection(http.client.HTTPConnection):
+            def connect(connection):
+                super().connect()
+                upstream = connection.sock.dup()
+
+                def monitor():
+                    try:
+                        while not done.wait(.1):
+                            ready, _, _ = select.select([client], [], [], 0)
+                            if ready and not client.recv(1, socket.MSG_PEEK):
+                                if cancelled is not None:
+                                    cancelled.set()
+                                upstream.shutdown(socket.SHUT_RDWR)
+                                return
+                    except (OSError, ValueError):
+                        if not done.is_set():
+                            if cancelled is not None:
+                                cancelled.set()
+                            try:
+                                upstream.shutdown(socket.SHUT_RDWR)
+                            except OSError:
+                                pass
+                    finally:
+                        upstream.close()
+
+                threading.Thread(target=monitor, daemon=True).start()
+
+        return self.do_open(Connection, request)
 
 
 def available_memory(backend_cgroup='/sys/fs/cgroup/system.slice/ollama.service', cgroup_root='/sys/fs/cgroup'):
@@ -66,7 +118,13 @@ class Proxy(ThreadingHTTPServer):
         if self.threads not in {4, 6, 8}:
             raise ValueError('Unreviewed CPU thread count')
         self.neural = NeuralEvents()
-        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        self.vault = None
+        self.vault_stop = threading.Event()
+        vault_path = os.environ.get('KAREN_VAULT_PATH')
+        if vault_path:
+            self.vault = VaultIndex(vault_path, os.environ['KAREN_VAULT_INDEX'])
+            self.vault.start(self.vault_stop)
+        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), ClientAwareHTTPHandler())
         super().__init__(address, Handler)
 
 
@@ -181,6 +239,8 @@ class Handler(BaseHTTPRequestHandler):
                                   payload['messages'][-2].get('tool_calls')))}
         decision = Decision(3, 'qwen3.5:9b', 'quality_preserving_default')
         final, ttft, error, headers_sent = None, None, None, False
+        client_done = threading.Event()
+        client_cancelled = threading.Event()
         compact, cache_key = None, None
         self.server.neural.emit(trace.request_id, 'routing')
         try:
@@ -194,21 +254,52 @@ class Handler(BaseHTTPRequestHandler):
                         self.respond(403, {'error': 'evaluation_disabled'})
                         return
                     profiles = {requested}
-                decision = route(payload, {'qwen3.5:9b', 'qwen3.5:4b'}, fast,
+                decision = route(payload, {'qwen3.5:9b', 'qwen3.5:4b', 'qwen3.5:2b'}, fast,
                                  enabled_profiles=profiles,
                                  instant_greetings=self.server.instant_greetings)
             if decision.reply is not None:
-                final = {'model': payload['model'], 'message': {'role': 'assistant', 'content': decision.reply},
+                reply = decision.reply
+                if decision.reason == 'exact_greeting':
+                    lead = reply.split('.',1)[0]
+                    reply = random.choice((reply, lead+'. Te escucho.', lead+'. Lista para ayudarte.'))
+                final = {'model': payload['model'], 'message': {'role': 'assistant', 'content': reply},
                          'done': True, 'done_reason': 'stop', 'eval_count': 0, 'prompt_eval_count': 0,
                          'total_duration': 0, 'load_duration': 0, 'eval_duration': 0,
                          'prompt_eval_duration': 0}
                 with trace.stage('send'):
                     self.respond(200, final)
                 return
+            rows = None
+            if last.get('role') == 'user' and isinstance(last.get('content'), str) and needs_vault(intent_text(last['content'])):
+                with trace.stage('memory'):
+                    ready = (self.server.vault is not None and self.server.vault.last_refresh is not None
+                             and not self.server.vault.last_error)
+                    rows = self.server.vault.search(intent_text(last['content'])) if ready else []
+                    trace.retrieved_sources = len(rows)
+                    self.server.neural.emit(trace.request_id, 'memory', decision.model)
+                # A source outage is explicit; never let a model invent personal records.
+                if not ready or not rows:
+                    reply = ('La fuente Obsidian no está disponible ahora.' if not ready else
+                             'No encontré evidencia suficiente en las notas indexadas de Obsidian.')
+                    final = {'model': payload['model'], 'message': {'role':'assistant','content':reply},
+                             'done':True, 'done_reason':'stop', 'eval_count':0, 'prompt_eval_count':0}
+                    self.respond(200, final)
+                    return
+                payload = {**payload, 'messages': [*payload['messages'][:-1],
+                    {**last, 'content': last['content'] + '\n\n' + evidence_message(rows)}]}
+                payload = {k:v for k,v in payload.items() if k not in {'tools','tool_choice'}}
             if decision.reason.startswith('evaluated_'):
                 try:
-                    compact = light_payload(payload, self.server.workspace,
-                                            decision.reason.removeprefix('evaluated_'))
+                    with trace.stage('prompt'):
+                        # Classification uses the original turn; source excerpts do not
+                        # change the selected task or bypass its input budget.
+                        original = {**payload, 'messages': [*payload['messages'][:-1], last]}
+                        compact = light_payload(original, self.server.workspace,
+                                                decision.reason.removeprefix('evaluated_'))
+                        if rows is not None:
+                            compact['messages'][-1] = dict(payload['messages'][-1])
+                            compact['messages'][-1]['content'] = intent_text(
+                                compact['messages'][-1]['content'],preserve=True)
                     if self.server.cache_enabled and decision.reason in {'evaluated_greeting', 'evaluated_social'}:
                         cache_key = self.server.reply_cache.key(payload, compact)
                         final = self.server.reply_cache.get(cache_key)
@@ -252,19 +343,23 @@ class Handler(BaseHTTPRequestHandler):
                 if decision.reason.startswith('evaluated_'):
                     # Buffer the small reply so invalid/tool-bearing output cannot
                     # reach the gateway. Only a verified error may escalate once.
+                    candidate = None
                     try:
                         profile = decision.reason.removeprefix('evaluated_')
                         trace.context_sizes = {
                             'system_chars_before': sum(len(m['content']) for m in payload['messages'] if m['role'] == 'system'),
                             'system_chars_after': len(compact['messages'][0]['content']),
                             'tool_schemas_before': len(payload.get('tools', [])), 'tool_schemas_after': 0}
-                        compact.update(model=decision.model, stream=True, think=False,
+                        compact.update(model=decision.model, stream=True, think=decision.reasoning,
                                        keep_alive=self.server.manager.keep_alive(decision.model, available_memory()))
-                        compact['options'] = {**payload.get('options', {}), 'num_ctx': 16384,
+                        compact['options'] = {**payload.get('options', {}), 'num_ctx': decision.context,
                             'num_thread': self.server.threads, 'num_gpu': 0, 'num_predict': decision.output}
                         trace.calls += 1
+                        trace.prompt_chars = sum(len(m.get('content', '')) for m in compact['messages'])
                         request = urllib.request.Request('http://127.0.0.1:11434/api/chat',
                             data=json.dumps(compact).encode(), headers={'Content-Type': 'application/json'})
+                        request.client_socket, request.client_done = self.connection, client_done
+                        request.client_cancelled = client_cancelled
                         with trace.stage('upstream'):
                             with self.server.opener.open(request, timeout=decision.timeout) as response:
                                 content, size, candidate = [], 0, None
@@ -290,6 +385,11 @@ class Handler(BaseHTTPRequestHandler):
                                 candidate['message'] = {**candidate.get('message', {}), 'content': ''.join(content)}
                         if not valid_light_reply(candidate, profile, payload):
                             raise ValueError('Invalid greeting')
+                        if rows and not any(row['path'] in unquote(candidate['message']['content']) for row in rows):
+                            # Cite retrieved evidence by code, without another model
+                            # call merely to reproduce filenames and relative paths.
+                            candidate['message']['content'] += '\n\nNotas recuperadas:\n' + '\n'.join(
+                                '['+row['title']+']('+row['path']+')' for row in rows)
                         final = candidate
                         if cache_key is not None:
                             self.server.reply_cache.put(cache_key, final)
@@ -302,8 +402,21 @@ class Handler(BaseHTTPRequestHandler):
                     except (BrokenPipeError, ConnectionResetError):
                         raise
                     except (OSError, ValueError, TypeError):
+                        if client_cancelled.is_set():
+                            raise ConnectionResetError('Client cancelled inference')
                         if trace.calls:
                             self.server.manager.completed(decision.model, False)
+                        if rows:
+                            # Never spend another large prefill just to repair a
+                            # citation. Return bounded, attributed evidence instead.
+                            excerpts = ['['+r['title']+']('+r['path']+')\n> '+
+                                r['body'][:650].replace('\n','\n> ') for r in rows[:2]]
+                            final = {**(candidate or {}), 'model':decision.model,
+                                'message':{'role':'assistant','content':
+                                    'No pude elaborar un resumen fiable. Encontré estas notas relevantes:\n\n'+
+                                    '\n\n'.join(excerpts)},'done':True,'done_reason':'stop'}
+                            self.respond(200,final)
+                            return
                         decision = Decision(3, 'qwen3.5:9b', 'light_profile_fallback')
                         self.server.neural.emit(trace.request_id, 'routing', decision.model, 'fallback')
                 # No history, personality or tool schema is silently truncated.
@@ -318,9 +431,13 @@ class Handler(BaseHTTPRequestHandler):
                     payload['think'] = False
                 elif decision.reason in {'requires_tools', 'tool_continuation'}:
                     payload['options']['temperature'] = 0
+                    payload['think'] = False
                 trace.calls += 1
+                trace.prompt_chars = sum(len(m.get('content', '')) for m in payload['messages'])
                 request = urllib.request.Request('http://127.0.0.1:11434/api/chat',
                     data=json.dumps(payload).encode(), headers={'Content-Type': 'application/json'})
+                request.client_socket, request.client_done = self.connection, client_done
+                request.client_cancelled = client_cancelled
                 stream = payload.get('stream', True)
                 with trace.stage('upstream'):
                     with self.server.opener.open(request, timeout=decision.timeout) as response:
@@ -362,14 +479,16 @@ class Handler(BaseHTTPRequestHandler):
                 lease.__exit__(None, None, None)
         except (BrokenPipeError, ConnectionResetError):
             error = 'client'
-        except (OSError, ValueError, TypeError, TimeoutError) as exc:
-            error = 'timeout' if isinstance(exc, (TimeoutError, socket.timeout)) else 'upstream'
+        except (OSError, ValueError, TypeError, TimeoutError, sqlite3.Error) as exc:
+            error = 'client' if client_cancelled.is_set() else (
+                'timeout' if isinstance(exc, (TimeoutError, socket.timeout)) else 'upstream')
             # Admission pressure is not evidence that a healthy model failed.
-            if trace.calls:
+            if trace.calls and error != 'client':
                 self.server.manager.completed(decision.model, False)
-            if not headers_sent:
+            if not headers_sent and error != 'client':
                 self.respond(503, {'error': error})
         finally:
+            client_done.set()
             report = trace.report(decision, final, ttft, error)
             self.server.neural.finish(trace.request_id, report, decision.model)
             print(json.dumps(report), flush=True)

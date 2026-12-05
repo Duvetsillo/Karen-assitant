@@ -1,5 +1,27 @@
 # Checkpoint de desarrollo — 2026-11-26
 
+## Inferencia y vault del servidor — 2026-12-05
+
+Proxy desplegado con respaldo, sin reiniciar gateway/Ollama. Incidente WhatsApp
+medido: 499,662 s; timeout/reintento y prefill de contexto largo. Router sin LLM
+clasificador: exactos inmediatos; 2B social, 4B texto/memoria, 9B análisis/tools.
+2B no promovido para hechos: falló RAM. Perfiles conservan personalidad completa;
+contexto por tarea, cuatro hilos y retención finita. No prometer tiempos fríos.
+
+Syncthing existente revalidado; se conservan los dos shares Windows/iPhone. Nueva
+réplica Receive Only en CT101, usuario separado y lectura efectiva de Karen.
+520 Markdown, 488 notas seguras indexadas; cero pendientes/errores de sync.
+FTS5 incremental, metadatos, encabezados, enlaces y citas; sin embeddings ni
+escritura en notas. Prueba gateway con réplica pausada correcta y restaurada.
+
+553 pruebas completas y 30 dirigidas posteriores OK. Saludo 1,410 s; aritmética
+1,362 s; charla 28,589 s fría/14,618 s con caché; análisis 67,139 s; RAG 73–98,485 s.
+WhatsApp posterior y PC físicamente apagado pendientes. Gmail/iCloud health OK;
+cinco cron Santo Domingo conservados. Infra HA/Proxmox de Karen sin configurar.
+Informe y evidencia: [INFERENCE_OBSIDIAN_2026-12-05.md](INFERENCE_OBSIDIAN_2026-12-05.md).
+Reanudar por límites de prefill y aceptación real del canal, no reinstalar ni
+repetir descubrimiento. Preservar modificaciones ajenas que ya existían al inicio.
+
 ## P2 Obsidian/Syncthing — 2026-12-04, detenido en descubrimiento
 
 Nueva solicitud separada de P0/P1: lectura de vault completo y escritura solo

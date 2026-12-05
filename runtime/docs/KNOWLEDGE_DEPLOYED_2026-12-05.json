@@ -1,0 +1,55 @@
+{
+  "ollama": {
+    "MainPID": "2275",
+    "ExecMainStartTimestamp": "Fri 2026-12-04 11:32:03 -04",
+    "ActiveState": "active",
+    "UnitFileState": "enabled"
+  },
+  "karen-assistant": {
+    "MainPID": "277",
+    "ExecMainStartTimestamp": "Fri 2026-12-04 06:38:12 -04",
+    "ActiveState": "active",
+    "UnitFileState": "enabled"
+  },
+  "karen-inference": {
+    "MainPID": "85519",
+    "ExecMainStartTimestamp": "Sat 2026-12-05 02:30:22 -04",
+    "ActiveState": "active",
+    "UnitFileState": "enabled"
+  },
+  "karen-syncthing": {
+    "MainPID": "78579",
+    "ExecMainStartTimestamp": "Sat 2026-12-05 01:47:44 -04",
+    "ActiveState": "active",
+    "UnitFileState": "enabled"
+  },
+  "residents": [
+    {
+      "name": "qwen3.5:4b",
+      "context_length": 8192,
+      "expires_at": "2026-12-05T02:44:25.085357845-04:00",
+      "size": 3376404232,
+      "size_vram": 0
+    },
+    {
+      "name": "qwen3.5:2b",
+      "context_length": 4096,
+      "expires_at": "2026-12-05T02:32:03.829723903-04:00",
+      "size": 2369666414,
+      "size_vram": 0
+    }
+  ],
+  "sync": {
+    "state": "idle",
+    "localFiles": 4401,
+    "needFiles": 0,
+    "pullErrors": 0,
+    "receiveOnlyChangedFiles": 0
+  },
+  "hashes": {
+    "server_inference.py": "e4783fe38db48898ea11fb10df1c862c7bfc63667cec02606e7e0e7ce36d9bbc",
+    "server_inference_proxy.py": "5208cd8bc7158721fa883c10264b8c2cccc6ceb64e6eaf785fad9b14f06b92a1",
+    "server_knowledge.py": "878d4cc49bab7f360e4e7e4918870356805ee3355ed1ea1a24c4ba1d2bd6dc51",
+    "server_neural_events.py": "550611846d4a52cca1024de43ac04547a91eaf92ad6cceb64da508e2f2c428fa"
+  }
+}
