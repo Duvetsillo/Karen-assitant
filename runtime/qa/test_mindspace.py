@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 from http.client import HTTPConnection
 import json
+import os
 from pathlib import Path
 import secrets
 import sqlite3
@@ -20,6 +21,7 @@ from mindspace.http_support import LocalHandler, LocalServer
 from mindspace.registry import load_registry
 from mindspace.storage import Audit, World
 from mindspace.maintenance import backup, restore
+from mindspace.notes import create_note
 
 
 def uid():
@@ -89,6 +91,34 @@ class StorageTests(unittest.TestCase):
             self.assertFalse(agent['permissions'])
             self.assertFalse(agent['tools'])
             self.assertFalse(agent['autonomy']['enabled'])
+
+    @unittest.skipUnless(os.open in os.supports_dir_fd and hasattr(os, 'O_NOFOLLOW'), 'Linux secure writes')
+    def test_notes_create_only_and_cannot_escape_or_follow_symlinks(self):
+        fd = os.open(self.root, os.O_RDONLY | os.O_DIRECTORY)
+        self.addCleanup(os.close, fd)
+        note_id = uid()
+        result = create_note(fd, note_id, '# Synthetic note\nReported observation, not verified fact.\n')
+        self.assertFalse(result['synchronized'])
+        with self.assertRaises(FileExistsError):
+            create_note(fd, note_id, 'replacement')
+        with self.assertRaises(ValueError):
+            create_note(fd, '../outside', 'escape')
+        outside = self.root / 'original.txt'
+        outside.write_text('preserve', encoding='utf-8')
+        linked = uid()
+        (self.root / (linked + '.md')).symlink_to(outside)
+        with self.assertRaises(FileExistsError):
+            create_note(fd, linked, 'replace through link')
+        self.assertEqual(outside.read_text(), 'preserve')
+
+    @unittest.skipUnless(os.open in os.supports_dir_fd and hasattr(os, 'O_NOFOLLOW'), 'Linux secure writes')
+    def test_notes_reject_secrets_and_excessive_content_before_creation(self):
+        fd = os.open(self.root, os.O_RDONLY | os.O_DIRECTORY)
+        self.addCleanup(os.close, fd)
+        for content in ('password: synthetic-test-value', 'x' * 65537, 'zero\x00byte', ''):
+            with self.subTest(content=content[:20]), self.assertRaises(ValueError):
+                create_note(fd, uid(), content)
+        self.assertEqual(list(self.root.glob('*.md')), [])
 
     def test_restart_preserves_history_and_marks_incomplete_without_replay(self):
         job, _ = self.world.submit(uid(), 'karen', 'first')

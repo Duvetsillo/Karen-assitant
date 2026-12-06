@@ -1,5 +1,14 @@
 # Cambios
 
+## Continuación 2026-12-06 — Preparación de escritura Obsidian
+
+Añade creación exclusiva de notas mediante descriptor Linux y nombres UUID.
+Rechaza rutas, sobrescritura, enlaces y secretos detectables; no borra archivos
+parciales tras error E/S. 29 contratos Linux OK; Windows 27 OK y dos omitidos por
+requerir primitivas Linux. No añade herramienta a Guardian, modifica sincronización
+o afirma vínculo de escritura instalado. Próximo paso: autorización exacta y ACL,
+después prueba real de sincronización de una carpeta dedicada.
+
 ## 2026-12-06 — Primer incremento verificable
 
 - Audita Karen canónica/clásica, Aqua y dos fuentes de Rebecca; identifica la

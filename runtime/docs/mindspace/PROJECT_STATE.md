@@ -6,6 +6,20 @@ No instalado en producción. No reemplaza Karen, Aqua, Rebecca, Pet o sus memori
 
 ## Implementado y comprobado
 
+Incremento de continuación — Obsidian: el usuario solicita lectura y escritura
+desde el servidor. `mindspace/notes.py` prepara creación exclusiva de Markdown en
+un directorio dedicado mediante descriptor Linux; UUID como nombre, sin rutas
+arbitrarias, sobrescritura o seguimiento de enlaces. Reutiliza el filtro de secretos
+de server_knowledge. No está expuesto como herramienta ni desplegado. Un fallo E/S
+puede dejar un archivo parcial que exige inspección, nunca reintento automático.
+29 contratos Linux correctos; Windows 27 correctos y dos pruebas Linux omitidas.
+Evidencia: `../MINDSPACE_NOTES_LINUX_2026-12-06.jsonl`.
+
+Prioridad nueva: completar vínculo de escritura Obsidian y verificar sincronización
+de una carpeta dedicada. La réplica actual Receive Only continúa sin cambios.
+No se considera escritura disponible en el vault por pasar pruebas temporales.
+Faltan autorización exacta por nota en Guardian, ACL y prueba real servidor/Obsidian.
+
 - Registro versionado con IDs estables de tres fundadores y seis habitaciones.
 - Estado SQLite, historial separado, idempotencia, recuperación sin replay y
   ubicaciones visuales persistentes. Backup/restauración aislada verificable.
