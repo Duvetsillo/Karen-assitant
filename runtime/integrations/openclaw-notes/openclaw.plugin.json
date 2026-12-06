@@ -1,0 +1,1 @@
+{"id":"karen-obsidian-notes","name":"Karen Obsidian Notes","description":"Propose a note for exact administrative approval; never self-approve.","contracts":{"tools":["obsidian_note_propose"]},"activation":{"onStartup":true},"configSchema":{"type":"object","additionalProperties":false,"properties":{}}}

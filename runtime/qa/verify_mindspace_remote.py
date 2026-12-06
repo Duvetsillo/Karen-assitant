@@ -15,7 +15,7 @@ def script(contracts_only=False):
     files = {str(path.relative_to(root)).replace('\\', '/'): base64.b64encode(path.read_bytes()).decode()
              for path in (root / 'mindspace').rglob('*')
              if path.is_file() and path.suffix in {'.py', '.json', '.html', '.js', '.css'}}
-    for name in ['qa/test_mindspace.py', 'deploy/server/mindspace-core.service',
+    for name in ['qa/test_mindspace.py', 'qa/test_mindspace_notes.py', 'deploy/server/mindspace-core.service',
                  'deploy/server/mindspace-guardian.service']:
         files[name] = base64.b64encode((root / name).read_bytes()).decode()
     return 'FILES=' + repr(files) + '\nCONTRACTS=' + repr(contracts_only) + '\n' + r'''
@@ -30,7 +30,7 @@ if CONTRACTS:
             path=root/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(base64.b64decode(encoded))
         sys.path.insert(0,str(root));os.chdir(root)
         os.environ['PYTHONPATH']=str(root)+':/opt/karen-tools'
-        suite=unittest.defaultTestLoader.discover(str(root/'qa'),pattern='test_mindspace.py')
+        suite=unittest.defaultTestLoader.discover(str(root/'qa'),pattern='test_mindspace*.py')
         started=time.monotonic();result=unittest.TextTestRunner(stream=io.StringIO()).run(suite)
         emit({'layer':'linux_contracts','tests':result.testsRun,'success':result.wasSuccessful(),
               'seconds':time.monotonic()-started,'failures':[test.id() for test,_ in result.failures+result.errors],

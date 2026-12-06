@@ -1,0 +1,34 @@
+[Unit]
+Description=Karen deterministic Obsidian note approval broker
+After=karen-syncthing.service
+
+[Service]
+User=karen-note-writer
+Group=karen
+SupplementaryGroups=karen-vault-read
+WorkingDirectory=/opt/karen-note/runtime
+ExecStart=/usr/bin/python3 -B -m mindspace.note_guardian --socket /run/karen-notes/broker.sock --state /var/lib/karen-note-writer --inbox "/srv/karen-vault/Karen Inbox" --agent-uid 1000 serve
+RuntimeDirectory=karen-notes
+RuntimeDirectoryMode=0750
+StateDirectory=karen-note-writer
+StateDirectoryMode=0700
+UMask=0022
+ProtectSystem=strict
+ProtectHome=yes
+ReadOnlyPaths=/srv/karen-vault
+ReadWritePaths="/srv/karen-vault/Karen Inbox"
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX
+MemoryMax=96M
+TasksMax=16
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

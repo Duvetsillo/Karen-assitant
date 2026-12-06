@@ -1,0 +1,3 @@
+{"gateway_tool": true, "agent_self_approval_denied": true, "outside_write_denied": true, "single_use": true, "server_note_sha256": "e2712eebb76c06c5230f7a903bee19ed2fbb4f3146d9bedb3b28682f56b9195c"}
+{"server_to_obsidian": true, "exact_content": true, "scope": "Karen Inbox"}
+{"obsidian_to_server": true, "exact_content": true}

@@ -1,0 +1,2 @@
+{"layer": "linux_contracts", "tests": 34, "success": true, "seconds": 0.9360824920004234, "failures": [], "transport": "synthetic", "production_databases": false}
+{"layer": "proposed_systemd_units", "verify_exit_code": 0, "installed": false, "acl_enforcement_tested": false}

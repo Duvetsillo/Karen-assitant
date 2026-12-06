@@ -10,7 +10,7 @@ import uuid
 from server_knowledge import SENSITIVE_TEXT
 
 
-def create_note(directory_fd, note_id, content):
+def create_note(directory_fd, note_id, content, *, mode=0o600):
     """Create one UTF-8 Markdown file without replacing notes or following links.
 
     Requires Linux dir_fd/O_NOFOLLOW. Unsupported platforms fail closed. The
@@ -19,6 +19,8 @@ def create_note(directory_fd, note_id, content):
     """
     if os.open not in os.supports_dir_fd or not hasattr(os, 'O_NOFOLLOW'):
         raise PermissionError('Secure note writes require dir_fd and O_NOFOLLOW')
+    if mode not in {0o600, 0o644}:
+        raise ValueError('Unreviewed note mode')
     if not isinstance(note_id, str) or str(uuid.UUID(note_id)) != note_id:
         raise ValueError('Expected canonical note UUID')
     if not isinstance(content, str) or not content.strip():
@@ -30,7 +32,7 @@ def create_note(directory_fd, note_id, content):
         raise ValueError('Expected dedicated directory descriptor')
     name = note_id + '.md'
     fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
-                 0o600, dir_fd=directory_fd)
+                 mode, dir_fd=directory_fd)
     # Never retry automatically after I/O failure: a partial file may exist.
     # It must be inspected by administration rather than overwritten or deleted.
     with os.fdopen(fd, 'wb') as handle:
