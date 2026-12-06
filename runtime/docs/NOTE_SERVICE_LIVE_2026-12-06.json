@@ -3,5 +3,7 @@
   "five_existing_service_pids_preserved": true,
   "writer_active": true,
   "notes_created_for_acceptance": 2,
-  "physical_pc_off_tested": false
+  "physical_pc_off_tested": false,
+  "existing_read_adapter_verified": true,
+  "inference_called": false
 }

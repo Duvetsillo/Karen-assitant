@@ -85,6 +85,8 @@ al agente permisos en otras carpetas. La sincronización no depende del LLM.
   cinco PID existentes conservados y escritor activo.
 - El índice vivo existente incorporó las dos notas sintéticas automáticamente,
   sin reconstrucción manual ni duplicación de índice.
+  Además, `VaultIndex.search` recuperó la nota de vuelta usando Karen con su grupo
+  de lectura, sin inferencia; queda registrado en NOTE_SERVICE_LIVE.
 - `NOTE_GUARDIAN_FINAL_2026-12-06.jsonl`: 34 contratos Linux OK, bases temporales.
   Su fila de unidades propuestas corresponde a Core/Guardian generales de
   Mindspace, no al servicio de notas instalado que se verificó por separado.
