@@ -10,15 +10,37 @@ from pathlib import Path
 import subprocess
 
 
-def script():
+def script(contracts_only=False):
     root = Path(__file__).resolve().parents[1]
     files = {str(path.relative_to(root)).replace('\\', '/'): base64.b64encode(path.read_bytes()).decode()
              for path in (root / 'mindspace').rglob('*')
              if path.is_file() and path.suffix in {'.py', '.json', '.html', '.js', '.css'}}
-    return 'FILES=' + repr(files) + '\n' + r'''
+    for name in ['qa/test_mindspace.py', 'deploy/server/mindspace-core.service',
+                 'deploy/server/mindspace-guardian.service']:
+        files[name] = base64.b64encode((root / name).read_bytes()).decode()
+    return 'FILES=' + repr(files) + '\nCONTRACTS=' + repr(contracts_only) + '\n' + r'''
 import sys,base64,tempfile,pathlib,threading,secrets,time,json,http.client,uuid,subprocess,os,pwd
 sys.path.insert(0,'/opt/karen-tools')
 def emit(value): print(json.dumps(value),flush=True)
+if CONTRACTS:
+    import unittest,io
+    with tempfile.TemporaryDirectory(prefix='mindspace-linux-contracts-') as temporary:
+        root=pathlib.Path(temporary)
+        for name,encoded in FILES.items():
+            path=root/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(base64.b64decode(encoded))
+        sys.path.insert(0,str(root));os.chdir(root)
+        os.environ['PYTHONPATH']=str(root)+':/opt/karen-tools'
+        suite=unittest.defaultTestLoader.discover(str(root/'qa'),pattern='test_mindspace.py')
+        started=time.monotonic();result=unittest.TextTestRunner(stream=io.StringIO()).run(suite)
+        emit({'layer':'linux_contracts','tests':result.testsRun,'success':result.wasSuccessful(),
+              'seconds':time.monotonic()-started,'failures':[test.id() for test,_ in result.failures+result.errors],
+              'transport':'synthetic','production_databases':False})
+        units=[str(root/'deploy/server'/name) for name in ['mindspace-core.service','mindspace-guardian.service']]
+        verification=subprocess.run(['systemd-analyze','verify',*units],capture_output=True,text=True,timeout=20)
+        emit({'layer':'proposed_systemd_units','verify_exit_code':verification.returncode,
+              'installed':False,'acl_enforcement_tested':False})
+        if not result.wasSuccessful():raise SystemExit(1)
+    raise SystemExit(0)
 def pids():
     return subprocess.check_output(['systemctl','show','-p','MainPID','--value',
         'karen-assistant','karen-inference','karen-neural','ollama'],text=True).split()
@@ -34,6 +56,12 @@ def health():
         result=json.loads(response.read());assert not result['busy'] and result['queue_depth']==0
     finally: connection.close()
 health()
+metadata=http.client.HTTPConnection('127.0.0.1',11434,timeout=5)
+try:
+    metadata.request('GET','/api/ps')
+    metadata_response=metadata.getresponse();assert metadata_response.status==200
+    resident_models_at_start=len(json.loads(metadata_response.read()).get('models',[]))
+finally:metadata.close()
 with tempfile.TemporaryDirectory(prefix='mindspace-acceptance-') as temporary:
     root=pathlib.Path(temporary)
     for name,encoded in FILES.items():
@@ -62,7 +90,8 @@ with tempfile.TemporaryDirectory(prefix='mindspace-acceptance-') as temporary:
             characters+=len(content)
             if frame.get('done'):done=True;last=frame
         assert done and characters>0
-        emit({'layer':'ollama_direct','sequence':1,'cache':'initial_ps_empty_reported_at_audit',
+        emit({'layer':'ollama_direct','sequence':1,'cache':'not_controlled',
+            'resident_models_at_start':resident_models_at_start,
             'total_seconds':time.monotonic()-started,'first_token_seconds':first,
             'tokens':last.get('eval_count'),'eval_duration_ns':last.get('eval_duration'),
             'load_duration_ns':last.get('load_duration'),'prompt_tokens':last.get('prompt_eval_count')})
@@ -128,13 +157,14 @@ assert pids()==before
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--contracts-only', action='store_true', help='Linux temporary contract/unit checks; no inference')
     args = parser.parse_args()
     with args.output.open('x', encoding='utf-8') as out:
         process = subprocess.Popen(['ssh', '-T', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8',
                                     'karen-local', 'pct', 'exec', '101', '--', 'python3', '-B', '-'],
                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                    text=True, encoding='utf-8')
-        process.stdin.write(script())
+        process.stdin.write(script(args.contracts_only))
         process.stdin.close()
         for line in process.stdout:
             row = json.loads(line)

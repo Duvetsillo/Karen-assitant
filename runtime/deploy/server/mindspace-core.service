@@ -1,0 +1,41 @@
+[Unit]
+Description=Mindspace local world and authenticated 2D client (installation pending)
+After=mindspace-guardian.service
+Requires=mindspace-guardian.service
+ConditionPathExists=/etc/mindspace/operator.token
+
+[Service]
+Type=simple
+User=mindspace-core
+Group=mindspace-core
+WorkingDirectory=/opt/mindspace/runtime
+LoadCredential=operator-token:/etc/mindspace/operator.token
+LoadCredential=guardian-token:/etc/mindspace/guardian.token
+ExecStart=/usr/bin/python3 -B -m mindspace.core --data /var/lib/mindspace-core --token-file %d/operator-token --guardian-token-file %d/guardian-token
+StateDirectory=mindspace-core
+StateDirectoryMode=0700
+UMask=0077
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+InaccessiblePaths=-/var/lib/karen -/var/lib/mindspace-guardian -/etc/karen -/etc/karen-inference.env -/run/docker.sock
+MemoryMax=128M
+TasksMax=64
+CPUQuota=50%
+
+[Install]
+WantedBy=multi-user.target

@@ -181,6 +181,8 @@ class Handler(LocalHandler):
 
 
 def serve(core, token, port=8780):
+    if token == core.guardian.token:
+        raise ValueError('Operator and internal credentials must be different')
     server = LocalServer(('127.0.0.1', port), Handler, token)
     server.core = core
     return server

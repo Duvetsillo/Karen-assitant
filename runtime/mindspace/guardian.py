@@ -212,6 +212,8 @@ class Handler(LocalHandler):
 
 
 def serve(guardian, token, port=8781):
+    if any(getattr(adapter, 'token', None) == token for adapter in guardian.adapters.values()):
+        raise ValueError('Internal and inference credentials must be different')
     server = LocalServer(('127.0.0.1', port), Handler, token)
     server.guardian = guardian
     return server

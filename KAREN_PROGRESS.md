@@ -1,5 +1,26 @@
 # Karen — repositorio e integración del runtime
 
+## 2026-12-06 — MINDSPACE, primer incremento funcional sin instalación
+
+Fuentes originales de Karen/Aqua/Rebecca auditadas; Rebecca vigente diferenciada
+del traspaso antiguo. Core aditivo persistente, registro de tres fundadores, bus
+acotado, Guardian separado, parada externa, historial, backup/restauración y cliente
+2D autenticado. Sin autonomía o herramientas externas. Karen tiene puente de texto
+limitado con identidad original; Aqua/Rebecca siguen sin integración servidor.
+
+Aceptación CPU temporal: Ollama 56,097 s; Mindspace 46,764 s caliente, 5,179 tokens/s;
+gateway embedded aislado exacto 5,664 s. No equivalen a mejora comparable o WhatsApp.
+Cuatro PID originales conservados. Sin modelos nuevos, cambios de infraestructura
+o instalación. [Estado y pruebas](runtime/docs/mindspace/PROJECT_STATE.md),
+[mediciones](runtime/docs/mindspace/PERFORMANCE.md) y
+[riesgos](runtime/docs/mindspace/SECURITY.md). 3D, voz, memoria integrada, aislamiento
+instalado, paridad y PC físicamente apagado siguen pendientes.
+
+Cierre: 580 pruebas completas OK y 27 contratos Linux correctos; unidades propuestas
+validan sin instalar. Transporte final revalidado: Mindspace 47,450 s, TTFT 38,736 s,
+5,190 tokens/s; sin comparación de mejora. Primer commit `45832d0` publicado.
+Skill global única mindspace-engineering validada. Fuentes de prueba sin secretos.
+
 ## 2026-12-05 — Inferencia medida y Obsidian disponible en servidor
 
 Incidente WhatsApp: 499,662 s reales por contexto CPU y timeout/reintento.

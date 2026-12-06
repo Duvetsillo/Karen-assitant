@@ -359,6 +359,23 @@ class HttpTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             GuardianClient('short')
 
+    def test_operator_internal_and_inference_credentials_cannot_be_reused(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            token = secrets.token_urlsafe(40)
+            core = Core(root / 'world.sqlite', GuardianClient(token))
+            try:
+                with self.assertRaises(ValueError):
+                    serve_core(core, token, 0)
+            finally:
+                core.close()
+            identity = root / 'identity.md'
+            identity.write_text('Fixture identity', encoding='utf-8')
+            guardian = Guardian(root / 'audit.sqlite', root / 'STOP', {
+                'karen': ProxyTextBridge(token, [identity])})
+            with self.assertRaises(ValueError):
+                serve_guardian(guardian, token, 0)
+
     def test_proxy_cancel_interrupts_http10_response_with_detached_socket(self):
         class SlowProxy(LocalHandler):
             def do_POST(self):

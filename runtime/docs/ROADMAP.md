@@ -1,5 +1,13 @@
 # Roadmap por fases
 
+## Project MINDSPACE — incremento activo 2026-12-06
+
+Core seguro y cliente 2D iniciales verificados, sin instalación ni autonomía.
+La [secuencia de aceptación](mindspace/ROADMAP.md) y el
+[checkpoint](mindspace/PROJECT_STATE.md) conservan auditoría, integraciones
+parciales y próximo incremento: adaptadores de runtimes vigentes e aislamiento.
+No marcar completa ninguna fase por existencia de interfaces o manifiestos.
+
 ## Inferencia/Obsidian del servidor — 2026-12-05
 
 - [x] Medir incidente: recepción/envío 499,662 s; prefill y retry identificados.

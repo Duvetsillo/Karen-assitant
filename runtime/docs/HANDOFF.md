@@ -1,5 +1,15 @@
 # Checkpoint de desarrollo — 2026-11-26
 
+## Project MINDSPACE — 2026-12-06
+
+Continuar desde [PROJECT_STATE](mindspace/PROJECT_STATE.md), no rehacer inventario.
+Paquete aditivo `mindspace/`, Guardian independiente, persistencia, bus acotado y
+cliente 2D. Puente Karen de texto limitado con inferencia real; Aqua/Rebecca
+servidor pendientes, fuentes vigentes localizadas. Sin herramientas/autonomía.
+No instalado. Aislamiento efectivo, memoria operativa, voces y 3D pendientes.
+Conservar cambio ajeno previo en `deploy/server/install_inference.py` y JSONL
+anteriores; no incluirlos en este incremento. Estado anterior de Karen debajo.
+
 ## Inferencia y vault del servidor — 2026-12-05
 
 Proxy desplegado con respaldo, sin reiniciar gateway/Ollama. Incidente WhatsApp

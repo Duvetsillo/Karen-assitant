@@ -1,0 +1,5 @@
+{"layer": "ollama_direct", "sequence": 1, "cache": "not_controlled", "resident_models_at_start": 0, "total_seconds": 49.99198806499771, "first_token_seconds": 37.58190056899912, "tokens": 64, "eval_duration_ns": 12409393000, "load_duration_ns": 6095695326, "prompt_tokens": 802}
+{"layer": "mindspace_http_guardian_proxy", "sequence": 2, "cache": "warm_after_direct", "observed_total_seconds": 47.44977748200108, "first_token_seconds": 38.736225049000495, "tokens": 45, "tokens_per_second": 5.190394632624445, "total_seconds": 47.40471221199914, "identity_files": 2, "tools": false, "audit_complete": true}
+{"layer": "recovery", "history_persisted": true, "stop_persisted": true, "autonomy": false}
+{"layer": "isolated_embedded_gateway_exact", "total_seconds": 4.284348331999354, "correct": true, "external_delivery": false}
+{"layer": "production_preservation", "same_service_pids": true, "models_downloaded": false, "whatsapp": "not_sent_not_measured", "pc_off": "not_physically_verified", "installed": false}

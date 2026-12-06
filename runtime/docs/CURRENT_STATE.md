@@ -1,5 +1,14 @@
 # Estado comprobado — 2026-11-26
 
+## Project MINDSPACE — 2026-12-06
+
+Incremento aditivo en desarrollo, sin instalación: Core/Guardian/bus/cliente 2D,
+persistencia y recuperación; puente opcional de texto Karen probado en CT101.
+No constituye paridad de sus herramientas/memoria/voz. Aqua/Rebecca desconectadas,
+sin personalidades sustitutas. Servicios originales conservaron PID. No descarga,
+envío WhatsApp o prueba física PC apagado. Evidencia, fases y pendientes en
+[PROJECT_STATE](mindspace/PROJECT_STATE.md). Mantener estado operativo existente.
+
 ## Servidor CPU y Obsidian — 2026-12-05
 
 Desplegados router determinista/perfiles y RAG read-only sobre réplica Syncthing
