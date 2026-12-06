@@ -61,6 +61,7 @@ obsidian-forge/
 !/qa/verify_light_profiles.py
 !/qa/accept_task_routing.py
 !/qa/verify_inference_proxy_remote.py
+!/qa/verify_mindspace_remote.py
 !/qa/measure_personal_core.py
 !/qa/measure_core.py
 !/qa/ui_helpers.py

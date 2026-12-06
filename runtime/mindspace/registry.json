@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "agents": [
+    {
+      "id": "karen", "name": "Karen", "role": "Asistencia personal y coordinación estratégica",
+      "room": "karen-room", "color": "#B9CFFF",
+      "identity_source": "Existing server SOUL.md and IDENTITY.md; never overwritten",
+      "adapter": "proxy-text", "integration": "limited",
+      "limitations": "Optional text bridge only. Operational memory, tools, voice and WhatsApp remain in existing Karen.",
+      "capabilities": ["chat.text"], "tools": [], "permissions": [],
+      "model": "qwen3.5:9b", "resources": {"output_tokens": 256, "seconds": 120},
+      "autonomy": {"enabled": false, "turns": 6, "delegations": 2, "seconds": 300},
+      "visual": {"asset": null, "status": "pending"}, "voice": {"status": "existing-runtime-only"}
+    },
+    {
+      "id": "aqua", "name": "Aqua", "role": "Creatividad e investigación (rol solicitado)",
+      "room": "aqua-lab", "color": "#FF00A8",
+      "identity_source": "Aqua 4.0.0 electron/gateway.ts; existing aqua-desktop session and profile",
+      "adapter": "unavailable", "integration": "pending",
+      "limitations": "Windows source located. No independent CPU server bridge verified; no substitute persona is generated.",
+      "capabilities": [], "tools": [], "permissions": [], "model": null,
+      "resources": {"output_tokens": 256, "seconds": 120},
+      "autonomy": {"enabled": false, "turns": 6, "delegations": 2, "seconds": 300},
+      "visual": {"asset": null, "status": "3d-pending"}, "voice": {"status": "existing-runtime-only"}
+    },
+    {
+      "id": "rebecca", "name": "Rebecca", "role": "Ingeniería y resolución de problemas (rol solicitado)",
+      "room": "rebecca-workshop", "color": "#FFB580",
+      "identity_source": "Rebecca services/core/models.mjs and emotion.mjs at canonical source; preserve original personality",
+      "adapter": "unavailable", "integration": "pending",
+      "limitations": "Canonical source found; transfer copy is older. CPU-only service migration and tool isolation pending.",
+      "capabilities": [], "tools": [], "permissions": [], "model": null,
+      "resources": {"output_tokens": 256, "seconds": 120},
+      "autonomy": {"enabled": false, "turns": 6, "delegations": 2, "seconds": 300},
+      "visual": {"asset": null, "status": "3d-pending"}, "voice": {"status": "existing-runtime-only"}
+    }
+  ],
+  "rooms": [
+    {"id": "central", "name": "Sala central"},
+    {"id": "karen-room", "name": "Estudio de Karen"},
+    {"id": "aqua-lab", "name": "Laboratorio de Aqua"},
+    {"id": "rebecca-workshop", "name": "Taller de Rebecca"},
+    {"id": "archive", "name": "Archivo colectivo"},
+    {"id": "control", "name": "Centro de control"}
+  ]
+}

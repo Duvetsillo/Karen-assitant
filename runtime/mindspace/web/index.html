@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0B0E14">
+  <title>Mindspace — residencia de inteligencias</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#conversation">Ir a la conversación</a>
+  <header>
+    <div class="wordmark">Mindspace<span>Residencia de inteligencias</span></div>
+    <div class="header-actions"><span id="connection" role="status">Acceso privado</span>
+      <button id="stop" class="danger" hidden>Detener Mindspace</button>
+      <button id="logout" hidden>Salir</button>
+    </div>
+  </header>
+  <section id="access" class="access" aria-labelledby="access-title">
+    <p class="quiet">Karen · Aqua · Rebecca</p>
+    <h1 id="access-title">Tu espacio.<br>Tú conservas el control.</h1>
+    <p>Conecta con la residencia local. Las integraciones pendientes aparecen desconectadas.</p>
+    <form id="login">
+      <label for="token">Clave de acceso a Mindspace</label>
+      <input id="token" type="password" required autocomplete="current-password" minlength="32">
+      <button type="submit">Entrar al espacio</button>
+    </form>
+    <p class="quiet">La clave permanece solo durante esta sesión de la página.</p>
+  </section>
+  <main id="workspace" hidden>
+    <aside aria-label="Habitantes">
+      <h2>Habitantes</h2><div id="residents"></div>
+      <div class="boundary-note"><strong>Autonomía desactivada</strong>
+        <p>Sin tareas de fondo. Sin herramientas externas habilitadas.</p></div>
+      <button id="export">Exportar historial</button>
+    </aside>
+    <section class="residence" aria-labelledby="residence-title">
+      <div class="section-heading"><h1 id="residence-title">La residencia</h1><span>Vista 2D</span></div>
+      <p class="quiet">Explora sus espacios. El mundo 3D y los avatares están pendientes.</p>
+      <div id="rooms" class="floorplan" aria-label="Habitaciones"></div>
+      <div class="room-description"><h2 id="room-name">Sala central</h2>
+        <p id="room-description">Un punto de encuentro para las tres inteligencias.</p>
+        <button id="move">Ubicar a Karen aquí</button>
+        <p class="quiet">La ubicación es visual. No inicia trabajo ni inferencia.</p>
+      </div>
+      <details><summary>Actividad y seguridad</summary>
+        <p id="security-state">Consultando Guardian…</p>
+        <p>La parada se conserva tras reiniciar. Solo la administración del servidor puede reactivar el servicio.</p>
+        <ol id="activity"></ol>
+      </details>
+    </section>
+    <section id="conversation" class="conversation" aria-labelledby="chat-title" tabindex="-1">
+      <div class="section-heading"><h2 id="chat-title">Karen</h2><span id="agent-state">Desconectada</span></div>
+      <p id="limitations" class="notice"></p>
+      <div id="history" class="history" aria-label="Historial de conversación"></div>
+      <p id="metrics" class="quiet"></p>
+      <form id="chat">
+        <label for="message">Mensaje</label>
+        <textarea id="message" rows="3" maxlength="4000" required placeholder="Escribe cuando quieras conversar…"></textarea>
+        <div class="composer-actions"><button id="cancel" type="button" hidden>Cancelar respuesta</button>
+          <button id="send" type="submit" disabled>Enviar a Karen</button></div>
+      </form>
+    </section>
+  </main>
+  <p id="feedback" role="status" aria-live="polite"></p>
+</body>
+</html>
