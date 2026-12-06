@@ -1,5 +1,16 @@
 # Cambios
 
+## 2026-12-06 — Obsidian aprobado conectado en producción
+
+Servicio NoteGuardian Linux separado, plugin de propuestas en gateway vivo, identidad
+de cliente por kernel y aprobación exclusiva de administración vinculada a hash,
+destino, contenido y expiración. Creación única sin sobrescritura. ACL limita Inbox;
+Karen no puede escribir directamente o autoaprobarse. Misma carpeta Syncthing en
+Send & Receive, sin anidamientos. Dos notas sintéticas idénticas en ambos sentidos
+y presentes en índice vivo. 587 pruebas Windows OK (siete omitidas), 34 contratos
+Linux OK. Cinco PID existentes conservados. Instalación funcional `2de0de6`;
+respaldo y operación en OBSIDIAN_WRITE.md. No se despliega el resto de Mindspace.
+
 ## Continuación 2026-12-06 — Preparación de escritura Obsidian
 
 Añade creación exclusiva de notas mediante descriptor Linux y nombres UUID.

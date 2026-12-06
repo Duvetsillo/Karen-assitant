@@ -1,5 +1,14 @@
 # Roadmap por fases
 
+## Obsidian servidor — 2026-12-06
+
+- [x] Lectura existente y creación acotada con aprobación administrativa exacta.
+- [x] ACL, denegación de autoaprobación y escritura fuera de Inbox comprobadas.
+- [x] Sincronización real en ambos sentidos e incorporación al índice vivo.
+- [ ] Panel de aprobaciones; no hay edición, eliminación o autonomía autorizadas.
+
+Operación y rollback en [OBSIDIAN_WRITE](mindspace/OBSIDIAN_WRITE.md).
+
 ## Project MINDSPACE — incremento activo 2026-12-06
 
 Core seguro y cliente 2D iniciales verificados, sin instalación ni autonomía.

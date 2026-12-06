@@ -24,10 +24,10 @@
 
 ## Siguiente incremento concreto
 
-Prioridad expresada posteriormente: lectura y escritura Obsidian desde Karen
-servidor. Mantener lectura actual y completar una carpeta de escritura dedicada,
-con autorización exacta de Guardian y prueba bidireccional. El helper create-only
-ya pasa contratos Linux, pero no habilita escritura en la réplica Receive Only.
+Prioridad posterior cumplida: lectura existente y creación aprobada en Karen Inbox
+desde el servidor, con Guardian, ACL y sincronización bidireccional real. No edición,
+borrado o autonomía. Ver OBSIDIAN_WRITE.md. Continuar por adaptadores originales;
+la futura consola administrativa deberá incorporar el flujo de aprobación de notas.
 
 1. Preparar adaptadores del **runtime** de Aqua y Rebecca desde fuentes vigentes,
    conservando prompts, memoria, voces y datos. Verificar local-only, dependencias

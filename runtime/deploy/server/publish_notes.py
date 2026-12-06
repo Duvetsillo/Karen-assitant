@@ -31,6 +31,7 @@ assert len(folders)==1
 folder=folders[0];status=api('db/status?folder='+urllib.parse.quote(folder['id']))
 assert status['state']=='idle' and status.get('needTotalItems',0)==0 and status.get('receiveOnlyTotalItems',0)==0
 assert not root.exists(),'Refuse to overwrite an existing deployment'
+assert not pathlib.Path('/etc/systemd/system/karen-note-guardian.service').exists(),'Existing service requires review'
 assert not inbox.exists(),'Dedicated inbox already exists; review before deployment'
 original=json.loads(config_path.read_text());config_stat=config_path.stat()
 for name,item in BUNDLE.items():

@@ -7,6 +7,9 @@ con Core persistente, Guardian, cliente 2D y puente limitado de texto. Su
 [estado de aceptación](runtime/docs/mindspace/PROJECT_STATE.md) distingue código
 probado, integraciones pendientes y despliegue. No sustituye los asistentes existentes.
 
+Karen servidor ya tiene [lectura y creación aprobada en Obsidian](runtime/docs/mindspace/OBSIDIAN_WRITE.md),
+limitada a Karen Inbox y verificada mediante sincronización real en ambos sentidos.
+
 **Repositorio unificado y actualizado el 26/11/2026:** los avances de Core y Pet
 están aquí, en `main`, bajo `runtime/` y `pet/`. Los repositorios separados fueron
 fuentes de integración. La [bitácora de integración](KAREN_PROGRESS.md) documenta

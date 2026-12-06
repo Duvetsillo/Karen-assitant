@@ -1,5 +1,15 @@
 # Checkpoint de desarrollo — 2026-11-26
 
+## Obsidian aprobado activo — 2026-12-06
+
+Lectura existente y creación aprobada en Karen Inbox enlazadas al servidor.
+NoteGuardian separado y plugin `obsidian_note_propose` en gateway vivo. Autoaprobación
+y escritura directa de Karen bloqueadas. Sync real en ambos sentidos e índice vivo
+comprobados; 587 pruebas Windows OK (siete omitidas), 34 contratos Linux OK.
+Cinco PID existentes conservados. Commit funcional `2de0de6`, operación/respaldo
+en [OBSIDIAN_WRITE](mindspace/OBSIDIAN_WRITE.md). No desplegar de nuevo sobre las
+rutas existentes con el instalador inicial. El resto de Mindspace sigue pendiente.
+
 ## Project MINDSPACE — 2026-12-06
 
 Continuar desde [PROJECT_STATE](mindspace/PROJECT_STATE.md), no rehacer inventario.

@@ -1,5 +1,15 @@
 # Arquitectura de Mindspace
 
+## Componente operativo de notas — 2026-12-06
+
+El gateway existente carga un plugin local de propuestas por socket Unix. El
+servicio separado NoteGuardian identifica al cliente por UID del kernel, requiere
+aprobación root administrativa del hash exacto y crea solo en Karen Inbox. No
+usa tokens de operador en agentes o shell. La réplica Syncthing comparte esas
+notas con Obsidian; el índice de lectura existente las incorpora. Este servicio
+no despliega el Core general ni amplía el puente de texto de Mindspace.
+Protocolo, permisos, prueba real y límites en [OBSIDIAN_WRITE.md](OBSIDIAN_WRITE.md).
+
 ## Decisión de este incremento
 
 Añadir un paquete Python estándar al repositorio canónico. No reemplazar Karen,

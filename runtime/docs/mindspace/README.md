@@ -3,6 +3,10 @@
 Primer incremento funcional, 2026-12-06. Código aditivo en `runtime/mindspace/`.
 Estado de aceptación y continuación: [PROJECT_STATE.md](PROJECT_STATE.md).
 
+Actualización: [lectura y escritura aprobada de Obsidian](OBSIDIAN_WRITE.md)
+instalada en el servidor, con carpeta dedicada, Guardian y sincronización real
+comprobada. Esto no implica instalar el resto del mundo Mindspace.
+
 Se puede ejecutar un mundo persistente con tres identidades registradas, seis
 habitaciones 2D, historial separado, bus acotado, Guardian independiente y acceso
 administrativo desde navegador. El puente opcional de Karen hace inferencia real

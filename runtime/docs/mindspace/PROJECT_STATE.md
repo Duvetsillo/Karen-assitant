@@ -2,11 +2,12 @@
 
 Fecha: 2026-12-06. Repositorio canónico: `Karen-assitant`, paquete `runtime/mindspace`.
 Estado: **incremento funcional en desarrollo; fases completas no aceptadas**.
-No instalado en producción. No reemplaza Karen, Aqua, Rebecca, Pet o sus memorias.
+Mindspace completo no instalado. El componente de notas aprobadas sí está activo
+en CT101. No reemplaza Karen, Aqua, Rebecca, Pet o sus memorias.
 
 ## Implementado y comprobado
 
-Incremento de continuación — Obsidian: el usuario solicita lectura y escritura
+Incremento previo — Obsidian: el usuario solicita lectura y escritura
 desde el servidor. `mindspace/notes.py` prepara creación exclusiva de Markdown en
 un directorio dedicado mediante descriptor Linux; UUID como nombre, sin rutas
 arbitrarias, sobrescritura o seguimiento de enlaces. Reutiliza el filtro de secretos
@@ -15,10 +16,15 @@ puede dejar un archivo parcial que exige inspección, nunca reintento automátic
 29 contratos Linux correctos; Windows 27 correctos y dos pruebas Linux omitidas.
 Evidencia: `../MINDSPACE_NOTES_LINUX_2026-12-06.jsonl`.
 
-Prioridad nueva: completar vínculo de escritura Obsidian y verificar sincronización
-de una carpeta dedicada. La réplica actual Receive Only continúa sin cambios.
-No se considera escritura disponible en el vault por pasar pruebas temporales.
-Faltan autorización exacta por nota en Guardian, ACL y prueba real servidor/Obsidian.
+**Vínculo completado después del incremento previo:** NoteGuardian separado activo,
+propuestas desde la herramienta del gateway y aprobación administrativa por hash,
+caducidad y uso único. ACL: escritor limitado a Karen Inbox, Karen sin escritura
+directa. Syncthing Send & Receive de la carpeta existente, sin carpetas anidadas.
+Dos notas sintéticas viajaron en ambos sentidos con contenido idéntico; el índice
+vivo las incorporó. Cinco PID previos conservados. Commit funcional `2de0de6`.
+587 pruebas Windows OK (siete omitidas); 34 contratos Linux OK. Operación, respaldo,
+alcance y límites en [OBSIDIAN_WRITE.md](OBSIDIAN_WRITE.md). Edición/borrado y panel
+web de aprobaciones siguen pendientes; no se habilita escritura autónoma.
 
 - Registro versionado con IDs estables de tres fundadores y seis habitaciones.
 - Estado SQLite, historial separado, idempotencia, recuperación sin replay y

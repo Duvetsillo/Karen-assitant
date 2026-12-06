@@ -1,5 +1,14 @@
 # Estado comprobado — 2026-11-26
 
+## Lectura y escritura aprobada de Obsidian — 2026-12-06
+
+Activo NoteGuardian y plugin de propuestas del gateway. Solo Karen Inbox, con
+aprobación administrativa exacta, expiración y uso único; sin edición/borrado o
+autoaprobación. Misma carpeta Syncthing Send & Receive, ACL Linux e índice existentes.
+Dos notas sintéticas idénticas en ambos sentidos; cinco PID previos preservados.
+587 pruebas Windows OK (siete omitidas), 34 contratos Linux OK. Scope y límites en
+[OBSIDIAN_WRITE](mindspace/OBSIDIAN_WRITE.md). No equivale a desplegar todo Mindspace.
+
 ## Project MINDSPACE — 2026-12-06
 
 Incremento aditivo en desarrollo, sin instalación: Core/Guardian/bus/cliente 2D,

@@ -1,5 +1,19 @@
 # Karen — repositorio e integración del runtime
 
+## 2026-12-06 — Obsidian con escritura aprobada conectado
+
+Instalados NoteGuardian independiente y plugin de propuestas en gateway vivo.
+Solo crea notas en Karen Inbox, tras aprobación administrativa por hash/UID root,
+con expiración y consumo único. Karen no puede autoaprobarse ni escribir directamente.
+Misma carpeta Syncthing Send & Receive; permisos ACL Linux, sin shares anidados
+o cambios en pares Windows/iPhone. Cinco PID existentes conservados.
+
+587 pruebas Windows OK (siete omitidas), 34 contratos Linux OK. Prueba real del
+gateway, escritura autorizada y dos notas sintéticas idénticas en ambos sentidos,
+presentes también en índice vivo. Sin inferencia o envío externo durante aceptación.
+Código funcional `2de0de6` publicado; respaldo privado antes de instalar.
+Uso, límites y reversión: [OBSIDIAN_WRITE](runtime/docs/mindspace/OBSIDIAN_WRITE.md).
+
 ## 2026-12-06 — MINDSPACE, primer incremento funcional sin instalación
 
 Fuentes originales de Karen/Aqua/Rebecca auditadas; Rebecca vigente diferenciada

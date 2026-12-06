@@ -1,5 +1,10 @@
 # Guardian y límites de seguridad
 
+Actualización operativa: la creación de notas aprobadas tiene un servicio
+determinista separado, autenticación por UID del kernel y permiso acotado a Inbox.
+No se habilita intervención en el Core general. Véase [OBSIDIAN_WRITE.md](OBSIDIAN_WRITE.md)
+para el flujo administrativo, sus pruebas negativas y la parada específica.
+
 ## Controles existentes
 
 Guardian es Python determinista, separado del Core y del LLM. No contiene shell,
