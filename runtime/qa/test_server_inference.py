@@ -17,6 +17,19 @@ import urllib.error
 
 
 class InferenceTests(unittest.TestCase):
+    def test_only_4b_policy_covers_all_tiers_and_fallbacks(self):
+        from server_inference import Decision
+        with patch.dict('os.environ', {'KAREN_ONLY_4B': '1'}):
+            for model in ('qwen3.5:2b', 'qwen3.5:4b', 'qwen3.5:9b'):
+                for reason in ('requires_tools', 'tool_continuation', 'light_profile_fallback',
+                               'optional_model_unavailable', 'optional_circuit_open'):
+                    decision = Decision(3, model, reason)
+                    self.assertEqual(decision.model, 'qwen3.5:4b')
+                    self.assertEqual(decision.reason, reason)
+            self.assertIsNone(Decision(0, None, 'exact', reply='OK').model)
+        with patch.dict('os.environ', {'KAREN_ONLY_4B': '0'}):
+            self.assertEqual(Decision(3, 'qwen3.5:9b', 'requires_tools').model, 'qwen3.5:9b')
+
     def test_memory_headroom_uses_ollama_ancestors_not_proxy_budget(self):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)

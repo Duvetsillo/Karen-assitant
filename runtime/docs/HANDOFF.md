@@ -1,5 +1,19 @@
 # Checkpoint de desarrollo — 2026-11-26
 
+## Política temporal solo 4B — 2026-12-06
+
+Solicitud del usuario aplicada en CT101: `KAREN_ONLY_4B=1` en
+`/etc/karen-inference.env`. Todas las decisiones de inferencia, incluidas
+herramientas, continuación y fallbacks, usan `qwen3.5:4b`; las respuestas
+deterministas siguen sin modelo. 2B y 9B conservados en disco. Para revertir,
+poner la variable a `0` y reiniciar solo `karen-inference` cuando esté libre.
+Respaldo: `/var/lib/karen/backups/only-4b-20261206-231721`.
+21 pruebas de inferencia correctas. Petición real dirigida a 9B respondió con
+4B, `listo`, en 10,716 s; `/api/ps` confirmó solo 4B residente. Calidad general de herramientas en 4B
+pendiente; esta política expresa la preferencia del usuario, no una promoción
+basada en equivalencia de calidad. Gateway, permisos y Ollama sin reinicio.
+
+
 ## Obsidian aprobado activo — 2026-12-06
 
 Lectura existente y creación aprobada en Karen Inbox enlazadas al servidor.

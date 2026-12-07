@@ -1,5 +1,10 @@
 # Roadmap por fases
 
+## Preferencia temporal de modelos — 2026-12-06
+
+- [x] Forzar solo 4B en rutas y fallbacks, sin eliminar 9B/2B.
+- [ ] Evaluar calidad general de herramientas del 4B.
+
 ## Obsidian servidor — 2026-12-06
 
 - [x] Lectura existente y creación acotada con aprobación administrativa exacta.

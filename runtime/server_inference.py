@@ -13,6 +13,7 @@ from pathlib import Path
 import heapq
 import json
 import math
+import os
 import re
 import threading
 import time
@@ -61,6 +62,12 @@ class Decision:
     timeout: int = 300
     reply: str | None = None
     reasoning: bool = False
+
+    def __post_init__(self):
+        # Apply to initial routing and every fallback; deterministic replies stay local.
+        if self.model is not None and os.environ.get('KAREN_ONLY_4B') == '1':
+            object.__setattr__(self, 'model', 'qwen3.5:4b')
+
 
 
 LIGHT_PROFILES = frozenset({'greeting', 'social', 'summary', 'rewrite', 'translation', 'brief',
