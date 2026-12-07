@@ -52,3 +52,18 @@ recepción de una ejecución futura. Sigue pendiente confirmar el mensaje de las
 07:00 y la prueba física con Windows apagado. No se creó un monitor nuevo ni una
 segunda rutina matutina. Estado diario, cron y cola del gateway siguen siendo
 los mecanismos persistentes existentes.
+
+## Recuperación WhatsApp — 2026-12-06, 23:22 -04:00
+
+Canal vinculado pero detenido con desconexión terminal 405. Doce intentos
+fallaron entre 01:55 y 02:00; el monitor omitía reinicios. El matutino de
+07:00 ejecutó correctamente su comando, pero la entrega quedó `not-delivered`
+por `No active WhatsApp Web listener`. Incidente anterior al cambio solo 4B.
+Recuperación mediante RPC existente `channels.start` para whatsapp/default:
+`linked/running/connected=true`, `healthy`, `ready`, sin último error.
+Sin reinicio de procesos, QR, modificación de credenciales o envíos de prueba.
+Los cinco cron existentes siguen habilitados; matutino siguiente 2026-12-07
+07:00 America/Santo_Domingo. Recepción humana y ejecución futura pendientes.
+No se afirma causa definitiva del 405: las consultas actuales de versiones
+Baileys/Web devolvieron revisiones diferentes; el canal reconectó sin parche.
+

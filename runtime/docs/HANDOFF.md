@@ -1,5 +1,20 @@
 # Checkpoint de desarrollo — 2026-11-26
 
+## Recuperación WhatsApp — 2026-12-06, 23:22 -04:00
+
+Canal vinculado pero detenido con desconexión terminal 405. Doce intentos
+fallaron entre 01:55 y 02:00; el monitor omitía reinicios. El matutino de
+07:00 ejecutó correctamente su comando, pero la entrega quedó `not-delivered`
+por `No active WhatsApp Web listener`. Incidente anterior al cambio solo 4B.
+Recuperación mediante RPC existente `channels.start` para whatsapp/default:
+`linked/running/connected=true`, `healthy`, `ready`, sin último error.
+Sin reinicio de procesos, QR, modificación de credenciales o envíos de prueba.
+Los cinco cron existentes siguen habilitados; matutino siguiente 2026-12-07
+07:00 America/Santo_Domingo. Recepción humana y ejecución futura pendientes.
+No se afirma causa definitiva del 405: las consultas actuales de versiones
+Baileys/Web devolvieron revisiones diferentes; el canal reconectó sin parche.
+
+
 ## Política temporal solo 4B — 2026-12-06
 
 Solicitud del usuario aplicada en CT101: `KAREN_ONLY_4B=1` en
