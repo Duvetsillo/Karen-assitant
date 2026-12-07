@@ -1,5 +1,21 @@
 # Checkpoint de desarrollo — 2026-11-26
 
+## Saludo WhatsApp y nombre — 2026-12-06
+
+Corregido USER.md privado del servidor: nombre preferido Dayver. No se publica
+el perfil personal en Git. Respaldo privado dayver-greeting-20261206-233530.
+El saludo de 23:23 tardó 291,047 s de extremo a extremo: 287,159 s en proxy,
+280,100 s de prefill, 11.124 tokens y 55 mensajes. Envío WhatsApp 360 ms.
+La cabecera directa `[WhatsApp +numero +1m fecha GMT-4] +numero: Hola` no se
+reconocía. Parser acotado ahora exige número coincidente en cabecera/cuerpo;
+citas, grupos, cabeceras desconocidas y solicitudes mixtas no toman el atajo.
+22 pruebas de inferencia OK. Proxy real con formato WhatsApp e historial largo
+sintéticos: 0,0049 s, cero tokens de modelo. No es medición WhatsApp de extremo
+a extremo; siguiente saludo humano pendiente. Solo 4B conservado y canal healthy.
+Preguntas generales aún pueden necesitar prefill largo: este cambio resuelve
+la ruta de saludos, no acredita una mejora general de latencia.
+
+
 ## Recuperación WhatsApp — 2026-12-06, 23:22 -04:00
 
 Canal vinculado pero detenido con desconexión terminal 405. Doce intentos

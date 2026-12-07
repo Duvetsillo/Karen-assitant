@@ -17,6 +17,23 @@ import urllib.error
 
 
 class InferenceTests(unittest.TestCase):
+    def test_whatsapp_direct_greeting_bypasses_long_history(self):
+        from server_inference import intent_text
+        envelope = ('[WhatsApp +15550000000 +1m Sun 2026-12-06 23:23:00 GMT-4] '
+                    '+15550000000: Hola')
+        metadata = 'Conversation info: ⟦openclaw:ctx⟧\n```json\n{"sender":{"id":"test"}}\n```\n\n'
+        history = [{'role': 'assistant', 'content': 'Previous conversation'}] * 54
+        payload = {'messages': history + [{'role': 'user', 'content': metadata + envelope}]}
+        decision = route(payload, {'qwen3.5:4b'}, instant_greetings=True)
+        self.assertEqual(decision.reason, 'exact_greeting')
+        self.assertIsNone(decision.model)
+        self.assertEqual(intent_text(metadata + envelope, preserve=True), 'Hola')
+        for content in ('> ' + envelope, envelope.replace('+15550000000:','+15551111111:'),
+                        envelope + ', revisa mis correos', envelope.replace('WhatsApp', 'Unknown')):
+            decision = route({'messages': [{'role': 'user', 'content': content}]},
+                             {'qwen3.5:4b'}, instant_greetings=True)
+            self.assertNotEqual(decision.reason, 'exact_greeting')
+
     def test_only_4b_policy_covers_all_tiers_and_fallbacks(self):
         from server_inference import Decision
         with patch.dict('os.environ', {'KAREN_ONLY_4B': '1'}):

@@ -49,7 +49,15 @@ def intent_text(text, *, preserve=False):
         except ValueError:
             break
         text = text[match.end():]
-    return re.sub(timestamp, '', text, flags=re.I)
+    text = re.sub(timestamp, '', text, flags=re.I)
+    # WhatsApp direct messages use a channel envelope plus a repeated sender.
+    # Require matching phone labels; quoted/group/unknown envelopes stay data.
+    direct = re.match(
+        r'^\[WhatsApp (\+\d{7,15})(?: \+\d+[smhd])? '
+        r'(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{4}-\d{2}-\d{2} '
+        r'\d{2}:\d{2}(?::\d{2})? GMT[+-]\d{1,2}(?::\d{2})?\] '
+        r'\1: ([\s\S]*)$', text, re.I)
+    return direct[2] if direct else text
 
 
 @dataclass(frozen=True)
