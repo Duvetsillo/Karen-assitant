@@ -1,5 +1,16 @@
 # Karen — repositorio e integración del runtime
 
+## Sugerencias y avisos de correo — 2026-12-08
+
+Instalados resúmenes con sugerencias basadas en agenda/correos y monitor nativo
+de correo importante cada cinco minutos, 07:00–23:30 Santo Domingo. Mismo WhatsApp,
+SQLite y permisos existentes; siete cron anteriores intactos y cero reinicios.
+Baseline de activación y dedupe persistentes, cursor de páginas y silencio sin
+novedades. Nocturno centrado en importancia de mañana. 73 pruebas locales y 68 Linux
+correctas; preview real Gmail/iCloud sin fallos ni envío. Primera alerta real y
+ejecuciones futuras de resúmenes pendientes de aceptación. Ver
+[inteligencia diaria](runtime/docs/DAILY_INTELLIGENCE.md).
+
 ## Memoria conversacional — 2026-12-08
 
 Confirmada causa de `Tool memory_search not found`: herramientas ocultas tras

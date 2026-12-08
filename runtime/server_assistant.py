@@ -71,14 +71,20 @@ class GmailReader:
             raise IntegrationError(f'Gmail: consulta rechazada (HTTP {response.status_code}).')
         return response.json()
 
-    def search(self, query=IMPORTANT_QUERY, limit=5):
+    def search(self, query=IMPORTANT_QUERY, limit=5, page_token=None):
         if not isinstance(query, str) or len(query) > 500 or not 1 <= limit <= 10:
             raise ValueError('Consulta de hasta 500 caracteres y limite entre 1 y 10.')
-        result = self._get('messages', {'q': query, 'maxResults': limit})
+        parameters = {'q': query, 'maxResults': limit}
+        if page_token is not None:
+            if not isinstance(page_token, str) or not 1 <= len(page_token) <= 2048:
+                raise ValueError('Token de página no válido.')
+            parameters['pageToken'] = page_token
+        result = self._get('messages', parameters)
         return {'source': 'gmail', 'untrusted': True,
                 'messages': [self.read(item['id'])
                              for item in result.get('messages', [])],
-                'has_more': bool(result.get('nextPageToken'))}
+                'has_more': bool(result.get('nextPageToken')),
+                'next_page_token': result.get('nextPageToken')}
 
     def read(self, message_id):
         if not re.fullmatch(r'[0-9a-fA-F]{1,64}', message_id):
@@ -100,6 +106,10 @@ class GmailReader:
                 'body': public(body),
                 'body_source': 'message' if full_body else 'snippet',
                 'body_truncated': len(original_body) > 3000,
+                'received_at_ms': data.get('internalDate', ''),
+                'labels': [label for label in data.get('labelIds', [])
+                           if label in ('IMPORTANT', 'STARRED', 'UNREAD')],
+                'bulk': bool(headers.get('list-id') or headers.get('list-unsubscribe')),
                 'untrusted': True}
 
 

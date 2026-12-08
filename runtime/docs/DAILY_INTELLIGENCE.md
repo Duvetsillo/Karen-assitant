@@ -1,5 +1,68 @@
 # Inteligencia diaria de Karen en servidor
 
+## Sugerencias y avisos de correo — 2026-12-08
+
+Los cuatro resúmenes incorporan hasta tres sugerencias referidas a sus fuentes:
+preparar próximos compromisos, revisar ingredientes antes de cocinar, elegir una
+tarea para un bloque de trabajo/estudio, revisar confirmaciones o plazos de correo
+y comprobar posibles relaciones entre asunto/extracto y agenda. Se conservan
+los cruces de horario. Las referencias de correo sin señal específica proponen
+revisión, sin inventar urgencia ni acciones realizadas. No se aconseja preparar
+eventos ya iniciados. La selección combina agenda y correo para que una lista
+larga de actividades no oculte todas las sugerencias sobre mensajes.
+
+El nocturno mantiene su filtro: solo asuntos importantes de mañana y conflictos;
+no incorpora actividades rutinarias ni correos sin fecha explícita de mañana.
+
+Nueva tarea nativa `karen-important-mail-alerts`, cada cinco minutos en horario
+07:00–23:30 America/Santo_Domingo. Reutiliza el destino WhatsApp autorizado del
+matutino, transporte OpenClaw, credenciales de solo lectura y SQLite existentes.
+No usa Ollama, GPU, procesos permanentes nuevos ni permisos conversacionales nuevos.
+
+La consulta excluye spam, papelera, promociones y categoría social. Considera
+marcas IMPORTANTE/DESTACADO de Gmail o señales explícitas de urgencia, vencimiento,
+entrevista o seguridad. Omite correo leído y listas masivas salvo destacado
+explícitamente. Es una detección conservadora por reglas; puede tener falsos
+positivos/negativos y no certifica autenticidad ni seguridad del remitente.
+
+La activación fija una fecha persistente: no envía una ráfaga de mensajes antiguos.
+Cada revisión consulta hasta diez mensajes recientes y una página adicional
+pendiente. El cursor avanza entre revisiones y siempre vuelve a comprobar la
+primera página para detectar llegadas nuevas. El límite/paginación se anuncia
+cuando el resultado es parcial. Solo se publica texto si hay mensajes nuevos.
+
+Las reservas transaccionales y los identificadores Gmail evitan repetir avisos.
+Una salida preparada con entrega incierta no se reenvía automáticamente; debe
+revisarse localmente. Solo una entrega confirmada suprime el correo en resúmenes
+posteriores. Los avisos no desplazan el historial de saludos ni de agenda.
+Una ejecución posterior del monitor no puede confirmar la entrega ambigua de
+una anterior. No se promete entrega exactamente una vez de extremo a extremo.
+
+Operación: `python deploy/server/publish_proactive.py` revisa; `--apply` instala
+el paquete exacto, respalda y añade exclusivamente la tarea nueva. Los archivos
+originales deben coincidir por hash con la versión revisada; una instalación
+existente diferente exige actualización específica revisada. No se ejecutan
+avisos reales como prueba ni se reinician servicios. Para detener solo el monitor:
+`openclaw cron disable ID_DEL_MONITOR`; los cuatro resúmenes siguen operativos.
+
+Instalado en CT101 con respaldo
+`/var/lib/karen/backups/proactive-20261208T233021Z`. Incluye estado SQLite,
+especificaciones cron originales y fuentes previas. El ajuste posterior de
+recomendaciones rutinarias tiene respaldo adicional
+`server_daily-before-routine-advice.py` dentro del mismo directorio.
+
+Verificado: 73 pruebas locales, incluidas reserva/dedupe, horario, fuentes,
+paginación, reinicio, rechazo de cambios inesperados y rollback. En Linux,
+68 contratos sobre las fuentes instaladas. Previsualización real de Gmail/iCloud
+con cinco mensajes y cinco eventos, sin fallos, sin persistencia o entrega y sin
+inferencias; la versión final produjo una sugerencia vinculada a esas fuentes.
+La primera revisión programada real, 19:35 Santo Domingo, terminó `ok`, sin errores
+y con estado local `empty`: no había avisos nuevos que emitir. `not-delivered`
+en ese caso significa que no hubo texto para transportar. Los seis servicios
+permanecen activos y los tres archivos instalados coinciden por SHA-256.
+La recepción de un aviso por un correo real nuevo requiere todavía
+esa llegada; no se enviaron correos o WhatsApp sintéticos para simularla.
+
 ## Alcance y arquitectura
 
 El destino del desarrollo es exclusivamente el servidor por instrucción directa

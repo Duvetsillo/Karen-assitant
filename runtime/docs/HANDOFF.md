@@ -1,5 +1,18 @@
 # Checkpoint de desarrollo — 2026-11-26
 
+## Sugerencias y correo proactivo — 2026-12-08
+
+Instalado en CT101: sugerencias según agenda/correos en los cuatro resúmenes y
+monitor Gmail cada cinco minutos, 07:00–23:30 Santo Domingo, mismo WhatsApp del
+matutino. No reinicios, modelos ni permisos nuevos. Siete tareas anteriores intactas.
+Baseline persistente desde activación, dedupe por ID, paginación progresiva y
+silencio sin novedades. Solo entregas confirmadas suprimen correos en resúmenes.
+Nocturno conserva únicamente importancia de mañana. 73 pruebas locales y 68 Linux
+correctas. Preview real: cinco correos y cinco eventos sin fallos ni envío.
+Primera revisión nativa 19:35: ok, cero novedades y cero mensajes enviados.
+Recepción humana de primera alerta nueva pendiente. Operación, rollback y respaldo:
+[DAILY_INTELLIGENCE.md](DAILY_INTELLIGENCE.md).
+
 ## Memoria conversacional — 2026-12-08
 
 P0 reparado por el ajuste previo `tools.toolSearch=false`, ahora verificado en

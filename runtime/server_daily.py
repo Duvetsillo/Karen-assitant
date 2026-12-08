@@ -195,14 +195,54 @@ def select(snapshot, history, feedback, now, slot):
         if key not in rejected:
             advice.append({'id': key, 'text': 'Revisa el cruce entre «' + left['title'] +
                            '» y «' + right['title'] + '» antes de confirmar ambos compromisos.'})
-    if slot in ('afternoon', 'night'):
-        for event in selected:
-            key = 'prepare:' + event['id']
-            if importance(event['title']) >= 80 and key not in rejected:
-                advice.append({'id': key, 'text': 'Reserva preparación para «' + event['title'] +
-                               '» (' + time_range(event) + ').'})
+    for event in selected:
+        key = 'prepare:' + event['id']
+        if moment(event['start']) <= now or key in rejected:
+            continue
+        if importance(event['title']) >= 80:
+            advice.append({'id': key, 'text': 'Reserva preparación para «' + event['title'] +
+                           '» (' + time_range(event) + ').'})
+        elif slot != 'night':
+            activity = words(event['title'])
+            suggestion = ('Revisa ingredientes y lo que puedes dejar preparado antes de «' + event['title'] + '».'
+                          if activity & {'cocinar', 'comida', 'cena', 'almuerzo'} else
+                          'Elige una tarea concreta para aprovechar el bloque «' + event['title'] + '».'
+                          if activity & {'trabajo', 'estudio', 'estudiar', 'proyecto', 'karen'} else
+                          'Deja listo lo que necesites para «' + event['title'] + '» antes de comenzar.')
+            advice.append({'id': key, 'text': suggestion})
+    for item in mail:
+        key = 'mail-review:' + item['id']
+        if key in rejected:
+            continue
+        content = words(item['subject'] + ' ' + item['excerpt'])
+        related = [event for event in selected if len(
+            (words(event['title']) - {'reunion', 'trabajo', 'evento', 'para', 'con', 'del'}) & content) >= 2]
+        if related:
+            suggestion = ('El correo «' + item['subject'] + '» podría estar relacionado con «' +
+                          related[0]['title'] + '». Revisa sus detalles antes de ese compromiso.')
+        elif content & {'confirmar', 'confirma', 'confirmacion', 'confirm', 'rsvp'}:
+            suggestion = ('Revisa si el correo «' + item['subject'] +
+                          '» requiere tu confirmación o respuesta; no he respondido por ti.')
+        elif importance(item['subject']) >= 90:
+            suggestion = ('Revisa el plazo y los requisitos del correo «' + item['subject'] +
+                          '» y decide si necesitas reservar tiempo para atenderlo.')
+        else:
+            continue
+        advice.append({'id': key, 'text': suggestion})
+    if mail and not any(item['id'].startswith('mail-review:') for item in advice):
+        first = next((item for item in mail if 'mail-review:' + item['id'] not in rejected), None)
+        if first:
+            number = mail.index(first) + 1
+            advice.append({'id': 'mail-review:' + first['id'], 'text':
+                           f'Revisa el correo importante número {number} de la lista y decide si necesita respuesta o un espacio en tu agenda.'})
+    diverse = []
+    for prefix in ('conflict:', 'mail-review:', 'prepare:'):
+        candidate = next((item for item in advice if item['id'].startswith(prefix)), None)
+        if candidate:
+            diverse.append(candidate)
+    diverse.extend(item for item in advice if item not in diverse)
     return {'events': selected, 'mail': mail, 'changes': changes if slot != 'night' else [],
-            'conflicts': all_conflicts, 'advice': advice[:3]}
+            'conflicts': all_conflicts, 'advice': diverse[:3]}
 
 
 def greetings(slot, snapshot, recent):
@@ -378,7 +418,8 @@ class DailyContext:
                     state = json.loads(job[0])
                     # Cron start precedes command start; only a fresh run can confirm this payload.
                     stamp = state.get('lastRunAtMs', 0) / 1000
-                    if (row['started'] - 30 <= stamp <= row['started'] + 900 and
+                    window = 30 if row['slot'].startswith('mail-alert:') else 900
+                    if (row['started'] - 30 <= stamp <= row['started'] + window and
                             state.get('lastDeliveryStatus') == 'delivered'):
                         db.execute("UPDATE karen_daily_runs SET state='delivered' WHERE run_id=?", (row['run_id'],))
 
@@ -408,9 +449,12 @@ class DailyContext:
 
     def context(self, day):
         with self.connect() as db:
-            rows = db.execute("SELECT result_json FROM karen_daily_runs WHERE state='delivered' AND result_json IS NOT NULL ORDER BY started DESC LIMIT 28").fetchall()
+            rows = db.execute("SELECT result_json FROM karen_daily_runs WHERE state='delivered' AND slot NOT LIKE 'mail-alert:%' AND result_json IS NOT NULL ORDER BY started DESC LIMIT 28").fetchall()
             recent = [json.loads(row[0]) for row in reversed(rows)]
             history = [row for row in recent if row['snapshot']['day'] == day]
+            # Confirmed mail alerts suppress repeats without displacing daily greetings/history.
+            alerts = db.execute("SELECT result_json FROM karen_daily_runs WHERE state='delivered' AND slot LIKE 'mail-alert:%' AND day=? AND result_json IS NOT NULL", (day,)).fetchall()
+            history.extend(json.loads(row[0]) for row in alerts)
             # Only actually communicated facts suppress new content.
             for row in history:
                 row['snapshot']['events'] = [e for e in row['snapshot']['events'] if e['id'] in row['communicated_events']]

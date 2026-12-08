@@ -1,5 +1,16 @@
 # Estado comprobado — 2026-11-26
 
+## Sugerencias y avisos Gmail — 2026-12-08
+
+Resúmenes con sugerencias fundamentadas en agenda/correos, sin inferencia.
+Monitor nuevo de correo importante cada cinco minutos, 07:00–23:30 Santo Domingo;
+mismo destinatario autorizado, siete tareas anteriores conservadas. El baseline
+evita avisos sobre correo anterior a activación; dedupe y cursor persisten.
+73 pruebas locales y 68 Linux pasan. Gmail/iCloud reales consultados en preview
+sin escrituras ni entrega. Primer aviso por llegada nueva aún no certificado.
+Primera revisión programada real 19:35: ok, sin novedades y sin envío.
+Detalles y límites en [DAILY_INTELLIGENCE.md](DAILY_INTELLIGENCE.md).
+
 ## Memoria conversacional — 2026-12-08
 
 memory_search funciona en conversación y WhatsApp. El catálogo compacto de

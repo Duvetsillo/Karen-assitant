@@ -1,5 +1,15 @@
 # Roadmap por fases
 
+## Asistencia proactiva — 2026-12-08
+
+- [x] Sugerencias con fuentes sobre próximos compromisos, actividades y correos.
+- [x] Monitor Gmail nativo cada cinco minutos, con horario y dedupe persistentes.
+- [x] Preservar horarios/resúmenes, filtro nocturno y permisos de lectura.
+- [x] Contratos temporales y preview real de fuentes sin entrega de prueba.
+- [ ] Confirmar primera notificación real de correo nuevo y próxima ejecución
+  de resúmenes con sugerencias; no equivalen a contratos sintéticos.
+- [ ] Ajustar criterios de importancia y quiet hours mediante preferencias explícitas.
+
 ## Memoria servidor — 2026-12-08
 
 - [x] P0: identificar catálogo compacto incompatible con llamadas directas;
