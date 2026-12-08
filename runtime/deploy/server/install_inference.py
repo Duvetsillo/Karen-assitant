@@ -50,6 +50,10 @@ LATENCY_MODULES = {
     'server_inference.py': '2fca71bfa835edb8fa19417fec78f56f72b2c24cd757625f37002c9444cf967a',
     'server_inference_proxy.py': '253629dc29604cf8454d69d73629612158989fb6be0d6bc7b0c6b2c025c484e7',
 }
+ADMISSION_MODULES = {
+    'server_inference.py': 'e6dfb6d920972e9b0d1835c6b19086df647da65ee8f11b0b525fd1b6cddac87e',
+    'server_inference_proxy.py': '112a9b70cc3c567e6f15db9bb0ea49a45217e96396772b3c51e6bf61cc6c9432',
+}
 
 
 class MaintenanceBusy(RuntimeError):
@@ -139,6 +143,8 @@ def upgrade(bundle, apply=False, profiles=None, evaluation=False):
             expected = NEURAL_MODULES
         elif installed == LATENCY_MODULES:
             expected = LATENCY_MODULES
+        elif installed == ADMISSION_MODULES:
+            expected = ADMISSION_MODULES
         elif installed == target:
             expected = target
     if settings.get('OLLAMA_MAX_LOADED_MODELS') not in {'1', '2'} or settings.get('OLLAMA_NUM_PARALLEL') != '1':
@@ -164,7 +170,7 @@ def upgrade(bundle, apply=False, profiles=None, evaluation=False):
     environment = ('\n'.join(lines) + '\nKAREN_FAST_GREETINGS=1\nKAREN_MODEL_RESIDENCY_LIMIT=2\n'
                    'KAREN_LIGHT_PROFILES=' + ','.join(profiles) + '\nKAREN_EVALUATE_PROFILES=' + str(int(evaluation)) + '\n').encode()
     report = {'applied': False, 'restart': ['karen-inference'] if repair else ['ollama', 'karen-inference'],
-              'maintenance': ('task_profile_update' if repair and expected in [TASK_ROUTING_MODULES, EVALUATION_MODULES, VERIFIED_TASK_MODULES, NEURAL_MODULES, LATENCY_MODULES, target]
+              'maintenance': ('task_profile_update' if repair and expected in [TASK_ROUTING_MODULES, EVALUATION_MODULES, VERIFIED_TASK_MODULES, NEURAL_MODULES, LATENCY_MODULES, ADMISSION_MODULES, target]
                               else 'memory_scope_repair' if repair else 'dual_residency'), 'gateway_restart': False,
               'max_resident_models': 2, 'parallel_per_model': 1,
               'inference_admission': 1, 'fast_greetings': True,

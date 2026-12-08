@@ -1,0 +1,4 @@
+{"synthetic_io_bytes": 19922944, "fsync_write_seconds": 0.0551131229949533, "cached_read_seconds": 0.013269882998429239, "integrity_ok": true, "physical_disk_read_measured": false}
+{"memory": {"MemAvailable": "11908732 kB", "SwapTotal": "1048576 kB", "SwapFree": "1048576 kB"}, "cpu_stat": "usage_usec 17148094493\nuser_usec 16895004540\nsystem_usec 253089953\nnice_usec 35000\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n", "memory_pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=974171\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=612505\n"}
+{"channel": "whatsapp", "total_ms": 311906, "stages": [["fallback_prepare_harness", "0"], ["fallback_resolve_runtime", "0"]], "correlation": "gateway-turn-log-no-message-body"}
+{"channel": "whatsapp", "total_ms": 539065, "stages": [["fallback_prepare_harness", "0"], ["fallback_resolve_runtime", "3"]], "correlation": "gateway-turn-log-no-message-body"}
