@@ -1,5 +1,24 @@
 # Checkpoint de desarrollo — 2026-11-26
 
+## Memoria conversacional — 2026-12-08
+
+P0 reparado por el ajuste previo `tools.toolSearch=false`, ahora verificado en
+conversación real. Causa: catálogo compacto ocultaba memory_search al ejecutor;
+el modelo llamaba directamente al nombre oculto. No era ausencia del recuerdo.
+P1 instalado en memory-core: recuperación local antes de inferencia mediante
+herramienta nativa, autoridad efectiva e identidad de sesión/canal/cuenta;
+sin base paralela ni falsificación de senderIsOwner.
+
+WhatsApp real: 5.569 s, Qwen3.5 2B y archivo correcto; recuperación 558 ms,
+turno completo 215,967 s, envío 291 ms. El sender permaneció no propietario.
+La latencia general sigue pendiente. Cinco pruebas Node pasan. Estado y
+respaldos: [reparación de memoria](CONVERSATIONAL_MEMORY_REPAIR_2026-12-08.md).
+Segunda conversación recupera cuatro hilos desde MEMORY.md en 47,009 s;
+consulta inexistente devuelve cero recuerdos en 31,554 s; saludo 122 ms y
+cero tokens de modelo. Recuperación automática persiste tras reiniciar gateway.
+No redesplegar los archivos antiguos de inferencia del repositorio sobre los
+parches manuales del servidor sin conservar primero sus diferencias.
+
 ## Saludo WhatsApp y nombre — 2026-12-06
 
 Corregido USER.md privado del servidor: nombre preferido Dayver. No se publica

@@ -1,5 +1,17 @@
 # Karen — repositorio e integración del runtime
 
+## Memoria conversacional — 2026-12-08
+
+Confirmada causa de `Tool memory_search not found`: herramientas ocultas tras
+catálogo compacto, llamado directo incompatible. El ajuste previo
+`tools.toolSearch=false` ya permite ejecutar memoria en el runtime conversacional.
+Instalado hook determinista sobre memory-core y su índice existente, con permisos
+efectivos, identidad nativa y resultados acotados. WhatsApp real recuperó
+5.569 s, Qwen3.5 2B y archivo correcto, sin cambiar senderIsOwner=false.
+Búsqueda 558 ms; turno completo 215,967 s: optimización general pendiente.
+Cinco pruebas Node correctas. No se modificaron modelos, cron ni otras máquinas.
+Ver [informe operativo](runtime/docs/CONVERSATIONAL_MEMORY_REPAIR_2026-12-08.md).
+
 ## Saludo WhatsApp y nombre — 2026-12-06
 
 Corregido USER.md privado del servidor: nombre preferido Dayver. No se publica

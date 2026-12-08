@@ -51,6 +51,7 @@ obsidian-forge/
 /qa/fixtures/*
 !/qa/fixtures/daily_intelligence.json
 !/qa/test_*.py
+!/qa/test_memory_recall.mjs
 !/qa/verify_core_interop.py
 !/qa/verify_conversation_live.py
 !/qa/measure_ollama_latency.py

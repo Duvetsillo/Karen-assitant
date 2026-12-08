@@ -1,5 +1,18 @@
 # Estado comprobado — 2026-11-26
 
+## Memoria conversacional — 2026-12-08
+
+memory_search funciona en conversación y WhatsApp. El catálogo compacto de
+Tool Search causó el error histórico; su desactivación previa quedó confirmada.
+Nuevo hook de memory-core instalado: búsqueda determinista antes de inferencia,
+tres fragmentos acotados con fuentes y permisos efectivos, sin embeddings externos.
+WhatsApp real respondió 5.569 s, Qwen3.5 2B y fuente correcta; búsqueda 558 ms,
+turno completo 215,967 s. Cinco pruebas de contratos correctas; servicios activos.
+Segunda conversación: cuatro hilos y MEMORY.md, 47,009 s. Sin resultados:
+31,554 s, sin datos inventados sobre la clave. Saludo: 122 ms, cero tokens.
+No se alcanzó el objetivo de respuesta menor de 30 s. Ver
+[evidencia y límites](CONVERSATIONAL_MEMORY_REPAIR_2026-12-08.md).
+
 ## Saludo WhatsApp y nombre — 2026-12-06
 
 Corregido USER.md privado del servidor: nombre preferido Dayver. No se publica

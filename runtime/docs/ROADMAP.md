@@ -1,5 +1,20 @@
 # Roadmap por fases
 
+## Memoria servidor — 2026-12-08
+
+- [x] P0: identificar catálogo compacto incompatible con llamadas directas;
+  verificar memory_search conversacional y respuesta WhatsApp real con fuente.
+- [x] P1: recuperación previa local en memory-core, autoridad del turno,
+  aislamiento de identidad/cuenta/sesión, fuentes y distinción vacío/error.
+- [ ] P2: reducir contexto acumulado conservando seguridad, personalidad y
+  continuaciones de herramientas. WhatsApp aún tarda 215,967 s en la prueba.
+- [ ] Corregir rama Obsidian que consulta el último mensaje de metadatos;
+  preservar primero las modificaciones manuales de inferencia del servidor.
+- [ ] P3/P4: consolidación en vista previa, candidatos sin promoción automática,
+  9B/herramientas y regresiones de integraciones.
+
+Detalle: [memoria conversacional](CONVERSATIONAL_MEMORY_REPAIR_2026-12-08.md).
+
 ## Preferencia temporal de modelos — 2026-12-06
 
 - [x] Forzar solo 4B en rutas y fallbacks, sin eliminar 9B/2B.
