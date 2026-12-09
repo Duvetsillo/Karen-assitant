@@ -10,6 +10,7 @@ import subprocess
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--apply', action='store_true')
+    parser.add_argument('--contextual', action='store_true', help='Review the exact contextual upgrade.')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
     bundle = {}
@@ -19,7 +20,12 @@ def main():
         bundle[name] = {'data': base64.b64encode(data).decode(), 'sha256': hashlib.sha256(data).hexdigest()}
     source = Path(__file__).with_name('install_proactive.py').read_text(encoding='utf-8')
     code = "scope={'__name__':'proactive_installer'}\nexec(" + repr(source) + ',scope)\n'
-    code += 'print(scope["json"].dumps(scope["install"](' + repr(bundle) + ',apply=' + repr(args.apply) + ')))\n'
+    if args.contextual:
+        raw = (root / '.private/contextual_intelligence.json').read_bytes()
+        profile_entry = {'data': base64.b64encode(raw).decode(), 'sha256': hashlib.sha256(raw).hexdigest()}
+        code += 'print(scope["json"].dumps(scope["update_contextual"](' + repr(bundle) + ',' + repr(profile_entry) + ',apply=' + repr(args.apply) + ')))\n'
+    else:
+        code += 'print(scope["json"].dumps(scope["install"](' + repr(bundle) + ',apply=' + repr(args.apply) + ')))\n'
     result = subprocess.run(['ssh', '-T', '-o', 'BatchMode=yes', 'karen-local',
                              'pct', 'exec', '101', '--', 'python3', '-B', '-'],
                             input=code, text=True, encoding='utf-8', capture_output=True, timeout=180)

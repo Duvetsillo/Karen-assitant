@@ -16,6 +16,109 @@ BACKUPS = Path('/var/lib/karen/backups')
 EXPECTED = {'server_daily.py': '1cb7769002feace62f5f8f64d12a03c0abd2ca745c231e62329d3e4cbaf7fb3a',
             'server_assistant.py': '2dcb86a5af7781695f68354da73b56bf6c5d5614a2d0092b8f933a6ddaccff1a'}
 NAME = 'karen-important-mail-alerts'
+CONTEXTUAL_BASELINE = {
+    'server_daily.py': 'b3ebd420b1ced40e0a53e0bb1d4aaf74c243dcbfec60c7255a3ae310669ae82e',
+    'server_assistant.py': '17d626280b8c58cdf9662d68c5382a0c24d3df8b77f13159877101647f2ae69a',
+    'server_mail_alerts.py': '3e33adfd820d3b70ec911a727740c0c7faca2192e5619ff8aed845c2c38b565b'}
+PROFILE = Path('/var/lib/karen/contextual_intelligence.json')
+
+
+def service_gid():
+    import pwd
+    return pwd.getpwnam('karen').pw_gid
+
+
+def atomic_write(path, raw, mode, uid=0, gid=0):
+    staging = path.with_name(path.name + '.contextual-new')
+    created = False
+    try:
+        with staging.open('xb') as output:
+            created = True
+            os.chmod(staging, mode)
+            output.write(raw)
+        os.chown(staging, uid, gid)
+        os.replace(staging, path)
+    finally:
+        if created:
+            staging.unlink(missing_ok=True)
+
+
+def update_contextual(bundle, profile_entry, apply=False):
+    """Exact reviewed upgrade; no scheduler edits, restarts or production test runs."""
+    names = {'contextual_intelligence.py', *CONTEXTUAL_BASELINE}
+    if os.geteuid() != 0 or set(bundle) != names:
+        raise ValueError('Root and exact contextual package required')
+    decoded = {}
+    for name, entry in bundle.items():
+        raw = base64.b64decode(entry['data'], validate=True)
+        if hashlib.sha256(raw).hexdigest() != entry['sha256']:
+            raise ValueError('Package hash mismatch')
+        compile(raw, name, 'exec')
+        decoded[name] = raw
+    raw_profile = base64.b64decode(profile_entry['data'], validate=True)
+    if len(raw_profile) > 65536 or hashlib.sha256(raw_profile).hexdigest() != profile_entry['sha256']:
+        raise ValueError('Invalid private profile')
+    profile = json.loads(raw_profile)
+    if profile.get('timezone') != 'America/Santo_Domingo' or not isinstance(profile.get('places'), list):
+        raise ValueError('Invalid private geography')
+    for place in profile['places']:
+        if not isinstance(place.get('name'), str) or not isinstance(place.get('services'), list):
+            raise ValueError('Invalid place')
+        if type(place.get('visit_minutes', 15)) is not int or not 1 <= place.get('visit_minutes', 15) <= 120:
+            raise ValueError('Invalid visit duration')
+    before = jobs()
+    expected_jobs = {'karen-' + slot + '-briefing' for slot in ('morning', 'midday', 'afternoon', 'night')} | {NAME}
+    if any(sum(j.get('name') == name for j in before) != 1 for name in expected_jobs):
+        raise ValueError('Expected existing routines unavailable')
+    targets = {name: ROOT / name for name in names}
+    originals = {name: path.read_bytes() if path.exists() else None for name, path in targets.items()}
+    if all(originals[n] == decoded[n] for n in names) and PROFILE.exists() and PROFILE.read_bytes() == raw_profile:
+        return {'applied': False, 'already_installed': True, 'preserved_jobs': len(before)}
+    if originals['contextual_intelligence.py'] is not None or PROFILE.exists():
+        raise ValueError('Preserve existing contextual installation before updating')
+    for name, expected in CONTEXTUAL_BASELINE.items():
+        if originals[name] is None or hashlib.sha256(originals[name]).hexdigest() != expected:
+            raise ValueError('Source differs from reviewed baseline: ' + name)
+    report = {'applied': False, 'baseline': 'db401de', 'source_files': len(names),
+              'private_profile': True, 'preserved_jobs': len(before), 'restarts': 0}
+    if not apply:
+        return report
+    with closing(sqlite3.connect('file:' + str(DB) + '?mode=ro', uri=True)) as db:
+        if db.execute("SELECT 1 FROM cron_run_receipts WHERE status='running' LIMIT 1").fetchone():
+            raise ValueError('Wait for active scheduled work before deployment')
+    backup = BACKUPS / ('contextual-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ'))
+    backup.mkdir(parents=True, mode=0o700)
+    metadata = {}
+    for name, raw in originals.items():
+        if raw is not None:
+            info = targets[name].stat()
+            metadata[name] = (info.st_mode & 0o777, info.st_uid, info.st_gid)
+            (backup / name).write_bytes(raw)
+            os.chmod(backup / name, 0o600)
+    changed = []
+    try:
+        # Install the dependency first; old and new readers retain compatible APIs.
+        for name in ['contextual_intelligence.py', 'server_assistant.py', 'server_daily.py', 'server_mail_alerts.py']:
+            atomic_write(targets[name], decoded[name], 0o644)
+            changed.append(name)
+        atomic_write(PROFILE, raw_profile, 0o440, gid=service_gid())
+        changed.append('profile')
+        if any(targets[n].read_bytes() != decoded[n] for n in names) or PROFILE.read_bytes() != raw_profile:
+            raise ValueError('Installed file verification failed')
+        if jobs() != before:
+            raise ValueError('Cron changed during update; inspect concurrent changes')
+    except Exception:
+        for name in reversed(changed):
+            if name == 'profile':
+                PROFILE.unlink(missing_ok=True)
+            elif originals[name] is None:
+                targets[name].unlink(missing_ok=True)
+            else:
+                atomic_write(targets[name], originals[name], *metadata[name])
+        raise
+    report.update(applied=True, backup=str(backup))
+    (backup / 'installation.json').write_text(json.dumps(report), encoding='utf-8')
+    return report
 
 
 def cli(*args):

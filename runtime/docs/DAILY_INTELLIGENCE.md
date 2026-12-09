@@ -274,3 +274,27 @@ memoria personal ni preferencias conversacionales; su indisponibilidad se muestr
 La memoria/voz del Pet y percepción física no se migran por esta entrega. Faltan
 retención configurable del contexto diario, reconciliación administrativa de
 entregas ambiguas, aceptación de los cuatro envíos y prueba con Windows apagado.
+
+
+## Actualización contextual revisada — 2026-12-09
+
+`python deploy/server/publish_proactive.py --contextual` ejecuta solo preflight.
+Compara los tres archivos instalados con hashes exactos de db401de, comprueba el
+paquete Python y el perfil privado y exige las cinco rutinas existentes sin
+ambigüedad. Preflight real CT101: applied=false, cuatro fuentes, perfil privado,
+ocho cron conservados y cero reinicios. No escribió archivos ni modificó cron.
+
+El modo `--contextual --apply` queda preparado, sin ejecutar y sujeto a excepción
+expresa a la prohibición de despliegue en runtime/AGENTS.md. Actualiza exclusivamente
+cuatro fuentes y `/var/lib/karen/contextual_intelligence.json`; no toca modelos,
+servicios, credenciales, configuración Proxmox o especificaciones cron.
+Rechaza fuentes divergentes, perfiles contextuales previos diferentes, paquetes
+corruptos y ejecuciones cron activas. Respalda solo las fuentes existentes en un
+directorio privado, instala dependencia primero con sustituciones atómicas y
+restaura fuentes ante fallo. Perfil root:grupo-karen 0440. Idempotencia por bytes;
+no inicia resúmenes, pruebas con datos reales ni mensajes para validar instalación.
+
+Siete pruebas del actualizador correctas: incluyen cinco casos nuevos de preflight
+sin escritura, rechazo de deriva/paquete corrupto/trabajo activo, aplicación e
+idempotencia, rollback y conservación de staging preexistente. Aplicación real,
+rollback en Linux y aceptación de la nueva versión permanecen pendientes.

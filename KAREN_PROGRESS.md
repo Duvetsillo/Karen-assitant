@@ -545,3 +545,9 @@ pulsos rojizos por generación y registro real inferior acotado. Build, tres pru
 Node y 15 Python dirigidas correctos. Consulta real 1–12, 38 tokens, 15,868 s;
 web mostró 14 eventos y destellos. Tres tamaños sin overflow/errores JS.
 Desplegado sin reiniciar proxy/gateway/Ollama. Detalles en NEURAL_CORE.md.
+
+
+Actualizador contextual específico preparado: preflight real sin escritura
+confirma baseline db401de, cuatro fuentes y ocho cron conservados. Siete pruebas
+del instalador correctas. Aplicación pendiente de autorización explícita por la
+prohibición de despliegue de runtime/AGENTS.md; no se alteró el servidor.

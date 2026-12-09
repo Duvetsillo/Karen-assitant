@@ -472,3 +472,9 @@ seguimientos persistentes y propuestas concretas de agenda con geografía privad
 No instalado por prohibición de despliegue de runtime/AGENTS.md. No hay búsquedas
 reales de comida ni escritura en calendario. Detalles y límites en
 [DAILY_INTELLIGENCE.md](DAILY_INTELLIGENCE.md).
+
+
+Actualizador contextual específico preparado: preflight real sin escritura
+confirma baseline db401de, cuatro fuentes y ocho cron conservados. Siete pruebas
+del instalador correctas. Aplicación pendiente de autorización explícita por la
+prohibición de despliegue de runtime/AGENTS.md; no se alteró el servidor.
