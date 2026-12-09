@@ -94,7 +94,12 @@ def normalize(sources, failures, now, slot):
         item = {'id': str(raw.get('id') or digest(raw)),
                 'subject': text(raw.get('subject') or 'Sin asunto'),
                 'excerpt': text(raw.get('body', ''))[:500],
-                'body_truncated': bool(raw.get('body_truncated') or len(text(raw.get('body', ''))) > 500)}
+                'body_truncated': bool(raw.get('body_truncated') or len(text(raw.get('body', ''))) > 500),
+                'thread_id': str(raw.get('thread_id') or ''),
+                'received_at_ms': str(raw.get('received_at_ms') or '')}
+        from contextual_intelligence import interpret
+        item = interpret({**item, 'body': raw.get('body', '')})
+        item.pop('body', None)
         item['hash'] = digest(item)
         if item['id'] not in seen:
             result['mail'].append(item)
@@ -210,31 +215,6 @@ def select(snapshot, history, feedback, now, slot):
                           if activity & {'trabajo', 'estudio', 'estudiar', 'proyecto', 'karen'} else
                           'Deja listo lo que necesites para «' + event['title'] + '» antes de comenzar.')
             advice.append({'id': key, 'text': suggestion})
-    for item in mail:
-        key = 'mail-review:' + item['id']
-        if key in rejected:
-            continue
-        content = words(item['subject'] + ' ' + item['excerpt'])
-        related = [event for event in selected if len(
-            (words(event['title']) - {'reunion', 'trabajo', 'evento', 'para', 'con', 'del'}) & content) >= 2]
-        if related:
-            suggestion = ('El correo «' + item['subject'] + '» podría estar relacionado con «' +
-                          related[0]['title'] + '». Revisa sus detalles antes de ese compromiso.')
-        elif content & {'confirmar', 'confirma', 'confirmacion', 'confirm', 'rsvp'}:
-            suggestion = ('Revisa si el correo «' + item['subject'] +
-                          '» requiere tu confirmación o respuesta; no he respondido por ti.')
-        elif importance(item['subject']) >= 90:
-            suggestion = ('Revisa el plazo y los requisitos del correo «' + item['subject'] +
-                          '» y decide si necesitas reservar tiempo para atenderlo.')
-        else:
-            continue
-        advice.append({'id': key, 'text': suggestion})
-    if mail and not any(item['id'].startswith('mail-review:') for item in advice):
-        first = next((item for item in mail if 'mail-review:' + item['id'] not in rejected), None)
-        if first:
-            number = mail.index(first) + 1
-            advice.append({'id': 'mail-review:' + first['id'], 'text':
-                           f'Revisa el correo importante número {number} de la lista y decide si necesita respuesta o un espacio en tu agenda.'})
     diverse = []
     for prefix in ('conflict:', 'mail-review:', 'prepare:'):
         candidate = next((item for item in advice if item['id'].startswith(prefix)), None)
@@ -325,10 +305,20 @@ def cognitive(pool, advice, recent_farewells, session=None):
     return pool[choice['greeting']], farewells[choice['farewell']], [advice[i] for i in choice['advice']], metrics
 
 
-def build(sources, failures, now, slot, history=(), feedback=(), recent=(), session=None):
+def build(sources, failures, now, slot, history=(), feedback=(), recent=(), session=None,
+          memory=(), geography=None):
     snapshot = normalize(sources, failures, now, slot)
     now = now.astimezone(TZ)
     chosen = select(snapshot, history, feedback, now, slot)
+    from contextual_intelligence import group_mail, profile, recommendations, render_mail
+    prior_mail = [item for row in history for item in row['snapshot']['mail']]
+    remembered = [*memory, *prior_mail]
+    grouped = group_mail(chosen['mail'], remembered)
+    delivered = {(item.get('thread_key'), item.get('semantic_hash')) for item in prior_mail}
+    grouped = [item for item in grouped if (item['thread_key'], item['semantic_hash']) not in delivered]
+    rejected = {row['item_id'] for row in feedback if row['action'] == 'reject'}
+    contextual = recommendations(snapshot, grouped, now, geography if geography is not None else profile(), rejected) if slot != 'night' else []
+    chosen['advice'] = (contextual + [item for item in chosen['advice'] if not item['id'].startswith('conflict:')])[:3]
     pool = greetings(slot, snapshot, [row['greeting'] for row in recent])
     greeting, farewell, advice, metrics = cognitive(pool, chosen['advice'],
         [row.get('farewell', '') for row in recent], session if sources else False)
@@ -343,9 +333,13 @@ def build(sources, failures, now, slot, history=(), feedback=(), recent=(), sess
         for event in chosen['events']])
     section('🔄 *Cambios desde el resumen anterior*', chosen['changes'])
     section('📧 *Correos importantes' + (' nuevos*' if history else '*'),
-            [item['subject'] + (' — Extracto: «' + item['excerpt'] + '»' +
-             (' [extracto recortado]' if item['body_truncated'] else '') if item['excerpt'] else '')
-             for item in chosen['mail']])
+            [render_mail(item) for item in grouped])
+    if slot == 'morning':
+        current_threads = {item['thread_key'] for item in grouped}
+        section('📌 *Seguimientos pendientes de confirmar*', [
+            item['subject'] + ': falta tu confirmación de resolución; el estado anterior puede haber cambiado.'
+            for item in memory if item.get('status') != 'notice' and
+            item['thread_key'] not in current_threads][:3])
     section('⚠️ *Cruces de horario*', [left['title'] + ' (' + time_range(left) + ') / ' +
             right['title'] + ' (' + time_range(right) + ')' for left, right in chosen['conflicts']])
     section('💡 *Para tener presente*', [item['text'] for item in advice])
@@ -356,14 +350,14 @@ def build(sources, failures, now, slot, history=(), feedback=(), recent=(), sess
     if 'correo' in sources and not snapshot['mail'] and slot == 'morning':
         lines += ['', 'No hay correos importantes no leídos en la consulta realizada.']
     if snapshot['failures']:
-        lines += ['', 'Fuentes no disponibles: ' + ', '.join(snapshot['failures']) +
-                  '. No pude consultar esos datos.']
+        lines += ['', 'No pude consultar ' + ', '.join(snapshot['failures']) +
+                  '; las recomendaciones pueden estar incompletas.']
     if snapshot['partial']:
-        lines += ['', 'Consulta parcial: ' + ', '.join(snapshot['partial']) + '. Hay más resultados.']
+        lines += ['', 'Quedan datos por consultar en ' + ', '.join(snapshot['partial']) + '; no puedo asegurar que la agenda o el correo estén completos.']
     if snapshot['invalid_events']:
         lines += ['', str(snapshot['invalid_events']) + ' eventos con fechas no válidas; requieren revisión.']
     # Availability is explicit: silence must never imply these integrations were queried.
-    lines += ['', 'Sin fuente conectada de recordatorios, proyectos y memoria personal.']
+    # Missing optional sources are omitted rather than announced on every briefing.
     if slot == 'midday':
         lines += ['', 'Los eventos transcurridos no se consideran completados sin tu confirmación.']
     if slot == 'night':
@@ -377,7 +371,7 @@ def build(sources, failures, now, slot, history=(), feedback=(), recent=(), sess
             'farewell': farewell if slot == 'night' else '', 'metrics': metrics,
             'recommendations': [item['id'] for item in advice],
             'communicated_events': [item['id'] for item in chosen['events']],
-            'communicated_mail': [item['id'] for item in chosen['mail']]}
+            'communicated_mail': [identity for item in grouped for identity in item['member_ids']]}
 
 
 class DailyContext:
@@ -387,6 +381,8 @@ class DailyContext:
         if not Path(path).is_file():
             raise ValueError('Se requiere una base existente; no crear memoria paralela.')
         with self.connect() as db:
+            from contextual_intelligence import init_store
+            init_store(db)
             db.executescript('''
               CREATE TABLE IF NOT EXISTS karen_daily_runs (
                 day TEXT NOT NULL, slot TEXT NOT NULL, run_id TEXT NOT NULL,
@@ -446,6 +442,8 @@ class DailyContext:
                                  (json.dumps(result, ensure_ascii=False), run_id)).rowcount
             if updated != 1:
                 raise ValueError('La concesión de ejecución ya no es válida.')
+            from contextual_intelligence import remember
+            remember(db, result, run_id)
 
     def context(self, day):
         with self.connect() as db:
@@ -462,11 +460,28 @@ class DailyContext:
             feedback = [dict(row) for row in db.execute('SELECT * FROM karen_daily_feedback WHERE day=?', (day,))]
         return history, feedback, recent
 
+    def contextual_announced(self):
+        # Bounded confirmed receipts; ambiguous mail alerts retain their existing no-replay contract.
+        with self.connect() as db:
+            rows = db.execute("SELECT result_json FROM karen_daily_runs WHERE result_json IS NOT NULL "
+                              "AND (state='delivered' OR (state='prepared' AND slot LIKE 'mail-alert:%')) "
+                              "ORDER BY started DESC LIMIT 200").fetchall()
+        return {(item.get('thread_key'), item.get('semantic_hash')) for row in rows
+                for result in [json.loads(row[0])] for item in result['snapshot']['mail']
+                if item['id'] in result.get('communicated_mail', [])}
+
+    def contextual_memory(self):
+        from contextual_intelligence import recall
+        with self.connect() as db:
+            return recall(db)
+
     def feedback(self, day, item_id, action):
         if action not in ('complete', 'reject') or not item_id or len(item_id) > 160:
             raise ValueError('Confirmación explícita no válida.')
         datetime.fromisoformat(day)
         with self.connect() as db:
+            if action == 'complete' and item_id.startswith('thread:'):
+                db.execute("UPDATE karen_contextual_threads SET state='complete' WHERE thread_key=?", (item_id[7:],))
             db.execute('INSERT OR REPLACE INTO karen_daily_feedback VALUES (?,?,?,?)',
                        (day, item_id, action, time.time()))
 
@@ -487,7 +502,7 @@ def scheduled(slot, secrets, store, job_id, now=None, morning=(7, 0), session=Fa
     started = time.monotonic()
     sources, failures = collect_sources(secrets, 'tomorrow' if slot == 'night' else 'today', now)
     collected = time.monotonic() - started
-    result = build(sources, failures, now, slot, history, feedback, recent, session)
+    result = build(sources, failures, now, slot, history, feedback, recent, session, memory=store.contextual_memory())
     # Expiry is rechecked after slow I/O/inference as well.
     if now + timedelta(seconds=time.monotonic() - started) > due + timedelta(minutes=45):
         return None

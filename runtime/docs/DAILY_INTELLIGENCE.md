@@ -1,5 +1,58 @@
 # Inteligencia diaria de Karen en servidor
 
+## Inteligencia contextual — 2026-12-09 (preparada, no instalada)
+
+Módulo único `contextual_intelligence.py`, integrado en `server_daily.py` y
+`server_mail_alerts.py`. Interpreta por reglas estados de envío, referencias,
+fechas, peso y plazos reportados; agrupa por tracking o hilo Gmail. Presenta
+interpretaciones breves sin copiar extractos. No atribuye productos ni confirma
+recepción personal a partir de una entrega del transportista. Los mensajes de
+contenido desconocido conservan el asunto sin inventar su significado.
+
+Dedupe semántico conserva recibos confirmados y la protección de avisos preparados
+con entrega incierta. Pendientes en tabla `karen_contextual_threads` de la SQLite
+existente; su resolución exige feedback explícito `thread:CLAVE`, acción complete.
+Los pendientes reaparecen de forma acotada en el matutino como estado por confirmar,
+no como afirmación actual. Recuperación limitada a 40 hilos; dedupe del monitor
+consulta hasta 200 resultados recientes. No constituye memoria personal completa.
+
+Consulta la agenda antes de proponer un retiro, evita huecos con fuentes parciales,
+fechas inválidas o eventos sin fin. Propone intervalos específicos, margen de cinco
+minutos y traslado de actividades explícitamente flexibles, siempre con confirmación.
+No mueve eventos ni crea reservas: el perfil vigente solo autoriza lectura.
+El intervalo de retiro se configura en el perfil; el horario comercial sigue sin
+verificarse y las propuestas lo dicen. Agrupa necesidades bancarias y pagos por
+servicios declarados del establecimiento; no supone que los cajeros funcionen.
+
+Geografía solicitada guardada únicamente en
+`runtime/.private/contextual_intelligence.json` del checkout, fuera de Git.
+Incluye Santo Domingo, ubicaciones, tiempos declarados y preferencias de servicios.
+En Linux la ruta es `/var/lib/karen/contextual_intelligence.json`; puede seleccionarse
+con `KAREN_CONTEXTUAL_PROFILE`. No se copió al servidor. Correcciones futuras se
+persisten editando ese perfil; aprendizaje conversacional automático pendiente.
+
+Se conservan los cuatro horarios y el filtro nocturno. Resúmenes de día omiten
+extractos, secciones opcionales vacías y frases de indisponibilidad repetitivas.
+Fallos materiales se expresan brevemente. No se añadieron conectores de clima,
+finanzas, Obsidian o servidores al motor diario: esas secciones requieren fuentes
+reales, no datos inferidos. Tampoco se instaló infraestructura web de reparto.
+`food_offers` devuelve cero resultados y el límite de acceso vigente cuando hay
+necesidad alimentaria explícita; no busca ofertas ni infiere hambre por la agenda.
+
+Validación: 85 contratos locales, incluidos 12 nuevos, con SQLite y datos sintéticos;
+correo de retiro, correlación/dedupe, cambio de estado, conflictos, fuente parcial,
+geografía, rechazo, persistencia y ausencia de ofertas inventadas. Lectura real de
+CT101: seis servicios activos, WhatsApp configured/linked/running/connected true;
+cuatro resúmenes y monitor habilitados con horarios Santo Domingo conservados.
+Sin mensajes, mutaciones remotas, inferencia, instalación o reinicios.
+
+No se desplegó: `runtime/AGENTS.md` prohíbe despliegues en Proxmox. Los bundles
+incluyen el nuevo módulo, pero el instalador proactivo original rechaza una versión
+ya instalada diferente. Próximo paso: actualización específica revisada, perfil
+privado y aceptación sin transporte; no reutilizar un instalador de primera
+instalación para sobrescribir el monitor vigente. Quedan P2 (búsqueda real), P3,
+contexto conversacional de WhatsApp y acciones de calendario sujetas a permisos.
+
 ## Sugerencias y avisos de correo — 2026-12-08
 
 Los cuatro resúmenes incorporan hasta tres sugerencias referidas a sus fuentes:

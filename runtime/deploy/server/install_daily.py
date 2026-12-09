@@ -15,7 +15,8 @@ import sqlite3
 import subprocess
 import sys
 
-FILES = {'server_daily.py': Path('/opt/karen-tools/server_daily.py'),
+FILES = {'contextual_intelligence.py': Path('/opt/karen-tools/contextual_intelligence.py'),
+         'server_daily.py': Path('/opt/karen-tools/server_daily.py'),
          'server_assistant.py': Path('/opt/karen-tools/server_assistant.py'),
          'karen-briefing': Path('/opt/karen-tools/bin/karen-briefing')}
 DATABASE = Path('/var/lib/karen/.openclaw/state/openclaw.sqlite')

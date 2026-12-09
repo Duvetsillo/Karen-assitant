@@ -16,7 +16,8 @@ def main():
     parser.add_argument('--apply', action='store_true')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
-    paths = {'server_daily.py': root / 'server_daily.py',
+    paths = {'contextual_intelligence.py': root / 'contextual_intelligence.py',
+             'server_daily.py': root / 'server_daily.py',
              'server_assistant.py': root / 'server_assistant.py',
              'karen-briefing': root / 'deploy/server/karen-briefing'}
     bundle = {}

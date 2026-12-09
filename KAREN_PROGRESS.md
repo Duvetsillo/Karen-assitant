@@ -1,5 +1,14 @@
 # Karen — repositorio e integración del runtime
 
+## Inteligencia contextual — 2026-12-09
+
+Preparados módulo central, correo interpretado/agrupado, dedupe semántico,
+seguimientos persistentes y propuestas concretas de agenda con geografía privada.
+85 pruebas locales correctas; WhatsApp real conectado y cron intactos por lectura.
+No instalado por prohibición de despliegue de runtime/AGENTS.md. No hay búsquedas
+reales de comida ni escritura en calendario. Detalles y límites en
+[DAILY_INTELLIGENCE.md](runtime/docs/DAILY_INTELLIGENCE.md).
+
 ## Sugerencias y avisos de correo — 2026-12-08
 
 Instalados resúmenes con sugerencias basadas en agenda/correos y monitor nativo

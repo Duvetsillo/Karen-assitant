@@ -112,7 +112,8 @@ class AlertTests(unittest.TestCase):
             'correo': {'messages': [mail(subject='Información general', body='Un mensaje sin plazo.')]}}
         result = daily.build(source, [], NOW, 'morning', session=False)
         self.assertIn('Revisa ingredientes', result['message'])
-        self.assertIn('correo importante número 1', result['message'])
+        self.assertNotIn('correo importante número 1', result['message'])
+        self.assertIn('Información general', result['message'])
         late = daily.build({'calendario': source['calendario'], 'correo': {'messages': []}},
                            [], NOW.replace(hour=18), 'midday', session=False)
         self.assertEqual(late['recommendations'], [])

@@ -108,7 +108,7 @@ class DailyTests(unittest.TestCase):
         for failed, available in [('correo', {'calendario': {'events': []}}),
                                   ('calendario', {'correo': {'messages': []}})]:
             result = daily.build(available, [failed], NOW, 'morning', session=False)
-            self.assertIn('Fuentes no disponibles: ' + failed, result['message'])
+            self.assertIn('No pude consultar ' + failed, result['message'])
             if failed == 'correo':
                 self.assertNotIn('No hay correos', result['message'])
             else:
@@ -118,7 +118,7 @@ class DailyTests(unittest.TestCase):
         data = sources([event(), {'start': 'not-a-date'}])
         data['calendario']['has_more'] = True
         result = build(data)
-        self.assertIn('Consulta parcial: calendario', result['message'])
+        self.assertIn('Quedan datos por consultar en calendario', result['message'])
         self.assertIn('1 eventos con fechas no válidas', result['message'])
 
     def test_all_day_missing_end_timezone_and_overnight(self):
@@ -175,7 +175,7 @@ class DailyTests(unittest.TestCase):
         self.assertEqual(result['recommendations'], [])
 
     def test_source_absence_does_not_claim_project_or_reminder_access(self):
-        self.assertIn('Sin fuente conectada de recordatorios, proyectos y memoria personal.',
+        self.assertNotIn('Sin fuente conectada',
                       build(sources())['message'])
 
     def test_night_mail_requires_explicit_tomorrow_date_and_high_stakes(self):

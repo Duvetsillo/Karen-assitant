@@ -462,3 +462,13 @@ pulsos rojizos por generación y registro real inferior acotado. Build, tres pru
 Node y 15 Python dirigidas correctos. Consulta real 1–12, 38 tokens, 15,868 s;
 web mostró 14 eventos y destellos. Tres tamaños sin overflow/errores JS.
 Desplegado sin reiniciar proxy/gateway/Ollama. Detalles en NEURAL_CORE.md.
+
+
+## Inteligencia contextual — 2026-12-09
+
+Preparados módulo central, correo interpretado/agrupado, dedupe semántico,
+seguimientos persistentes y propuestas concretas de agenda con geografía privada.
+85 pruebas locales correctas; WhatsApp real conectado y cron intactos por lectura.
+No instalado por prohibición de despliegue de runtime/AGENTS.md. No hay búsquedas
+reales de comida ni escritura en calendario. Detalles y límites en
+[DAILY_INTELLIGENCE.md](DAILY_INTELLIGENCE.md).

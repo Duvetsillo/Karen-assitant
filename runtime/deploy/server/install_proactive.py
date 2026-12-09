@@ -33,7 +33,7 @@ def jobs():
 
 
 def install(bundle, apply=False):
-    if os.geteuid() != 0 or set(bundle) != {*EXPECTED, 'server_mail_alerts.py'}:
+    if os.geteuid() != 0 or set(bundle) != {*EXPECTED, 'server_mail_alerts.py', 'contextual_intelligence.py'}:
         raise ValueError('Root and exact reviewed package required')
     data = {}
     for name, entry in bundle.items():
@@ -58,7 +58,7 @@ def install(bundle, apply=False):
     for name, expected in EXPECTED.items():
         if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != expected:
             raise ValueError('Deployed source differs; preserve changes first: ' + name)
-    if (ROOT / 'server_mail_alerts.py').exists():
+    if (ROOT / 'server_mail_alerts.py').exists() or (ROOT / 'contextual_intelligence.py').exists():
         raise ValueError('Unexpected existing mail module')
     report = {'applied': False, 'preserved_jobs': len(before), 'interval_minutes': 5,
               'quiet_hours': '23:30–07:00 America/Santo_Domingo', 'same_whatsapp_destination': True}
@@ -119,4 +119,5 @@ def install(bundle, apply=False):
         for name in EXPECTED:
             (ROOT / name).write_bytes((backup / name).read_bytes())
         (ROOT / 'server_mail_alerts.py').unlink(missing_ok=True)
+        (ROOT / 'contextual_intelligence.py').unlink(missing_ok=True)
         raise

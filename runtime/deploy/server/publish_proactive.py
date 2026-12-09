@@ -13,7 +13,7 @@ def main():
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
     bundle = {}
-    for name in ('server_daily.py', 'server_assistant.py', 'server_mail_alerts.py'):
+    for name in ('server_daily.py', 'server_assistant.py', 'server_mail_alerts.py', 'contextual_intelligence.py'):
         data = (root / name).read_bytes()
         compile(data, name, 'exec')
         bundle[name] = {'data': base64.b64encode(data).decode(), 'sha256': hashlib.sha256(data).hexdigest()}

@@ -100,7 +100,7 @@ class GmailReader:
         if re.search(r'c[oó]digo|verification|authentication|security code|one.time', subject, re.I):
             subject = redact_codes(subject)
             body = redact_codes(body)
-        return {'id': message_id, 'from': public(headers.get('from', '')[:300]),
+        return {'id': message_id, 'thread_id': str(data.get('threadId') or ''), 'from': public(headers.get('from', '')[:300]),
                 'subject': public(subject),
                 'date': public(headers.get('date', '')[:100]),
                 'body': public(body),

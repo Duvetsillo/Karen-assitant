@@ -105,20 +105,40 @@ def scheduled(secrets, store, job_id, now=None, reader=None):
         store.empty(run_id)
         store.cursor(next_token, write=True)
         return None
-    snapshot = normalize({'correo': {**data, 'messages': mail}, 'calendario': {'events': []}}, [], now, 'morning')
-    lines = ['📧 *Correo importante nuevo*', '', *[
-        '• ' + item['subject'] + (' — Extracto del remitente: «' + item['excerpt'] + '»' if item['excerpt'] else '')
-        for item in snapshot['mail']], '',
-        'Te sugiero revisar los detalles y decidir si requiere respuesta. No he realizado ninguna acción.']
+    from contextual_intelligence import group_mail, profile, recommendations, render_mail
+    from server_assistant import calendar_read
+    sources = {'correo': {**data, 'messages': mail}}
+    failures = []
+    try:
+        sources['calendario'] = calendar_read(secrets['icloud'], 'today', now)
+    except Exception:
+        failures.append('calendario')
+    snapshot = normalize(sources, failures, now, 'morning')
+    grouped = group_mail(snapshot['mail'], store.contextual_memory())
+    seen_facts = store.contextual_announced()
+    grouped = [item for item in grouped if (item['thread_key'], item['semantic_hash']) not in seen_facts]
+    if not grouped:
+        store.empty(run_id)
+        store.cursor(next_token, write=True)
+        return None
+    _, feedback, _ = store.context(now.date().isoformat())
+    advice = recommendations(snapshot, grouped, now, profile(),
+                             {row['item_id'] for row in feedback if row['action'] == 'reject'})
+    lines = ['📧 *Novedades importantes*', '', *['• ' + render_mail(item) for item in grouped]]
+    if advice:
+        lines += ['', '📅 *Organización y recomendaciones*', *['• ' + item['text'] for item in advice[:3]]]
+    if failures:
+        lines.append('No pude consultar tu agenda; no puedo confirmar un hueco para estas diligencias.')
     if data.get('has_more'):
-        lines.append('Consulta parcial: hay más correos pendientes de revisar.')
+        lines.append('Quedan más correos por consultar; estas novedades pueden estar incompletas.')
     # A delayed poll must not announce after quiet hours begin or after five minutes of I/O.
     elapsed = time.monotonic() - began
     if elapsed > 300 or (now.timestamp() + elapsed >= now.replace(hour=23, minute=30, second=0).timestamp()):
         return None
     result = {'message': '\n'.join(lines), 'snapshot': snapshot, 'greeting': '', 'farewell': '',
-              'metrics': {'mode': 'deterministic', 'attempts': 0}, 'recommendations': [],
-              'communicated_events': [], 'communicated_mail': [item['id'] for item in snapshot['mail']]}
+              'metrics': {'mode': 'deterministic', 'attempts': 0},
+              'recommendations': [item['id'] for item in advice[:3]],
+              'communicated_events': [], 'communicated_mail': [identity for item in grouped for identity in item['member_ids']]}
     # Prepared alerts are never automatically re-emitted after an uncertain delivery.
     store.finish(run_id, result)
     store.cursor(next_token, write=True)

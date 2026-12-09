@@ -21,7 +21,7 @@ class ProactiveInstallerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             raw = b'# reviewed fixture\n'
-            names = ['server_daily.py', 'server_assistant.py', 'server_mail_alerts.py']
+            names = ['server_daily.py', 'server_assistant.py', 'server_mail_alerts.py', 'contextual_intelligence.py']
             for name in names[:2]:
                 (root / name).write_bytes(raw)
             bundle = {name: {'data': base64.b64encode(raw).decode(),
@@ -48,7 +48,7 @@ class ProactiveInstallerTests(unittest.TestCase):
             with closing(sqlite3.connect(db)) as connection:
                 connection.execute('CREATE TABLE cron_run_receipts (status TEXT)')
             raw = b'# original fixture\n'
-            names = ['server_daily.py', 'server_assistant.py', 'server_mail_alerts.py']
+            names = ['server_daily.py', 'server_assistant.py', 'server_mail_alerts.py', 'contextual_intelligence.py']
             for name in names[:2]:
                 (root / name).write_bytes(raw)
             updated = b'# updated fixture\n'
@@ -75,6 +75,7 @@ class ProactiveInstallerTests(unittest.TestCase):
             for name in names[:2]:
                 self.assertEqual((root / name).read_bytes(), raw)
             self.assertFalse((root / names[2]).exists())
+            self.assertFalse((root / names[3]).exists())
 
 
 if __name__ == '__main__':
