@@ -298,3 +298,34 @@ Siete pruebas del actualizador correctas: incluyen cinco casos nuevos de preflig
 sin escritura, rechazo de deriva/paquete corrupto/trabajo activo, aplicación e
 idempotencia, rollback y conservación de staging preexistente. Aplicación real,
 rollback en Linux y aceptación de la nueva versión permanecen pendientes.
+
+
+## Instalado y aceptado en CT101 — 2026-12-09
+
+Tras autorización explícita del usuario («Autorizo todo»), se aplicó la actualización
+contextual preparada en e1053b1 como excepción puntual a la prohibición de despliegue.
+Instaladas las cuatro fuentes de 6d31008 y el perfil geográfico privado solicitado.
+Respaldo mínimo: `/var/lib/karen/backups/contextual-20261209T171442561790Z`.
+Perfil `/var/lib/karen/contextual_intelligence.json`, propietario root:grupo-karen,
+modo 0440; cinco lugares y zona America/Santo_Domingo. No se publica su contenido.
+
+Aceptación bajo usuario karen y Python del servicio: 80 pruebas sobre las fuentes
+instaladas, cero fallos/errores, con QA y SQLite temporales. Lecturas reales Gmail
+e iCloud sin fallos y cuatro vistas sin transporte: mañana 7 eventos/3 correos/3
+recomendaciones; mediodía 2/3/3; tarde 1/3/3; noche 0/0/0 asuntos seleccionados.
+Cero intentos de modelo; sin extractos crudos en las vistas. Estas vistas se generaron
+como preview; no son mensajes entregados ni prueba de recepción humana.
+
+Comprobación posterior por bytes: already_installed=true y preserved_jobs=8.
+Seis servicios activos; WhatsApp configured/linked/running/connected true. Los
+cuatro resúmenes conservan 07:00, 13:00, 15:00 y 23:30 Santo Domingo, y el monitor
+su horario previo. Sin reinicios, modificaciones de cron, mensajes de prueba ni
+invocaciones scheduled contra estado real para probar. Las siguientes ejecuciones
+nativas utilizan las fuentes instaladas; su recepción futura queda pendiente.
+
+P0/P1 del motor diario/monitor instalados con los límites ya descritos. No se
+añadieron herramientas conversacionales ni permisos de escritura del calendario.
+Pendientes: ofertas reales P2 (perfil sin navegador autorizado), aprendizaje
+conversacional P3, integración del planificador en conversación y fuentes adicionales
+de clima/proyectos/finanzas/incidencias. Rollback fue probado con fallos sintéticos,
+no se ejecutó una restauración de producción innecesaria.

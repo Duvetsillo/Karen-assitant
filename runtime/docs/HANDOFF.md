@@ -622,3 +622,13 @@ Actualizador contextual específico preparado: preflight real sin escritura
 confirma baseline db401de, cuatro fuentes y ocho cron conservados. Siete pruebas
 del instalador correctas. Aplicación pendiente de autorización explícita por la
 prohibición de despliegue de runtime/AGENTS.md; no se alteró el servidor.
+
+
+## Contextual instalado en CT101 — 2026-12-09
+
+Autorización explícita del usuario aplicada. Cuatro fuentes y perfil privado
+instalados con respaldo mínimo; 80 pruebas de fuentes instaladas correctas como
+usuario del servicio. Cuatro previews reales de Gmail/iCloud sin fallos, inferencia
+ni transporte. Bytes/permisos verificados; WhatsApp conectado, seis servicios
+activos y ocho cron conservados, sin reinicios. Recepción futura, conversación,
+escritura de agenda y P2/P3 pendientes. Véase DAILY_INTELLIGENCE.md.
