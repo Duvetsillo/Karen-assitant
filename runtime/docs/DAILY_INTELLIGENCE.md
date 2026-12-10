@@ -366,3 +366,28 @@ no hay conectores ficticios ni precios/ofertas inventados. Reservas, pedidos,
 pagos y cancelaciones no se ejecutan. La integración conversacional aporta datos
 a las herramientas existentes; la calidad de una respuesta humana por WhatsApp
 no se certifica por contratos o por estado de conexión.
+
+
+## Gmail recuperado — 2026-12-10
+
+Consentimiento Google completado por el usuario mediante gog existente, cliente
+original y perfil aislado, exclusivamente Gmail readonly. Token nuevo validado
+con Google y lectura Gmail desde CT101. Se actualizó el refresh token dentro de
+`/etc/karen/integrations.cred` mediante systemd-creds con clave host; iCloud y el
+cliente OAuth se conservaron. Sin credenciales en Git o documentación.
+
+Backup cifrado: `/var/lib/karen/backups/gmail-reauth-20261210T222328895833Z`.
+El primer intento de aplicación abortó antes de modificar credenciales por un
+campo de ordenación SQL incorrecto. El segundo verificó demasiado pronto el
+montaje de credenciales y restauró el respaldo. La aplicación final esperó al
+montaje y confirmó el token cargado. Se reinició únicamente el gateway para
+cargar systemd credentials, incluida restauración del intento intermedio;
+no se presenta como actualización sin interrupción. Los ocho cron se conservaron.
+
+Aceptación como karen: health ok=true, fuentes calendario/correo disponibles,
+cero fallos, cinco eventos y dos correos. Lectura conversacional real Gmail:
+dos mensajes interpretados y calendario completo. WhatsApp linked/running/connected
+true tras reconectar. Sin mensajes de prueba ni escrituras en correo/calendario.
+Export temporal de token eliminado después de verificar la instalación; perfil
+OAuth aislado conservado. Esto cierra el bloqueo invalid_grant observado, sin
+atribuir su causa ni garantizar que Google nunca revoque tokens futuros.

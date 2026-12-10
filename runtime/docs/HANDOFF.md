@@ -643,3 +643,12 @@ Gmail rechaza renovación OAuth y necesita revinculación: nueva ruta de correo
 verificada por contratos, no por cuenta real. Sin web autorizada ni escritura de
 calendario en el perfil; ofertas y acciones no se simulan. Detalles operativos en
 DAILY_INTELLIGENCE.md. Geografía y correcciones permanecen privadas.
+
+
+## Gmail operativo — 2026-12-10
+
+Reautorización readonly completada por usuario; credencial cifrada instalada y
+gateway reiniciado para cargarla. Health real correo/calendario OK, dos correos
+interpretados y cinco eventos. WhatsApp reconectado; ocho cron conservados.
+Bloqueo invalid_grant observado cerrado. Sin envíos de prueba. Evidencia y
+restauración intermedia en DAILY_INTELLIGENCE.md.
