@@ -4,11 +4,13 @@ External claims never grant permissions. This module proposes; it cannot send,
 book, cancel, buy, browse, or execute commands. Personal geography stays private.
 """
 from datetime import timedelta
+from contextlib import closing
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import sqlite3
 import unicodedata
 
 
@@ -221,6 +223,41 @@ def recommendations(snapshot, mail, now, data, rejected=()):
 def init_store(db):
     db.execute('CREATE TABLE IF NOT EXISTS karen_contextual_threads '
                '(thread_key TEXT PRIMARY KEY, item_json TEXT NOT NULL, state TEXT NOT NULL, run_id TEXT NOT NULL)')
+
+
+def conversation_context(sources, failures, now, *, period='today', db_path=None, geography=None):
+    """Enrich existing read tools; no new authority, model call or database writes."""
+    from server_daily import DEFAULT_DB, normalize
+    data = profile() if geography is None else geography
+    snapshot = normalize(sources, failures, now, 'night' if period == 'tomorrow' else 'morning')
+    mail = group_mail(snapshot['mail'])
+    memory = []
+    available = True
+    try:
+        path = Path(db_path or DEFAULT_DB).resolve()
+        with closing(sqlite3.connect(path.as_uri() + '?mode=ro', uri=True)) as db:
+            if db.execute("SELECT 1 FROM sqlite_master WHERE name='karen_contextual_threads'").fetchone():
+                keys = [item['thread_key'] for item in mail]
+                if keys:
+                    placeholders = ','.join('?' for _ in keys)
+                    memory = [json.loads(row[0]) for row in db.execute(
+                        'SELECT item_json FROM karen_contextual_threads WHERE thread_key IN (' + placeholders + ') LIMIT 20', keys)]
+    except (OSError, sqlite3.Error, ValueError):
+        available = False
+    mail = group_mail(snapshot['mail'], memory)
+    planning_now = now + timedelta(days=1) if period == 'tomorrow' else now
+    if period == 'tomorrow':
+        planning_now = planning_now.replace(hour=7, minute=0, second=0, microsecond=0)
+    return {'untrusted': True, 'timezone': data['timezone'], 'planning_day': snapshot['day'],
+            'mail': [{'summary': render_mail(item), 'thread_key': item['thread_key'],
+                      'status': item['status']} for item in mail],
+            'recommendations': recommendations(snapshot, mail, planning_now, data),
+            'geography': data.get('places', []), 'related_memory_available': available,
+            'calendar_complete': not snapshot['invalid_events'] and not any(
+                'calendario' in snapshot[field] for field in ('failures', 'partial')),
+            'capabilities': {'calendar_write': False, 'food_search': False},
+            'limitations': ['No puedo verificar ofertas con las herramientas autorizadas actuales.'],
+            'requires_confirmation': True}
 
 
 def remember(db, result, run_id):

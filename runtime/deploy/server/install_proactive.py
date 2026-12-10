@@ -20,6 +20,7 @@ CONTEXTUAL_BASELINE = {
     'server_daily.py': 'b3ebd420b1ced40e0a53e0bb1d4aaf74c243dcbfec60c7255a3ae310669ae82e',
     'server_assistant.py': '17d626280b8c58cdf9662d68c5382a0c24d3df8b77f13159877101647f2ae69a',
     'server_mail_alerts.py': '3e33adfd820d3b70ec911a727740c0c7faca2192e5619ff8aed845c2c38b565b'}
+CONTEXTUAL_V1 = {'contextual_intelligence.py': '42b0b75d8aeb7987129c6e00916814ce3afc28755b440150aae0c0022c8639e6', 'server_daily.py': 'd137b7cddc8879c5c22922059ca1bfb833bab25b9e106daf8b73cbeea11af699', 'server_assistant.py': 'be90a6071359fcbe8538c56826b221f86daaeea80dcc041950b4965628a12c9c', 'server_mail_alerts.py': 'ef4ae62841778e6ba066e4138a80f84d4f3844b22c99d83f5509b95abca66bbe'}
 PROFILE = Path('/var/lib/karen/contextual_intelligence.json')
 
 
@@ -74,12 +75,14 @@ def update_contextual(bundle, profile_entry, apply=False):
     originals = {name: path.read_bytes() if path.exists() else None for name, path in targets.items()}
     if all(originals[n] == decoded[n] for n in names) and PROFILE.exists() and PROFILE.read_bytes() == raw_profile:
         return {'applied': False, 'already_installed': True, 'preserved_jobs': len(before)}
-    if originals['contextual_intelligence.py'] is not None or PROFILE.exists():
-        raise ValueError('Preserve existing contextual installation before updating')
-    for name, expected in CONTEXTUAL_BASELINE.items():
-        if originals[name] is None or hashlib.sha256(originals[name]).hexdigest() != expected:
+    upgrading = originals['contextual_intelligence.py'] is not None
+    if PROFILE.exists() and PROFILE.read_bytes() != raw_profile:
+        raise ValueError('Preserve corrected private profile before updating')
+    baseline = CONTEXTUAL_V1 if upgrading else CONTEXTUAL_BASELINE
+    for name, expected in baseline.items():
+        if originals[name] is None or hashlib.sha256(originals[name].replace(b'\r\n', b'\n')).hexdigest() != expected:
             raise ValueError('Source differs from reviewed baseline: ' + name)
-    report = {'applied': False, 'baseline': 'db401de', 'source_files': len(names),
+    report = {'applied': False, 'baseline': '6d31008' if upgrading else 'db401de', 'source_files': len(names),
               'private_profile': True, 'preserved_jobs': len(before), 'restarts': 0}
     if not apply:
         return report
@@ -101,8 +104,9 @@ def update_contextual(bundle, profile_entry, apply=False):
         for name in ['contextual_intelligence.py', 'server_assistant.py', 'server_daily.py', 'server_mail_alerts.py']:
             atomic_write(targets[name], decoded[name], 0o644)
             changed.append(name)
-        atomic_write(PROFILE, raw_profile, 0o440, gid=service_gid())
-        changed.append('profile')
+        if not PROFILE.exists():
+            atomic_write(PROFILE, raw_profile, 0o440, gid=service_gid())
+            changed.append('profile')
         if any(targets[n].read_bytes() != decoded[n] for n in names) or PROFILE.read_bytes() != raw_profile:
             raise ValueError('Installed file verification failed')
         if jobs() != before:

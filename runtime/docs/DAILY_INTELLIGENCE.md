@@ -329,3 +329,40 @@ Pendientes: ofertas reales P2 (perfil sin navegador autorizado), aprendizaje
 conversacional P3, integración del planificador en conversación y fuentes adicionales
 de clima/proyectos/finanzas/incidencias. Rollback fue probado con fallos sintéticos,
 no se ejecutó una restauración de producción innecesaria.
+
+
+## Cierre contextual conversacional — 2026-12-10
+
+Las lecturas existentes `karen-read calendar today/tomorrow` y `mail search/read`
+ahora añaden `contextual`: interpretaciones, correlación con hilos persistidos,
+propuestas de agenda, geografía privada, fecha/zona y capacidades reales. No se
+registraron herramientas nuevas ni se amplió la allowlist de exec. La memoria de
+conversación se consulta en SQLite read-only, solo por claves de los mensajes
+recuperados (máximo 20), sin crear una base ausente. En lectura de correo se consulta
+la agenda antes de recomendar; si falla, se impiden propuestas de huecos seguros.
+Los rechazos explícitos existentes perduran entre días; no se infieren rechazos ni
+finalización de tareas desde mensajes externos. Correcciones de geografía siguen
+siendo administrativas sobre el perfil privado, no aprendizaje conversacional libre.
+
+Instalado en CT101 con autorización vigente y backup
+`/var/lib/karen/backups/contextual-20261210T163335546622Z`, sin reinicios ni cambios
+de los ocho cron. Actualizador admite la revisión previa exacta 6d31008 y conserva
+el perfil ya instalado; reconoce LF/CRLF equivalentes para el baseline, manteniendo
+verificación exacta de bytes del paquete final. El primer intento rechazó diferencias
+de finales de línea y no aplicó cambios; se comprobó equivalencia antes de ajustar.
+
+Validación: 93 contratos locales correctos; 82 sobre fuentes instaladas como karen,
+cero fallos/errores. Lectura conversacional real de calendario correcta con contexto
+y cinco lugares. WhatsApp linked/running/connected true. Gmail rechazó renovación
+OAuth en pruebas separadas; la ruta nueva de correo no tiene aceptación real en
+esta fecha. La lógica OAuth no cambió. Requiere revinculación de cuenta; no se
+alteraron credenciales ni se transfirió la cuenta a otro proveedor. No se certifica
+recepción futura de correos o resúmenes completos mientras persista el rechazo.
+
+Límites efectivos comprobados: gateway solo autoriza exec, memory_search,
+memory_get y obsidian_note_propose; no ofrece búsqueda web/browser. El perfil
+lector no autoriza escritura del calendario. P2 permanece sin fuente accesible:
+no hay conectores ficticios ni precios/ofertas inventados. Reservas, pedidos,
+pagos y cancelaciones no se ejecutan. La integración conversacional aporta datos
+a las herramientas existentes; la calidad de una respuesta humana por WhatsApp
+no se certifica por contratos o por estado de conexión.

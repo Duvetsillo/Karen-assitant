@@ -488,3 +488,14 @@ usuario del servicio. Cuatro previews reales de Gmail/iCloud sin fallos, inferen
 ni transporte. Bytes/permisos verificados; WhatsApp conectado, seis servicios
 activos y ocho cron conservados, sin reinicios. Recepción futura, conversación,
 escritura de agenda y P2/P3 pendientes. Véase DAILY_INTELLIGENCE.md.
+
+
+## Cierre viable — 2026-12-10
+
+Contexto integrado e instalado en lecturas conversacionales existentes; rechazos
+explícitos persistentes entre días. 93 pruebas locales y 82 instaladas correctas.
+Calendario real con contexto OK y WhatsApp conectado; ocho cron conservados.
+Gmail rechaza renovación OAuth y necesita revinculación: nueva ruta de correo
+verificada por contratos, no por cuenta real. Sin web autorizada ni escritura de
+calendario en el perfil; ofertas y acciones no se simulan. Detalles operativos en
+DAILY_INTELLIGENCE.md. Geografía y correcciones permanecen privadas.

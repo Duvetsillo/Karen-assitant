@@ -457,7 +457,8 @@ class DailyContext:
             for row in history:
                 row['snapshot']['events'] = [e for e in row['snapshot']['events'] if e['id'] in row['communicated_events']]
                 row['snapshot']['mail'] = [e for e in row['snapshot']['mail'] if e['id'] in row['communicated_mail']]
-            feedback = [dict(row) for row in db.execute('SELECT * FROM karen_daily_feedback WHERE day=?', (day,))]
+            feedback = [dict(row) for row in db.execute(
+                "SELECT * FROM karen_daily_feedback WHERE day=? OR action='reject'", (day,))]
         return history, feedback, recent
 
     def contextual_announced(self):

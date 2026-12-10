@@ -26,6 +26,31 @@ def package(identity='m1', body=None):
 
 
 class ContextualTests(unittest.TestCase):
+    def test_conversation_context_is_read_only_and_honest_about_capabilities(self):
+        with tempfile.TemporaryDirectory() as folder:
+            missing = Path(folder) / 'never-create.sqlite'
+            context = ci.conversation_context(sources([], [package()]), [], NOW,
+                                              db_path=missing, geography=GEO)
+            self.assertFalse(missing.exists())
+            self.assertFalse(context['related_memory_available'])
+            self.assertFalse(context['capabilities']['calendar_write'])
+            self.assertFalse(context['capabilities']['food_search'])
+            self.assertIn('disponible para retiro', context['mail'][0]['summary'])
+            self.assertTrue(context['calendar_complete'])
+            self.assertIn('08:00–08:15', context['recommendations'][0]['text'])
+            partial = ci.conversation_context({'correo': {'messages': [package()]}}, ['calendario'],
+                                             NOW, db_path=missing, geography=GEO)
+            self.assertFalse(partial['calendar_complete'])
+            self.assertNotIn('Hay un hueco', str(partial['recommendations']))
+
+    def test_rejection_survives_next_day(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'state.sqlite'
+            sqlite3.connect(path).close()
+            store = daily.DailyContext(path)
+            store.feedback('2026-12-03', 'pickup:fixture', 'reject')
+            self.assertEqual(store.context('2026-12-04')[1][0]['item_id'], 'pickup:fixture')
+
     def test_pickup_has_claim_details_and_specific_short_slot(self):
         result = daily.build(sources([], [package()]), [], NOW, 'morning', session=False, geography=GEO)
         message = result['message']

@@ -19,6 +19,21 @@ spec.loader.exec_module(installer)
 
 
 class ProactiveInstallerTests(unittest.TestCase):
+    def test_contextual_revision_preserves_existing_private_profile(self):
+        with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
+            root, bundle, entry = self.contextual_fixture(directory, stack)
+            installer.update_contextual(bundle, entry, apply=True)
+            baseline = {name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in bundle}
+            profile_before = (root / 'profile.json').read_bytes()
+            raw = b'# next contextual revision\n'
+            for item in bundle.values():
+                item.update(data=base64.b64encode(raw).decode(), sha256=hashlib.sha256(raw).hexdigest())
+            real_write = installer.atomic_write
+            with patch.object(installer, 'CONTEXTUAL_V1', baseline), patch.object(installer, 'atomic_write', wraps=real_write) as write:
+                self.assertTrue(installer.update_contextual(bundle, entry, apply=True)['applied'])
+                self.assertFalse(any(call.args[0] == installer.PROFILE for call in write.call_args_list))
+            self.assertEqual((root / 'profile.json').read_bytes(), profile_before)
+
     def contextual_fixture(self, directory, stack):
         root = Path(directory)
         original = b'# reviewed baseline\n'

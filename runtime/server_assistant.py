@@ -233,6 +233,10 @@ def main():
         secrets = load_secrets()
         if args.action == 'calendar':
             result = calendar_read(secrets['icloud'], args.period)
+            if args.period in ('today', 'tomorrow'):
+                from contextual_intelligence import conversation_context
+                result['contextual'] = conversation_context({'calendario': result}, [],
+                    datetime.now(TIMEZONE), period=args.period)
         elif args.action == 'mail':
             reader = GmailReader(secrets['gmail'])
             if args.operation == 'read':
@@ -241,6 +245,14 @@ def main():
                 result = reader.read(args.id)
             else:
                 result = reader.search(args.query, args.max)
+            from contextual_intelligence import conversation_context
+            sources = {'correo': result if args.operation == 'search' else {'messages': [result]}}
+            failed = []
+            try:
+                sources['calendario'] = calendar_read(secrets['icloud'], 'today')
+            except Exception:
+                failed.append('calendario')
+            result['contextual'] = conversation_context(sources, failed, datetime.now(TIMEZONE))
         elif args.action == 'health':
             sources, failures = collect_sources(secrets)
             result = {'ok': not failures, 'available': list(sources), 'failed': failures,
