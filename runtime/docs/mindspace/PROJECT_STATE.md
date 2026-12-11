@@ -3,7 +3,10 @@
 <!-- mindspace-v4:start -->
 ## Mindspace v4 local — 2026-12-11
 
-Mapa pixel art original de seis salas, avatar humano, colisiones, teclado/táctil,
+Recreación detallada de la imagen proporcionada, seis salas y sprites separados;
+Karen con pelo suelto/recogido, estilos y expresiones locales etiquetadas. Sin señal
+emocional real conectada; poses automáticas solo por actividad confirmada.
+Avatar humano, colisiones, teclado/táctil,
 capas independientes y vista anterior conservada. Servidores solo admite entrada
 con trabajo individual vivo cruzado entre SQLite y Guardian; nunca impide salir.
 Reuniones siempre accesible. No hay productor real de colaboración confirmada:
@@ -12,7 +15,7 @@ caso grupal probado exclusivamente con datos QA separados y etiquetados.
 Ejecución, checkpoints, pruebas y vuelta segura: [V4.md](V4.md). Lanzador local
 `python -m mindspace.preview --port 8784` desde runtime; credencial en archivo
 local privado indicado por consola. No hay adaptadores ni conexión a producción.
-Cinco contratos Node, 31 pruebas Python (29 correctas, dos omitidas) y nueve grupos de aceptación
+Seis contratos Node, 31 pruebas Python (29 correctas, dos omitidas) y diez grupos de aceptación
 Chromium/escritorio/táctil correctos; cero llamadas al modelo y errores JS.
 Quince archivos previos preservados y comprobados. Commits exclusivamente locales;
 sin push, despliegues ni cambios operativos. Pendiente externo: señal real de

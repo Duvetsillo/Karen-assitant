@@ -1,32 +1,37 @@
 // Geometry is shared by drawing, movement and QA. No tools or model calls.
-export const WIDTH = 768, HEIGHT = 544;
+export const WIDTH = 768, HEIGHT = 512;
 export const ROOMS = [
-  {id:'karen', name:'Karen', x:24,y:32,w:224,h:192, color:'#ba7953', floor:'#875233'},
-  {id:'aqua', name:'Aqua', x:272,y:32,w:224,h:192, color:'#b45ae2', floor:'#55326c'},
-  {id:'rebecca', name:'Rebecca', x:520,y:32,w:224,h:192, color:'#6bb5e4', floor:'#2b4a61'},
-  {id:'office', name:'Mi oficina', x:24,y:320,w:224,h:200, color:'#6cbbae', floor:'#80563e'},
-  {id:'servers', name:'Servidores', x:272,y:320,w:224,h:200, color:'#56bccc', floor:'#2b3d4a'},
-  {id:'meetings', name:'Reuniones', x:520,y:320,w:224,h:200, color:'#dc9864', floor:'#85563a'},
+  {id:'karen', name:'Karen', x:86,y:60,w:192,h:166,entry:177},
+  {id:'aqua', name:'Aqua', x:294,y:60,w:180,h:166,entry:383},
+  {id:'rebecca', name:'Rebecca', x:492,y:60,w:192,h:166,entry:584},
+  {id:'office', name:'Mi oficina', x:54,y:352,w:230,h:132,entry:134},
+  {id:'servers', name:'Servidores', x:298,y:352,w:184,h:132,entry:394},
+  {id:'meetings', name:'Reuniones', x:506,y:352,w:204,h:132,entry:618},
 ];
-export const SPAWN = Object.freeze({x:118,y:452});
-export const HALL = {x:24,y:232,w:720,h:80};
+export const SPAWN = Object.freeze({x:142,y:456});
+export const HALL = {x:36,y:252,w:696,h:76};
 export const FURNITURE = [
-  {x:38,y:48,w:88,h:47}, {x:187,y:48,w:43,h:47}, {x:154,y:130,w:70,h:36},
-  {x:286,y:48,w:40,h:84}, {x:340,y:48,w:136,h:44}, {x:442,y:146,w:36,h:42},
-  {x:536,y:48,w:192,h:48}, {x:688,y:105,w:40,h:92},
-  {x:38,y:340,w:44,h:86}, {x:150,y:402,w:80,h:38},
-  {x:284,y:340,w:44,h:160}, {x:440,y:340,w:44,h:160},
-  {x:538,y:340,w:42,h:54}, {x:564,y:438,w:136,h:48},
+  {x:110,y:68,w:92,h:80},{x:244,y:68,w:32,h:80},{x:186,y:158,w:70,h:38},
+  {x:213,y:190,w:20,h:24},{x:88,y:140,w:25,h:26},
+  {x:296,y:70,w:40,h:90},{x:341,y:75,w:124,h:56},{x:407,y:128,w:64,h:32},
+  {x:427,y:157,w:22,h:24},{x:296,y:193,w:48,h:32},{x:445,y:195,w:29,h:30},
+  {x:532,y:83,w:123,h:84},{x:572,y:162,w:18,h:21},{x:657,y:96,w:28,h:74},
+  {x:493,y:157,w:36,h:68},{x:663,y:177,w:20,h:48},
+  {x:59,y:352,w:53,h:88},{x:174,y:375,w:108,h:49},{x:203,y:424,w:38,h:36},
+  {x:311,y:372,w:50,h:104},{x:425,y:365,w:47,h:65},{x:438,y:439,w:43,h:39},
+  {x:515,y:367,w:32,h:50},{x:557,y:375,w:18,h:42},{x:547,y:429,w:145,h:45},
+  {x:568,y:415,w:28,h:19},{x:636,y:415,w:28,h:19},{x:566,y:467,w:30,h:13},{x:639,y:467,w:30,h:13},
+  {x:78,y:293,w:24,h:35},{x:668,y:293,w:24,h:35},
 ];
 export function contains(r,x,y,pad=0) {
   return x>=r.x+pad && x<=r.x+r.w-pad && y>=r.y+pad && y<=r.y+r.h-pad;
 }
 export function roomAt(x,y) { return ROOMS.find(r=>contains(r,x,y,6))?.id ?? 'hall'; }
 export function door(room) {
-  return {x:room.x+room.w/2-24,y:room.y<232?room.y+room.h-12:300,w:48,h:32};
+  return {x:room.entry-16,y:room.y<252?room.y+room.h-10:316,w:32,h:room.y<252?48:46};
 }
 export function walkable(x,y,from,presence) {
-  const inside = ROOMS.some(r=>contains(r,x,y,8)) || contains(HALL,x,y,6) ||
+  const inside = ROOMS.some(r=>contains(r,x,y,6)) || contains(HALL,x,y,6) ||
     ROOMS.some(r=>contains(door(r),x,y,4));
   if (!inside || FURNITURE.some(r=>contains({x:r.x-4,y:r.y-4,w:r.w+8,h:r.h+8},x,y))) return false;
   // Closing admission never traps an occupant or teleports them away.

@@ -130,6 +130,10 @@ class Handler(LocalHandler):
                   '/v4.mjs': ('v4.mjs', 'text/javascript; charset=utf-8'),
                   '/v4-world.mjs': ('v4-world.mjs', 'text/javascript; charset=utf-8'),
                   '/v4-art.mjs': ('v4-art.mjs', 'text/javascript; charset=utf-8'),
+                  '/v4-visuals.mjs': ('v4-visuals.mjs', 'text/javascript; charset=utf-8'),
+                  '/art/residence-v4.png': ('art/residence-v4.png', 'image/png'),
+                  '/art/characters-v4.png': ('art/characters-v4.png', 'image/png'),
+                  '/art/expressions-v4.png': ('art/expressions-v4.png', 'image/png'),
                   '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
                   '/style.css': ('style.css', 'text/css; charset=utf-8')}
         if path.path in static:

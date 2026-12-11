@@ -22,7 +22,7 @@ async function login(page) {
   page.on('request',r=>{if(r.method()==='POST')calls.push(new URL(r.url()).pathname);});
   await page.goto(server.url+'/v4');await page.locator('#token').fill(server.token);
   await page.locator('#login button').click();await page.locator('#workspace').waitFor({state:'visible'});
-  await page.waitForFunction(()=>document.querySelector('#world-stage').dataset.room==='office');
+  await page.waitForFunction(()=>document.querySelector('#world-stage').dataset.room==='office' && document.querySelector('#world-stage').dataset.artReady==='true');
 }
 async function position(page){return page.locator('#world-stage').evaluate(s=>({x:+s.dataset.playerX,y:+s.dataset.playerY,room:s.dataset.room}));}
 async function go(page,axis,target) {
@@ -51,28 +51,29 @@ async function main() {
   await page.screenshot({path:path.join(output,'desktop.png'),fullPage:true});
   evidence.push('real browser: office spawn and independent map/actor canvases');
   assert.equal(await page.locator('#world-stage canvas').count(),2);
-  await point(page,136,270);
-  for(const [x,y,room] of [[136,184,'karen'],[384,184,'aqua'],[632,184,'rebecca'],[632,404,'meetings'],[136,452,'office']]) {
-    await point(page,x,270);await go(page,'y',y);assert.equal((await position(page)).room,room);
-    await go(page,'y',270);
+  await point(page,134,290);
+  for(const [x,y,room] of [[177,194,'karen'],[383,194,'aqua'],[584,194,'rebecca'],[618,401,'meetings'],[134,456,'office']]) {
+    await point(page,x,290);await go(page,'y',y);assert.equal((await position(page)).room,room);
+    await go(page,'y',290);
   }
   evidence.push('keyboard: all free rooms entered and exited through doors');
-  await go(page,'x',384);await page.keyboard.down('ArrowDown');await page.waitForTimeout(1200);await page.keyboard.up('ArrowDown');
+  await go(page,'x',394);await page.keyboard.down('ArrowDown');await page.waitForTimeout(1200);await page.keyboard.up('ArrowDown');
   assert.notEqual((await position(page)).room,'servers');
   evidence.push('idle: Servers visible and entry blocked, Meetings accessible');
   await state('individual');await expectGate(page,true);await go(page,'y',420);
   assert.equal((await position(page)).room,'servers');
   await page.waitForFunction(()=>document.querySelector('[data-agent-location="karen"]').dataset.location==='servers');
-  await state('idle');await expectGate(page,false);await go(page,'y',270);
+  assert.equal(await page.locator('[data-agent-location="karen"]').getAttribute('data-expression-source'),'activity');
+  await state('idle');await expectGate(page,false);await go(page,'y',290);
   assert.equal((await position(page)).room,'hall');
   evidence.push('individual fixture: entry on work, completion closes entry without trapping player');
   await state('group');await page.waitForFunction(()=>[...document.querySelectorAll('#v4-presence li')].filter(li=>li.dataset.location==='meetings').length===2);
-  await expectGate(page,false);await point(page,632,404);assert.equal((await position(page)).room,'meetings');
+  await expectGate(page,false);await point(page,618,401);assert.equal((await position(page)).room,'meetings');
   await state('unrelated');await page.waitForFunction(()=>[...document.querySelectorAll('#v4-presence li')].filter(li=>li.dataset.location==='servers').length===2);
   assert.equal(await page.locator('[data-location="meetings"]').count(),0);
   evidence.push('QA group: same-task confirmation required; unrelated simultaneous jobs stay in Servers');
-  await go(page,'y',270);await point(page,384,420);
-  await state('outage');await expectGate(page,false);await go(page,'y',270);
+  await go(page,'y',290);await point(page,394,420);
+  await state('outage');await expectGate(page,false);await go(page,'y',290);
   evidence.push('source outage: stale evidence expires and exit remains free');
   await state('idle');await expectGate(page,false);
   const before=await position(page);await page.locator('#message').evaluate(e=>{e.disabled=false;e.focus();});
@@ -83,6 +84,19 @@ async function main() {
   evidence.push('typing does not walk; blur clears held keys');
   await page.locator('#logout').click();await page.locator('#workspace').waitFor({state:'hidden'});
   await login(page);assert.equal((await position(page)).room,'office');
+  await page.getByText('Apariencia y expresiones',{exact:true}).click();
+  const original=await page.locator('#visual-preview').evaluate(c=>c.toDataURL());
+  await page.locator('#visual-hair').selectOption('loose');
+  assert.notEqual(await page.locator('#visual-preview').evaluate(c=>c.toDataURL()),original);
+  await page.locator('#visual-style').selectOption('hologram');await page.locator('#visual-expression').selectOption('happy');
+  assert.equal(await page.locator('[data-agent-location="karen"]').getAttribute('data-expression-source'),'user');
+  await page.screenshot({path:path.join(output,'appearance.png'),fullPage:true});
+  await page.locator('#visual-agent').selectOption('aqua');assert.equal(await page.locator('#visual-style').inputValue(),'pixel');
+  await login(page);assert.equal(await page.locator('#visual-hair').inputValue(),'loose');
+  assert.equal(await page.locator('#visual-style').inputValue(),'hologram');
+  await page.getByText('Apariencia y expresiones',{exact:true}).click();
+  await page.locator('#visual-hair').selectOption('ponytail');await page.locator('#visual-style').selectOption('pixel');await page.locator('#visual-expression').selectOption('auto');
+  evidence.push('appearance: loose hair, independent skins, manual expression labels, persistence and automatic work pose');
   const old=await page.request.get(server.url+'/');assert.equal(old.status(),200);
   assert.ok((await old.text()).includes('La residencia'));evidence.push('logout resets player; previous view retained');
   const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});

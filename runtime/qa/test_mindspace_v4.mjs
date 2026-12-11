@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ROOMS,SPAWN,FURNITURE,roomAt,walkable,movePlayer,projectPresence} from '../mindspace/web/v4-world.mjs';
+import {visualPreferences,visualState} from '../mindspace/web/v4-visuals.mjs';
 
 const idle={serverOpen:false};
 function route(player,points,presence) {
@@ -13,21 +14,21 @@ function route(player,points,presence) {
 }
 test('office spawn, six rooms, all entrances and full return route',()=>{
   assert.equal(ROOMS.length,6);const player={...SPAWN};assert.equal(roomAt(player.x,player.y),'office');
-  route(player,[{x:136,y:452},{x:136,y:270}],idle);
-  for(const [x,y,id] of [[136,184,'karen'],[384,184,'aqua'],[632,184,'rebecca'],[632,404,'meetings'],[136,452,'office']]) {
-    route(player,[{x,y:270},{x,y}],idle);assert.equal(roomAt(player.x,player.y),id);
-    route(player,[{x,y:270}],idle);
+  route(player,[{x:134,y:456},{x:134,y:290}],idle);
+  for(const [x,y,id] of [[177,194,'karen'],[383,194,'aqua'],[584,194,'rebecca'],[618,401,'meetings'],[134,456,'office']]) {
+    route(player,[{x,y:290},{x,y}],idle);assert.equal(roomAt(player.x,player.y),id);
+    route(player,[{x,y:290}],idle);
   }
-  route(player,[{x:384,y:270},{x:384,y:430}],{serverOpen:true});
+  route(player,[{x:394,y:290},{x:394,y:420}],{serverOpen:true});
   assert.equal(roomAt(player.x,player.y),'servers');
-  route(player,[{x:384,y:270}],idle);assert.equal(roomAt(player.x,player.y),'hall');
-  assert.equal(walkable(384,326,{x:384,y:325},idle),false);
+  route(player,[{x:394,y:290}],idle);assert.equal(roomAt(player.x,player.y),'hall');
+  assert.equal(walkable(394,358,{x:394,y:357},idle),false);
 });
 test('walls, furniture, frame clamp and diagonal normalization',()=>{
   assert.equal(walkable(5,270,SPAWN,idle),false);
   for(const r of FURNITURE)assert.equal(walkable(r.x+5,r.y+5,SPAWN,{serverOpen:true}),false);
-  const a={x:380,y:270},b={...a};movePlayer(a,1,0,1,{serverOpen:true});movePlayer(b,1,1,1,{serverOpen:true});
-  assert.ok(Math.abs(Math.hypot(a.x-380,a.y-270)-Math.hypot(b.x-380,b.y-270))<.001);
+  const a={x:380,y:290},b={...a};movePlayer(a,1,0,1,{serverOpen:true});movePlayer(b,1,1,1,{serverOpen:true});
+  assert.ok(Math.abs(Math.hypot(a.x-380,a.y-290)-Math.hypot(b.x-380,b.y-290))<.001);
   assert.ok(a.x-380<=3.8+.001);
 });
 export function fixture(group=false) {
@@ -57,4 +58,16 @@ test('task completion, cancellation and missing guardian immediately close admis
     const s=fixture();s.active_jobs.forEach(j=>j.state=state);assert.equal(projectPresence(s).serverOpen,false);
   }
   const s=fixture();s.guardian.online=false;assert.equal(projectPresence(s).reliable,false);
+});
+test('appearance stays independent; no activity or emotions invented by a chosen expression',()=>{
+  const prefs=visualPreferences({karen:{style:'hologram',hair:'loose',expression:'happy'},aqua:{style:'invalid',hair:'loose',expression:'unknown'}});
+  assert.equal(prefs.karen.hair,'loose');assert.equal(prefs.aqua.style,'pixel');assert.equal(prefs.aqua.hair,'ponytail');
+  const idle=projectPresence({guardian:{online:true,stopped:false,active:[]},agents:[{id:'karen',state:'configured'}]});
+  const chosen=visualState(idle.agents[0],idle,prefs);
+  assert.equal(chosen.source,'user');assert.equal(chosen.expression,'happy');assert.equal(idle.serverOpen,false);
+  const active=projectPresence(fixture());const auto=visualPreferences({});
+  const working=visualState(active.agents[0],active,auto);
+  assert.equal(working.expression,'focused');assert.equal(working.source,'activity');
+  const offline=projectPresence({agents:[{id:'karen',state:'disconnected'}]});
+  assert.equal(visualState(offline.agents[0],offline,auto).note,'Sin señal emocional');
 });

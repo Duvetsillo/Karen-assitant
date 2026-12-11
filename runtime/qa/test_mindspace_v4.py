@@ -39,7 +39,8 @@ class VisualMetadataTests(unittest.TestCase):
                 core=Core(root/'world.sqlite',GuardianClient(internal,service.server_port))
                 try:
                     with running(serve_core(core,operator,0)) as server:
-                        for route in ['/','/v4','/v4.html','/v4.css','/v4.mjs','/v4-world.mjs','/v4-art.mjs']:
+                        for route in ['/','/v4','/v4.html','/v4.css','/v4.mjs','/v4-world.mjs','/v4-art.mjs','/v4-visuals.mjs',
+                                      '/art/residence-v4.png','/art/characters-v4.png','/art/expressions-v4.png']:
                             code,body,headers=http(server,route)
                             self.assertEqual(code,200,route)
                             self.assertNotIn(operator.encode(),body)

@@ -1,15 +1,21 @@
 import {SPAWN,ROOMS,roomAt,movePlayer,projectPresence,WIDTH,HEIGHT} from './v4-world.mjs';
-import {drawMap,drawActors} from './v4-art.mjs';
+import {drawMap,drawActors,drawPortrait,loadArt} from './v4-art.mjs';
+import {visualPreferences,visualState} from './v4-visuals.mjs';
 const stage=document.getElementById('world-stage'),map=document.getElementById('world-map'),canvas=document.getElementById('world-actors');
 const location=document.getElementById('v4-location'),work=document.getElementById('v4-work'),list=document.getElementById('v4-presence');
 const interact=document.getElementById('v4-interact');
 const player={...SPAWN,facing:'down'},keys=new Set(),pointers=new Map();
+const preferenceKey='mindspace.v4.visual.v1';
+let saved;try{saved=JSON.parse(localStorage.getItem(preferenceKey));}catch{}
+const preferences=visualPreferences(saved);
+const visualAgent=document.getElementById('visual-agent'),style=document.getElementById('visual-style'),hair=document.getElementById('visual-hair'),expression=document.getElementById('visual-expression');
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const directions={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 const bindings={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};
-let presence=projectPresence(null),actors=[],frame=0,lastTime=0,step=0,loggedIn=false,lastSnapshot=0,lastRoom='';
+let presence=projectPresence(null),actors=[],frame=0,lastTime=0,step=0,loggedIn=false,lastSnapshot=0,lastRoom='',artReady=false;
 function nearby(){return actors.find(a=>Math.hypot(player.x-a.x,player.y-a.y)<45);}
 function render() {
-  actors=drawActors(canvas,player,presence,step);
+  const [dx,dy]=vector();actors=drawActors(canvas,player,presence,!reducedMotion.matches&&(dx||dy)?step:0,preferences);
   stage.dataset.playerX=player.x.toFixed(2);stage.dataset.playerY=player.y.toFixed(2);
   stage.dataset.room=roomAt(player.x,player.y);stage.dataset.serverOpen=String(presence.serverOpen);
   if(lastRoom!==stage.dataset.room){lastRoom=stage.dataset.room;
@@ -23,7 +29,7 @@ function tick(time){frame=0;if(!loggedIn||document.hidden)return;const [dx,dy]=v
   if(movePlayer(player,dx,dy,dt,presence))step+=dt*12;render();
   if(dx||dy)frame=requestAnimationFrame(tick);else lastTime=0;
 }
-function start(){if(!frame&&loggedIn&&!document.hidden)frame=requestAnimationFrame(tick);}
+function start(){if(!frame&&loggedIn&&artReady&&!document.hidden)frame=requestAnimationFrame(tick);}
 function select(actor){if(actor)document.querySelector(`[data-agent="${actor.id}"]`)?.click();}
 function typing(target){return target.closest?.('input,textarea,select,[contenteditable="true"]');}
 document.addEventListener('keydown',event=>{
@@ -47,9 +53,24 @@ function apply(snapshot){presence=projectPresence(snapshot);drawMap(map,presence
   work.textContent=!presence.reliable?'Estado de trabajo no disponible. Servidores sin admisión; salida libre.':
     presence.serverOpen?'Trabajo individual confirmado: '+presence.individual.join(', ')+'. Servidores abierto; salida libre.':
     'Sin trabajo individual activo confirmado. Servidores cerrado a nuevas entradas; salida libre.';
-  list.replaceChildren(...presence.agents.map(a=>{const li=document.createElement('li');li.dataset.agentLocation=a.id;li.dataset.location=a.location;
-    li.textContent=a.name+' · '+(ROOMS.find(r=>r.id===a.location)?.name??a.location)+' · '+(a.state==='configured'?'Conectada':'Sin conexión');return li;}));
+  updateVisuals();
 }
+function updateVisuals(){
+  list.replaceChildren(...presence.agents.map(a=>{const v=visualState(a,presence,preferences),li=document.createElement('li');
+    li.dataset.agentLocation=a.id;li.dataset.location=a.location;li.dataset.expression=v.expression;li.dataset.expressionSource=v.source;
+    li.textContent=a.name+' · '+(ROOMS.find(r=>r.id===a.location)?.name??a.location)+' · '+v.activity+' · '+v.note;return li;
+  }));
+  const agent=presence.agents.find(a=>a.id===visualAgent.value);
+  drawPortrait(document.getElementById('visual-preview'),agent,presence,preferences);
+  document.getElementById('visual-note').textContent=agent?visualState(agent,presence,preferences).note:'Sin estado conectado; apariencia guardada localmente.';
+}
+function syncFields(){const p=preferences[visualAgent.value];style.value=p.style;hair.value=p.hair;hair.disabled=visualAgent.value!=='karen';expression.value=p.expression;updateVisuals();}
+visualAgent.onchange=syncFields;
+for(const field of [style,hair,expression])field.onchange=()=>{
+  preferences[visualAgent.value]={style:style.value,hair:hair.value,expression:expression.value};
+  updateVisuals();render();
+  try{localStorage.setItem(preferenceKey,JSON.stringify(visualPreferences(preferences)));}catch{document.getElementById('visual-note').textContent+=' No se pudo guardar: cambios solo durante esta sesión.';}
+};
 window.addEventListener('mindspace:snapshot',event=>{const first=!loggedIn;loggedIn=true;lastSnapshot=performance.now();apply(event.detail);if(first)canvas.focus({preventScroll:true});});
 window.addEventListener('mindspace:logout',()=>{loggedIn=false;Object.assign(player,SPAWN);clearInput();apply(null);});
 window.addEventListener('blur',clearInput);
@@ -57,3 +78,5 @@ document.addEventListener('visibilitychange',()=>{clearInput();if(!document.hidd
 // Expire stale evidence even when fetch fails; no stale admission or fake work.
 setInterval(()=>{if(loggedIn&&performance.now()-lastSnapshot>8000&&presence.reliable)apply(null);},1000);
 drawMap(map,presence);render();
+loadArt().then(()=>{artReady=true;stage.dataset.artReady='true';document.getElementById('v4-art-state').hidden=true;drawMap(map,presence);render();syncFields();})
+  .catch(error=>{clearInput();document.getElementById('v4-art-state').textContent=error.message;});

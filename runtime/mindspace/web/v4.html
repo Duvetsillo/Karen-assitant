@@ -33,9 +33,10 @@
     <section class="residence" aria-labelledby="residence-title">
       <div class="section-heading"><h1 id="residence-title">Tu residencia</h1><span>Seis salas · 2D</span></div>
       <p id="v4-location" role="status">Estás en tu oficina.</p>
+      <p id="v4-art-state" role="status">Cargando el escenario y los personajes…</p>
       <div id="world-stage" class="world-stage">
-        <canvas id="world-map" width="768" height="544" aria-hidden="true"></canvas>
-        <canvas id="world-actors" width="768" height="544" tabindex="0" role="application"
+        <canvas id="world-map" width="768" height="512" aria-hidden="true"></canvas>
+        <canvas id="world-actors" width="768" height="512" tabindex="0" role="application"
           aria-label="Mapa caminable de Mindspace. Flechas o WASD para caminar. E para seleccionar un agente cercano."
           aria-describedby="walk-help v4-work"></canvas>
       </div>
@@ -49,6 +50,19 @@
       </div>
       <p id="v4-work" role="status">Esperando estado real. Servidores: salida siempre libre.</p>
       <ul id="v4-presence" aria-label="Ubicación y conexión de los habitantes"></ul>
+      <details class="character-settings"><summary>Apariencia y expresiones</summary>
+        <div class="visual-editor">
+          <canvas id="visual-preview" width="192" height="224" role="img" aria-label="Vista previa de la apariencia elegida"></canvas>
+          <div class="visual-fields">
+            <label for="visual-agent">Personaje</label><select id="visual-agent"><option value="karen">Karen</option><option value="aqua">Aqua</option><option value="rebecca">Rebecca</option></select>
+            <label for="visual-style">Estilo</label><select id="visual-style"><option value="pixel">Pixel art de referencia</option><option value="hologram">Holograma</option><option value="mono">Monocromo</option></select>
+            <label for="visual-hair">Peinado de Karen</label><select id="visual-hair"><option value="ponytail">Recogido</option><option value="loose">Pelo suelto</option></select>
+            <label for="visual-expression">Expresión visual</label><select id="visual-expression"><option value="auto">Automática según actividad real</option><option value="neutral">Neutral</option><option value="happy">Feliz</option><option value="curious">Curiosa</option><option value="focused">Concentrada</option></select>
+          </div>
+        </div>
+        <p id="visual-note" role="status"></p>
+        <p class="quiet">Los cambios de apariencia son locales. Una expresión elegida por ti no es una emoción detectada. No existe señal emocional conectada en este incremento.</p>
+      </details>
       <p class="quiet">Reuniones siempre está abierta. Sin señal confirmada de colaboración no se reúne a los agentes.</p>
       <div class="legacy-map" hidden><div id="rooms"></div><div id="room-presence"></div>
         <h2 id="room-name"></h2><p id="room-description"></p><button id="move" type="button"></button></div>
