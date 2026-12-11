@@ -690,6 +690,14 @@ function OpenClaw() {
   return (
     <>
       <Group title="Modelo para esta conversación"><ModelPicker /></Group>
+      <Group title="Dónde se ejecuta la inteligencia" description="En modo servidor, el PC muestra a Karen y el servidor administra modelos, recursos e inferencia.">
+        <label>Motor de inferencia
+          <select value={s.inferenceLocation} onChange={e => void patch({inferenceLocation:e.target.value as 'local'|'server'})}>
+            <option value="local">Este PC</option>
+            <option value="server">Servidor</option>
+          </select>
+        </label>
+      </Group>
       <Group title="Conectar Karen con OpenClaw" description="Elige dónde está tu Gateway. Karen usa tu instalación y tus permisos de OpenClaw.">
         <div className="gateway-status">
           <Radio size={21} />

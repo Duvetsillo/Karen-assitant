@@ -54,6 +54,8 @@ export class OpenClawAdapter {
   private modelChanging = false;
   private routing = false;
   private routingGeneration=0;
+  private historyMethod: 'chat.history' | 'chat.startup' = 'chat.history';
+  private ownsLocalLease = false;
   private knownRuns = new Set<string>();
   private retiredRuns = new Set<string>();
   private rawText = new Map<string, string>();
@@ -101,7 +103,7 @@ export class OpenClawAdapter {
     const effective = canonical(row?.modelProvider, row?.model) ?? canonical(sessions.defaults?.modelProvider, sessions.defaults?.model);
     const selected = row?.modelOverrideSource === 'user' || row?.modelOverride || row?.providerOverride ? effective : null;
     const selection:ModelSelection = {sessionKey, effective, selected, models, busy: row?.hasActiveRun === true};
-    if(this.modelManager) {
+    if(this.modelManager && this.storage.settings.inferenceLocation !== 'server') {
       try{selection.manager=await this.modelManager.inspect();}
       catch(error){selection.managerError=error instanceof Error?error.message:'Catálogo local no disponible.';}
     }
@@ -173,6 +175,9 @@ export class OpenClawAdapter {
       notifyOnStartupRetry: true,
       onHelloOk: (hello) => {
         if (!current()) return;
+        // Recent gateways subscribe the connection while opening the session.
+        // Negotiate the method; older protocol-4 gateways retain chat.history.
+        this.historyMethod = hello.features.methods.includes('chat.startup') ? 'chat.startup' : 'chat.history';
         this.status({
           state: "connected",
           message: "Conectada a OpenClaw",
@@ -315,7 +320,7 @@ export class OpenClawAdapter {
     if (!client) return;
     try {
       const data = await client.request<{ messages?: unknown[] }>(
-        "chat.history",
+        this.historyMethod,
         { sessionKey, limit: 40 },
       );
       if (client !== this.client || epoch !== this.epoch || sessionKey !== this.sessionKey) return;
@@ -408,7 +413,7 @@ export class OpenClawAdapter {
     let localSelection:ModelSelection;
     try {
       localSelection=await this.models();
-      if(this.modelManager){
+      if(this.modelManager && this.storage.settings.inferenceLocation !== 'server'){
         const choice=await this.modelManager.prepare(localSelection,text,images.length>0);
         if(routingEpoch!==this.epoch||routingGeneration!==this.routingGeneration)throw new Error('La preparación fue cancelada o cambió la conexión.');
         if(choice.id!==localSelection.effective){
@@ -417,7 +422,8 @@ export class OpenClawAdapter {
         if(localSelection.effective!==choice.id)throw new Error('OpenClaw no confirmó el modelo elegido. Actualiza la sesión.');
         if(routingGeneration!==this.routingGeneration)throw new Error('La preparación fue cancelada.');
         await this.modelManager.acquire();
-        if(routingEpoch!==this.epoch||routingGeneration!==this.routingGeneration){this.modelManager.release();throw new Error('La preparación fue cancelada o cambió la conexión.');}
+        this.ownsLocalLease = true;
+        if(routingEpoch!==this.epoch||routingGeneration!==this.routingGeneration){this.modelManager.release();this.ownsLocalLease=false;throw new Error('La preparación fue cancelada o cambió la conexión.');}
       }
     } finally {this.routing=false;}
     if (!localSelection.effective || !isLocalInferenceModel(localSelection.effective))
@@ -632,7 +638,10 @@ export class OpenClawAdapter {
     this.finishRun();
   }
   private finishRun() {
-    this.modelManager?.release();
+    if (this.ownsLocalLease) {
+      this.modelManager?.release();
+      this.ownsLocalLease = false;
+    }
     clearTimeout(this.watchdog);
     this.pending = false;
     this.accepted = false;

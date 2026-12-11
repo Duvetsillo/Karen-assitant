@@ -1,6 +1,6 @@
 {
   "name": "karen-desktop-pet",
-  "version": "1.10.1",
+  "version": "1.10.2",
   "private": true,
   "type": "module",
   "description": "Mascota holográfica de escritorio para OpenClaw",
@@ -33,6 +33,7 @@
     "dev:server": "tsx server/index.ts",
     "audit:source": "node scripts/audit-source.cjs",
     "test:server:browser": "tsx scripts/server-browser-smoke.ts",
+    "test:server:relay": "node --test scripts/test-server-relay.cjs",
     "package": "npm run build && electron-builder --win nsis --x64 --publish never --config.electronDist=node_modules/electron/dist"
   },
   "dependencies": {

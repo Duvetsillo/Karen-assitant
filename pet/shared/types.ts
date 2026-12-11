@@ -76,6 +76,7 @@ export interface Settings extends IntroPreferences, MusicPreferences {
   sleepAfter: number;
   activity: number;
   gatewayUrl: string;
+  inferenceLocation: 'local' | 'server';
   agentId: string;
   authSource: "local" | "stored";
   bubbles: boolean;

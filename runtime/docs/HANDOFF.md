@@ -1,5 +1,13 @@
 # Checkpoint de desarrollo — 2026-11-26
 
+## Cliente PC recuperado — 2026-12-11
+
+Pet 1.10.2 instalado: modo servidor sin preparar modelos del PC, relay SSH
+loopback y suscripción chat.startup. Turno sintético real recibido; 259 pruebas,
+typecheck/build/paquete y contrato del relay correctos. Operación, límites y
+rollback: [DESKTOP_SERVER.md](DESKTOP_SERVER.md). Calendario de escritura y
+optimización CPU general siguen en desarrollo. Mindspace solicitado ahora en 2D.
+
 ## Sugerencias y correo proactivo — 2026-12-08
 
 Instalado en CT101: sugerencias según agenda/correos en los cuatro resúmenes y

@@ -36,6 +36,7 @@ export const defaults: Settings = {
   sleepAfter: 0,
   activity: 0.6,
   gatewayUrl: "ws://127.0.0.1:18789",
+  inferenceLocation: 'local',
   agentId: "main",
   authSource: "local",
   bubbles: true,
@@ -200,6 +201,8 @@ export function validateSettings(
   }
   if (raw.gatewayUrl !== undefined)
     s.gatewayUrl = gatewayAddress(raw.gatewayUrl);
+  if (raw.inferenceLocation === 'local' || raw.inferenceLocation === 'server')
+    s.inferenceLocation = raw.inferenceLocation;
   if (raw.agentId !== undefined) {
     if (!/^[a-zA-Z0-9_-]{1,64}$/.test(raw.agentId))
       throw new Error("Identificador de agente inválido.");

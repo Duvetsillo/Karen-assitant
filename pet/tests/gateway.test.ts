@@ -28,7 +28,7 @@ async function until(check: () => boolean, timeout = 4000) {
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
 }
-async function setup(core?: { appendOpenClawTurn(sessionKey: string, runId: string, prompt: string, answer: string): void }, manager?:TurnModels,scope:'shared'|'desktop'='shared') {
+async function setup(core?: { appendOpenClawTurn(sessionKey: string, runId: string, prompt: string, answer: string): void }, manager?:TurnModels,scope:'shared'|'desktop'='shared', startup=false, inferenceLocation:'local'|'server'='local') {
   const server = new WebSocketServer({ port: 0, host: "127.0.0.1" });
   await new Promise<void>((resolve) => server.once("listening", resolve));
   const address = server.address();
@@ -58,7 +58,7 @@ async function setup(core?: { appendOpenClawTurn(sessionKey: string, runId: stri
   let delayedSend: { id: string; payload: unknown } | undefined;
   const adapter = new OpenClawAdapter(
     {
-      settings: { ...defaults,conversationScope:scope, gatewayUrl: `ws://127.0.0.1:${address.port}` },
+      settings: { ...defaults,conversationScope:scope, inferenceLocation, gatewayUrl: `ws://127.0.0.1:${address.port}` },
       credential: () => ({ token: "test-only-bootstrap" }),
       hostDeps: () => ({
         loadOrCreateDeviceIdentity: () => identity,
@@ -119,7 +119,7 @@ async function setup(core?: { appendOpenClawTurn(sessionKey: string, runId: stri
           protocol: 4,
           server: { version: "test-fixture", connId: "test" },
           features: {
-            methods: ["chat.send", "chat.history", "chat.abort"],
+            methods: ["chat.send", "chat.history", "chat.abort", ...(startup ? ['chat.startup'] : [])],
             events: ["chat", "agent"],
           },
           snapshot: {
@@ -141,6 +141,7 @@ async function setup(core?: { appendOpenClawTurn(sessionKey: string, runId: stri
         };
       }
       if (req.method === "chat.history") payload = { messages: [] };
+      if (req.method === 'chat.startup') payload = {messages: []};
       if (req.method === 'models.list') payload = {models: [
         {id:'test-small', name:'Small', provider:'ollama', available:true},
         {id:'test-large', name:'Large', provider:'ollama', available:true},
@@ -199,6 +200,23 @@ async function setup(core?: { appendOpenClawTurn(sessionKey: string, runId: stri
   };
 }
 describe("adaptador contra servidor de contrato WebSocket", () => {
+  it('leaves model admission and routing on the server without inspecting PC inference',async()=>{
+    const manager:TurnModels={inspect:vi.fn(),prepare:vi.fn(),acquire:vi.fn(),release:vi.fn()};
+    const t=await setup(undefined,manager,'shared',true,'server');
+    await t.adapter.send('Synthetic user input');
+    expect(t.requests.some(r=>r.method==='chat.send')).toBe(true);
+    expect(manager.inspect).not.toHaveBeenCalled();
+    expect(manager.prepare).not.toHaveBeenCalled();
+    expect(manager.acquire).not.toHaveBeenCalled();
+    t.adapter.disconnect();
+    expect(manager.release).not.toHaveBeenCalled();
+  });
+  it('opens a subscribed chat when the gateway advertises startup',async()=>{
+    const t=await setup(undefined,undefined,'desktop',true);
+    await until(()=>t.requests.some(r=>r.method==='chat.startup'));
+    expect(t.requests.find(r=>r.method==='chat.startup')!.params.sessionKey).toBe('agent:main:karen-desktop');
+    expect(t.requests.some(r=>r.method==='chat.history')).toBe(false);
+  });
   it('keeps desktop history and model edits in their own session',async()=>{
     const t=await setup(undefined,undefined,'desktop');
     expect(t.adapter.sessionKey).toBe('agent:main:karen-desktop');

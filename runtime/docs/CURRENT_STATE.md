@@ -1,5 +1,12 @@
 # Estado comprobado — 2026-11-26
 
+## Cliente PC — 2026-12-11
+
+Desktop Pet 1.10.2 conectado a CT101 mediante relay SSH local autenticado.
+Recepción real de un turno breve verificada. Modo servidor omite gestión de modelos
+Windows; no usa su GPU. 259 pruebas y empaquetado correctos. Detalles y límites:
+[DESKTOP_SERVER.md](DESKTOP_SERVER.md). No extrapolar el turno de 0,552 s a tareas LLM.
+
 ## Sugerencias y avisos Gmail — 2026-12-08
 
 Resúmenes con sugerencias fundamentadas en agenda/correos, sin inferencia.
