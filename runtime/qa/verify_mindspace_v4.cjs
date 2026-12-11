@@ -51,6 +51,23 @@ async function main() {
   await page.screenshot({path:path.join(output,'desktop.png'),fullPage:true});
   evidence.push('real browser: office spawn and independent map/actor canvases');
   assert.equal(await page.locator('#world-stage canvas').count(),2);
+  const walkEvidence=[];
+  for(const [key,direction,row] of [['ArrowRight','right',2],['ArrowDown','down',0],['ArrowLeft','left',1],['ArrowUp','up',3]]){
+    await page.keyboard.down(key);await page.waitForTimeout(90);
+    const first=await page.locator('#world-stage').evaluate(s=>({facing:s.dataset.facing,walking:s.dataset.walking,frame:+s.dataset.walkFrame}));
+    await page.waitForTimeout(110);const second=await page.locator('#world-stage').evaluate(s=>+s.dataset.walkFrame);
+    assert.equal(first.facing,direction);assert.equal(first.walking,'true');
+    assert.equal(Math.floor(first.frame/4),row);assert.notEqual(first.frame,second);
+    await page.keyboard.up(key);
+    const stopped=await page.locator('#world-stage').evaluate(s=>({facing:s.dataset.facing,walking:s.dataset.walking,frame:+s.dataset.walkFrame,x:s.dataset.playerX,y:s.dataset.playerY}));
+    assert.equal(stopped.facing,direction);assert.equal(stopped.walking,'false');assert.equal(stopped.frame,row*4);
+    await page.waitForTimeout(100);assert.deepEqual(await page.locator('#world-stage').evaluate(s=>({facing:s.dataset.facing,walking:s.dataset.walking,frame:+s.dataset.walkFrame,x:s.dataset.playerX,y:s.dataset.playerY})),stopped);
+    walkEvidence.push(direction);
+  }
+  evidence.push('directional walk: real frames in all four directions, stationary last-facing idle');
+  if(process.argv.includes('--walk-only')){
+    assert.deepEqual(errors,[]);console.log(JSON.stringify({walkCheckpoint:true,directions:walkEvidence,errors:0}));return;
+  }
   await point(page,134,290);
   for(const [x,y,room] of [[177,194,'karen'],[383,194,'aqua'],[584,194,'rebecca'],[618,401,'meetings'],[134,456,'office']]) {
     await point(page,x,290);await go(page,'y',y);assert.equal((await position(page)).room,room);

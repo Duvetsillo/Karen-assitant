@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ROOMS,SPAWN,FURNITURE,roomAt,walkable,movePlayer,projectPresence} from '../mindspace/web/v4-world.mjs';
 import {visualPreferences,visualState} from '../mindspace/web/v4-visuals.mjs';
+import {walkFrame} from '../mindspace/web/v4-art.mjs';
 
 const idle={serverOpen:false};
 function route(player,points,presence) {
@@ -70,4 +71,13 @@ test('appearance stays independent; no activity or emotions invented by a chosen
   assert.equal(working.expression,'focused');assert.equal(working.source,'activity');
   const offline=projectPresence({agents:[{id:'karen',state:'disconnected'}]});
   assert.equal(visualState(offline.agents[0],offline,auto).note,'Sin señal emocional');
+});
+test('four directional walk cycles use travelled distance and settle in last facing',()=>{
+  for(const [direction,row] of [['down',0],['left',1],['right',2],['up',3]]){
+    assert.equal(walkFrame(direction,false,999),row*4);
+    assert.deepEqual([0,8,16,24,32].map(d=>walkFrame(direction,true,d)),[1,2,3,2,1].map(f=>row*4+f));
+  }
+  const player={x:142,y:456,facing:'down'};
+  movePlayer(player,1,0,1/60,{serverOpen:false});const facing=player.facing;
+  movePlayer(player,0,0,1/60,{serverOpen:false});assert.equal(player.facing,facing);
 });

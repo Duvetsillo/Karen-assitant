@@ -1,6 +1,6 @@
 import {WIDTH,HEIGHT} from './v4-world.mjs';
 import {visualState} from './v4-visuals.mjs';
-let environment,atlas,expressionAtlas,frames,expressionFrames;
+let environment,atlas,expressionAtlas,frames,expressionFrames,walkHeight;
 const columns={user:0,karen:1,aqua:2,rebecca:3};
 function image(url){return new Promise((resolve,reject)=>{
   const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('No se pudo cargar el arte local. Recarga la pagina.'));img.src=url;
@@ -15,14 +15,19 @@ function textureFrames(img,rows){
       if(pixels[((row*ch+y)*img.width+col*cw+x)*4+3]>180){left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x);bottom=Math.max(bottom,y);}
     }
     if(right<=left||bottom<=top)throw new Error('Atlas de personajes invalido.');
+    const anchorX=col*cw+cw/2,anchorY=row*ch+bottom;
     left=Math.max(0,left-8);top=Math.max(0,top-8);right=Math.min(cw,right+8);bottom=Math.min(ch,bottom+8);
-    result.push({x:col*cw+left,y:row*ch+top,w:right-left,h:bottom-top});
+    result.push({x:col*cw+left,y:row*ch+top,w:right-left,h:bottom-top,anchorX,anchorY});
   }
   return result;
 }
 export async function loadArt(){
   [environment,atlas,expressionAtlas]=await Promise.all([image('/art/residence-v4.png'),image('/art/characters-v4.png'),image('/art/expressions-v4.png')]);
-  frames=textureFrames(atlas,2);expressionFrames=textureFrames(expressionAtlas,4);
+  frames=textureFrames(atlas,4);walkHeight=Math.max(...frames.map(f=>f.h));expressionFrames=textureFrames(expressionAtlas,4);
+}
+export function walkFrame(facing,walking,distance){
+  const row={down:0,left:1,right:2,up:3}[facing]??0;
+  return row*4+(walking?[1,2,3,2][Math.floor(Math.max(0,distance)/8)%4]:0);
 }
 export function drawMap(canvas,presence){
   const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;c.clearRect(0,0,WIDTH,HEIGHT);
@@ -32,7 +37,7 @@ export function drawMap(canvas,presence){
 }
 function sprite(c,actor,step,height){
   if(!frames)return;
-  let img=atlas,frame=frames[(actor.id==='user'&&step!==0&&Math.floor(step)%2?4:0)+columns[actor.id]];
+  let img=atlas,frame=frames[walkFrame(actor.facing,actor.walking,actor.distance??0)];
   if(actor.id!=='user'){
     img=expressionAtlas;
     const col=actor.id==='karen'?(actor.visual.hair==='loose'?0:1):columns[actor.id];
@@ -41,10 +46,13 @@ function sprite(c,actor,step,height){
   }
   const h=height??(actor.id==='user'?64:49),w=Math.round(h*frame.w/frame.h);
   c.save();c.translate(Math.round(actor.x),Math.round(actor.y));
-  if(actor.id==='user'&&actor.facing==='left')c.scale(-1,1);
   if(actor.visual?.style==='hologram'){c.filter='grayscale(1) sepia(1) saturate(4) hue-rotate(125deg)';c.globalAlpha=.76;}
   if(actor.visual?.style==='mono')c.filter='grayscale(1)';
-  c.drawImage(img,frame.x,frame.y,frame.w,frame.h,-w/2,-h,w,h);c.restore();
+  if(actor.id==='user'){
+    const scale=h/walkHeight;
+    c.drawImage(img,frame.x,frame.y,frame.w,frame.h,-(frame.anchorX-frame.x)*scale,-(frame.anchorY-frame.y)*scale,frame.w*scale,frame.h*scale);
+  } else c.drawImage(img,frame.x,frame.y,frame.w,frame.h,-w/2,-h,w,h);
+  c.restore();
 }
 export function drawActors(canvas,player,presence,step=0,preferences={}){
   const c=canvas.getContext('2d');c.clearRect(0,0,WIDTH,HEIGHT);c.imageSmoothingEnabled=false;

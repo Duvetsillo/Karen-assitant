@@ -12,7 +12,7 @@ No se editaron PNG con Python; solo se comprobaron dimensiones/transparencia.
 | Archivo | Formato | Contenido |
 | --- | --- | --- |
 | residence-v4.png | 1536×1024 RGB | Escenario recreado, sin personas ni bocadillos |
-| characters-v4.png | 1536×1024 RGBA, 4×2 | Dayver/Karen/Aqua/Rebecca; neutral y paso de caminar |
+| characters-v4.png | 1536×1024 RGBA, 4×4 | Dayver: abajo/izquierda/derecha/espalda; reposo y tres frames de paso |
 | expressions-v4.png | 1536×1024 RGBA, 4×4 | Karen suelto/Karen recogido/Aqua/Rebecca; neutral/feliz/curiosa/concentrada |
 
 El mapa y los personajes se dibujan en canvases distintos. Los rectángulos de
@@ -21,6 +21,13 @@ del mundo; colisiones calibradas a puertas, mesas, estanterías, sillas y racks.
 No se usa la captura original con personajes incrustados como fondo jugable.
 El escenario contiene los letreros/muebles; las señales de admisión son overlays
 deterministas. Si los recursos fallan se informa y se impide caminar a ciegas.
+
+Actualización de movimiento: Dayver conserva identidad, ropa y taza; atlas
+direccional generado tomando el sprite vigente como referencia. Prompt: lámina
+4×4, filas frente/perfil izquierdo/perfil derecho/espalda; columnas reposo, paso
+izquierdo, contacto y paso derecho; pies alineados, escala constante, sin vapor
+incrustado, sin mapa y transparencia real. Los sprites de las fundadoras continúan
+en `expressions-v4.png`. El mapa no se regenera. Detalle: `V4_MOTION.md`.
 
 ## Prompts aplicados
 

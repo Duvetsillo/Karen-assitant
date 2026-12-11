@@ -1,10 +1,10 @@
 import {SPAWN,ROOMS,roomAt,movePlayer,projectPresence,WIDTH,HEIGHT} from './v4-world.mjs';
-import {drawMap,drawActors,drawPortrait,loadArt} from './v4-art.mjs';
+import {drawMap,drawActors,drawPortrait,loadArt,walkFrame} from './v4-art.mjs';
 import {visualPreferences,visualState} from './v4-visuals.mjs';
 const stage=document.getElementById('world-stage'),map=document.getElementById('world-map'),canvas=document.getElementById('world-actors');
 const location=document.getElementById('v4-location'),work=document.getElementById('v4-work'),list=document.getElementById('v4-presence');
 const interact=document.getElementById('v4-interact');
-const player={...SPAWN,facing:'down'},keys=new Set(),pointers=new Map();
+const player={...SPAWN,facing:'down',walking:false,distance:0},keys=new Set(),pointers=new Map();
 const preferenceKey='mindspace.v4.visual.v1';
 let saved;try{saved=JSON.parse(localStorage.getItem(preferenceKey));}catch{}
 const preferences=visualPreferences(saved);
@@ -17,16 +17,23 @@ function nearby(){return actors.find(a=>Math.hypot(player.x-a.x,player.y-a.y)<45
 function render() {
   const [dx,dy]=vector();actors=drawActors(canvas,player,presence,!reducedMotion.matches&&(dx||dy)?step:0,preferences);
   stage.dataset.playerX=player.x.toFixed(2);stage.dataset.playerY=player.y.toFixed(2);
+  stage.dataset.facing=player.facing;stage.dataset.walking=String(player.walking);
+  stage.dataset.walkFrame=String(walkFrame(player.facing,player.walking,player.distance));
   stage.dataset.room=roomAt(player.x,player.y);stage.dataset.serverOpen=String(presence.serverOpen);
   if(lastRoom!==stage.dataset.room){lastRoom=stage.dataset.room;
     location.textContent='Estás en '+(ROOMS.find(r=>r.id===lastRoom)?.name??'el pasillo')+'.';}
   interact.disabled=!nearby();
 }
-function clearInput(){keys.clear();pointers.clear();for(const b of document.querySelectorAll('[data-direction]'))b.setAttribute('aria-pressed','false');cancelAnimationFrame(frame);frame=0;lastTime=0;render();}
+function clearInput(){keys.clear();pointers.clear();player.walking=false;for(const b of document.querySelectorAll('[data-direction]'))b.setAttribute('aria-pressed','false');cancelAnimationFrame(frame);frame=0;lastTime=0;render();}
+function settle(){const [dx,dy]=vector();if(!dx&&!dy){player.walking=false;render();}}
 function vector(){let x=0,y=0;for(const direction of [...keys,...pointers.values()]){const d=directions[direction];x+=d[0];y+=d[1];}return [Math.sign(x),Math.sign(y)];}
 function tick(time){frame=0;if(!loggedIn||document.hidden)return;const [dx,dy]=vector();
   const dt=lastTime?(time-lastTime)/1000:1/60;lastTime=time;
-  if(movePlayer(player,dx,dy,dt,presence))step+=dt*12;render();
+  const beforeX=player.x,beforeY=player.y;
+  movePlayer(player,dx,dy,dt,presence);
+  const distance=Math.hypot(player.x-beforeX,player.y-beforeY);
+  player.walking=distance>0;player.distance+=distance;
+  if(player.walking)step+=dt*12;render();
   if(dx||dy)frame=requestAnimationFrame(tick);else lastTime=0;
 }
 function start(){if(!frame&&loggedIn&&artReady&&!document.hidden)frame=requestAnimationFrame(tick);}
@@ -38,10 +45,10 @@ document.addEventListener('keydown',event=>{
   if(direction){event.preventDefault();keys.add(direction);start();}
   else if(event.key.toLowerCase()==='e'&&!event.repeat)select(nearby());
 });
-document.addEventListener('keyup',event=>{const d=bindings[event.key]??bindings[event.key.toLowerCase()];if(d)keys.delete(d);});
+document.addEventListener('keyup',event=>{const d=bindings[event.key]??bindings[event.key.toLowerCase()];if(d)keys.delete(d);settle();});
 for(const button of document.querySelectorAll('[data-direction]')){
   button.addEventListener('pointerdown',event=>{if(!loggedIn)return;event.preventDefault();button.setPointerCapture(event.pointerId);pointers.set(event.pointerId,button.dataset.direction);button.setAttribute('aria-pressed','true');start();});
-  const release=event=>{pointers.delete(event.pointerId);button.setAttribute('aria-pressed','false');};
+  const release=event=>{pointers.delete(event.pointerId);button.setAttribute('aria-pressed','false');settle();};
   for(const name of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(name,release);
 }
 canvas.addEventListener('pointerdown',event=>{canvas.focus();const r=canvas.getBoundingClientRect();
