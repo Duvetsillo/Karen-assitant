@@ -1,0 +1,112 @@
+/* Local browser acceptance. Synthetic presence stays in the dedicated QA server. */
+const {chromium}=require('../../pet/node_modules/playwright');
+const {spawn}=require('node:child_process');
+const {once}=require('node:events');
+const fs=require('node:fs');
+const path=require('node:path');
+const assert=require('node:assert/strict');
+const runtime=path.dirname(__dirname);
+const output=path.resolve(runtime,'../.private/mindspace-v4-qa');
+fs.mkdirSync(output,{recursive:true});
+const child=spawn(process.env.KAREN_QA_PYTHON||'python',[path.join(__dirname,'serve_mindspace_v4_fixture.py')],
+  {cwd:runtime,windowsHide:true,stdio:['ignore','pipe','pipe']});
+let server,browser;
+const errors=[],evidence=[],calls=[];
+async function state(scenario) {
+  const response=await fetch(server.url+'/__qa/state',{method:'POST',
+    headers:{Authorization:'Bearer '+server.token,'Content-Type':'application/json'},body:JSON.stringify({scenario})});
+  assert.equal(response.status,200);
+}
+async function login(page) {
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('request',r=>{if(r.method()==='POST')calls.push(new URL(r.url()).pathname);});
+  await page.goto(server.url+'/v4');await page.locator('#token').fill(server.token);
+  await page.locator('#login button').click();await page.locator('#workspace').waitFor({state:'visible'});
+  await page.waitForFunction(()=>document.querySelector('#world-stage').dataset.room==='office');
+}
+async function position(page){return page.locator('#world-stage').evaluate(s=>({x:+s.dataset.playerX,y:+s.dataset.playerY,room:s.dataset.room}));}
+async function go(page,axis,target) {
+  const start=await position(page),positive=target>start[axis];
+  if(Math.abs(target-start[axis])<2)return;
+  const key=axis==='x'?(positive?'ArrowRight':'ArrowLeft'):(positive?'ArrowDown':'ArrowUp');
+  await page.keyboard.down(key);
+  try { await page.waitForFunction(({axis,target,positive})=>{
+    const s=document.querySelector('#world-stage'),value=+(axis==='x'?s.dataset.playerX:s.dataset.playerY);
+    return positive?value>=target-1:value<=target+1;
+  },{axis,target,positive},{timeout:10000}); }
+  finally {await page.keyboard.up(key);}
+}
+async function point(page,x,y){await go(page,'x',x);await go(page,'y',y);}
+async function expectGate(page,value){await page.waitForFunction(v=>document.querySelector('#world-stage').dataset.serverOpen===String(v),value);}
+async function main() {
+  let buffer='';
+  server=await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(new Error('QA server startup timed out')),10000);
+    child.once('error',reject);child.once('exit',code=>{if(!server)reject(new Error('QA server exited '+code));});
+    child.stdout.on('data',chunk=>{buffer+=chunk.toString();if(buffer.includes('\n')){clearTimeout(timer);resolve(JSON.parse(buffer.split('\n')[0]));}});
+  });
+  browser=await chromium.launch({headless:true});
+  const page=await browser.newPage({viewport:{width:1440,height:1100}});
+  await login(page);assert.equal((await position(page)).room,'office');
+  await page.screenshot({path:path.join(output,'desktop.png'),fullPage:true});
+  evidence.push('real browser: office spawn and independent map/actor canvases');
+  assert.equal(await page.locator('#world-stage canvas').count(),2);
+  await point(page,136,270);
+  for(const [x,y,room] of [[136,184,'karen'],[384,184,'aqua'],[632,184,'rebecca'],[632,404,'meetings'],[136,452,'office']]) {
+    await point(page,x,270);await go(page,'y',y);assert.equal((await position(page)).room,room);
+    await go(page,'y',270);
+  }
+  evidence.push('keyboard: all free rooms entered and exited through doors');
+  await go(page,'x',384);await page.keyboard.down('ArrowDown');await page.waitForTimeout(1200);await page.keyboard.up('ArrowDown');
+  assert.notEqual((await position(page)).room,'servers');
+  evidence.push('idle: Servers visible and entry blocked, Meetings accessible');
+  await state('individual');await expectGate(page,true);await go(page,'y',420);
+  assert.equal((await position(page)).room,'servers');
+  await page.waitForFunction(()=>document.querySelector('[data-agent-location="karen"]').dataset.location==='servers');
+  await state('idle');await expectGate(page,false);await go(page,'y',270);
+  assert.equal((await position(page)).room,'hall');
+  evidence.push('individual fixture: entry on work, completion closes entry without trapping player');
+  await state('group');await page.waitForFunction(()=>[...document.querySelectorAll('#v4-presence li')].filter(li=>li.dataset.location==='meetings').length===2);
+  await expectGate(page,false);await point(page,632,404);assert.equal((await position(page)).room,'meetings');
+  await state('unrelated');await page.waitForFunction(()=>[...document.querySelectorAll('#v4-presence li')].filter(li=>li.dataset.location==='servers').length===2);
+  assert.equal(await page.locator('[data-location="meetings"]').count(),0);
+  evidence.push('QA group: same-task confirmation required; unrelated simultaneous jobs stay in Servers');
+  await go(page,'y',270);await point(page,384,420);
+  await state('outage');await expectGate(page,false);await go(page,'y',270);
+  evidence.push('source outage: stale evidence expires and exit remains free');
+  await state('idle');await expectGate(page,false);
+  const before=await position(page);await page.locator('#message').evaluate(e=>{e.disabled=false;e.focus();});
+  await page.keyboard.type('wasd e');assert.deepEqual(await position(page),before);
+  await page.locator('#world-actors').focus();await page.keyboard.down('ArrowRight');await page.waitForTimeout(150);
+  await page.evaluate(()=>window.dispatchEvent(new Event('blur')));const stopped=await position(page);
+  await page.waitForTimeout(150);assert.deepEqual(await position(page),stopped);await page.keyboard.up('ArrowRight');
+  evidence.push('typing does not walk; blur clears held keys');
+  await page.locator('#logout').click();await page.locator('#workspace').waitFor({state:'hidden'});
+  await login(page);assert.equal((await position(page)).room,'office');
+  const old=await page.request.get(server.url+'/');assert.equal(old.status(),200);
+  assert.ok((await old.text()).includes('La residencia'));evidence.push('logout resets player; previous view retained');
+  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  const mobile=await context.newPage();await login(mobile);
+  assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  const up=mobile.locator('[data-direction="up"]');await up.scrollIntoViewIfNeeded();
+  const box=await up.boundingBox(),cdp=await context.newCDPSession(mobile);
+  const start=await position(mobile),touch={x:box.x+box.width/2,y:box.y+box.height/2,id:1};
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touch]});await mobile.waitForTimeout(2600);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await mobile.waitForTimeout(80);
+  const end=await position(mobile);assert.ok(end.y<start.y-150);assert.equal(end.room,'hall');
+  await mobile.waitForTimeout(120);assert.deepEqual(await position(mobile),end);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touch]});await mobile.waitForTimeout(100);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});await mobile.waitForTimeout(80);
+  const cancelled=await position(mobile);await mobile.waitForTimeout(120);assert.deepEqual(await position(mobile),cancelled);
+  await mobile.screenshot({path:path.join(output,'mobile.png'),fullPage:true});
+  evidence.push('390px mobile: actual CDP touch movement/release/cancel, no horizontal overflow');
+  assert.deepEqual(errors,[]);assert.equal(calls.includes('/api/chat'),false);
+  fs.writeFileSync(path.join(output,'results.json'),JSON.stringify({passed:true,evidence,errors,modelRequests:0},null,2));
+  console.log(JSON.stringify({passed:true,checks:evidence.length,errors:errors.length,modelRequests:0,artifacts:output}));
+}
+main().catch(error=>{console.error(error.message);process.exitCode=1;}).finally(async()=>{
+  if(browser)await browser.close();
+  if(server){try{await fetch(server.url+'/__qa/shutdown',{method:'POST',headers:{Authorization:'Bearer '+server.token,'Content-Type':'application/json'},body:'{}'});}catch{}}
+  const timer=setTimeout(()=>child.kill(),2500);timer.unref();
+  if(child.exitCode===null)await once(child,'exit');clearTimeout(timer);
+});
