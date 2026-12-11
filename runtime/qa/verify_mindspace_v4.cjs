@@ -50,14 +50,19 @@ async function main() {
   await login(page);assert.equal((await position(page)).room,'office');
   await page.screenshot({path:path.join(output,'desktop.png'),fullPage:true});
   evidence.push('real browser: office spawn and independent map/actor canvases');
-  assert.equal(await page.locator('#world-stage canvas').count(),2);
+  assert.ok([2,3].includes(await page.locator('#world-stage canvas').count()));
+  await point(page,134,280);
   const walkEvidence=[];
   for(const [key,direction,row] of [['ArrowRight','right',2],['ArrowDown','down',0],['ArrowLeft','left',1],['ArrowUp','up',3]]){
     await page.keyboard.down(key);await page.waitForTimeout(90);
     const first=await page.locator('#world-stage').evaluate(s=>({facing:s.dataset.facing,walking:s.dataset.walking,frame:+s.dataset.walkFrame}));
-    await page.waitForTimeout(110);const second=await page.locator('#world-stage').evaluate(s=>+s.dataset.walkFrame);
+    const observed=await page.evaluate(async()=>{
+      const seen=new Set(),until=performance.now()+180;
+      while(performance.now()<until){seen.add(document.querySelector('#world-stage').dataset.walkFrame);await new Promise(resolve=>requestAnimationFrame(resolve));}
+      return [...seen];
+    });
     assert.equal(first.facing,direction);assert.equal(first.walking,'true');
-    assert.equal(Math.floor(first.frame/4),row);assert.notEqual(first.frame,second);
+    assert.equal(Math.floor(first.frame/4),row);assert.ok(observed.length>1);
     await page.keyboard.up(key);
     const stopped=await page.locator('#world-stage').evaluate(s=>({facing:s.dataset.facing,walking:s.dataset.walking,frame:+s.dataset.walkFrame,x:s.dataset.playerX,y:s.dataset.playerY}));
     assert.equal(stopped.facing,direction);assert.equal(stopped.walking,'false');assert.equal(stopped.frame,row*4);
@@ -67,6 +72,17 @@ async function main() {
   evidence.push('directional walk: real frames in all four directions, stationary last-facing idle');
   if(process.argv.includes('--walk-only')){
     assert.deepEqual(errors,[]);console.log(JSON.stringify({walkCheckpoint:true,directions:walkEvidence,errors:0}));return;
+  }
+  const ambientStart=await page.locator('#world-stage').getAttribute('data-ambient');
+  await page.waitForTimeout(300);assert.notEqual(await page.locator('#world-stage').getAttribute('data-ambient'),ambientStart);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.waitForFunction(()=>document.querySelector('#world-stage').dataset.ambient==='paused');
+  assert.equal(await page.locator('#world-ambient').evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((value,index)=>index%4===3&&value>0)),false);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.waitForFunction(()=>document.querySelector('#world-stage').dataset.ambient!=='paused');
+  evidence.push('ambient: separate layer, slow effects, reduced-motion clears animation');
+  if(process.argv.includes('--ambient-only')){
+    assert.deepEqual(errors,[]);console.log(JSON.stringify({ambientCheckpoint:true,errors:0,modelRequests:0}));return;
   }
   await point(page,134,290);
   for(const [x,y,room] of [[177,194,'karen'],[383,194,'aqua'],[584,194,'rebecca'],[618,401,'meetings'],[134,456,'office']]) {

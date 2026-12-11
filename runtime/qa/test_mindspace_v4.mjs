@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ROOMS,SPAWN,FURNITURE,roomAt,walkable,movePlayer,projectPresence} from '../mindspace/web/v4-world.mjs';
 import {visualPreferences,visualState} from '../mindspace/web/v4-visuals.mjs';
-import {walkFrame} from '../mindspace/web/v4-art.mjs';
+import {walkFrame,environmentPhase} from '../mindspace/web/v4-art.mjs';
 
 const idle={serverOpen:false};
 function route(player,points,presence) {
@@ -80,4 +80,12 @@ test('four directional walk cycles use travelled distance and settle in last fac
   const player={x:142,y:456,facing:'down'};
   movePlayer(player,1,0,1/60,{serverOpen:false});const facing=player.facing;
   movePlayer(player,0,0,1/60,{serverOpen:false});assert.equal(player.facing,facing);
+});
+test('ambient clocks are slow, deterministic, decorative and disabled by reduced motion',()=>{
+  assert.equal(environmentPhase(40,true),null);
+  assert.equal(environmentPhase(0).cursor,environmentPhase(1).cursor);
+  assert.equal(environmentPhase(0).racks,environmentPhase(1).racks);
+  assert.notEqual(environmentPhase(0).racks,environmentPhase(1.8).racks);
+  assert.deepEqual(environmentPhase(5),environmentPhase(5));
+  assert.equal(environmentPhase(5).steam,0);
 });

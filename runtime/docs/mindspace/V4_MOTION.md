@@ -42,3 +42,20 @@ Verificado antes del ambiente: siete contratos Node correctos y navegador
 Chromium con cuatro orientaciones reales, cambio de frame al recorrer distancia,
 reposo inmediato al soltar y orientación conservada. Cero errores JS. Punto de
 continuación funcional: seguir por los tres efectos ambientales, no repetir mapa.
+
+## Checkpoint 2 — ambiente
+
+Capa `world-ambient` separada del mapa y los personajes, sin capturar pulsaciones.
+Tres familias: vapor anclado a la taza, cursores discretos en monitores de oficina/
+Servidores/Rebecca y variaciones lentas de luces de racks. Son decoración, nunca
+métricas reales o indicadores de ejecución. El mapa original permanece idéntico.
+
+Actualización a ocho Hz en reposo y reutilización del frame de movimiento al
+caminar. Sin timer ambiental al cerrar sesión, ocultar la pestaña o activar
+movimiento reducido. Reduced-motion limpia la capa; los pasos funcionales siguen
+disponibles. No peticiones adicionales a modelos, datos o servicios.
+
+Verificación: ocho contratos Node y aceptación Chromium de capa separada,
+variación lenta y pausa/limpieza al cambiar reduced-motion. Cero errores JS y
+cero llamadas al modelo. Repetir con `node qa/verify_mindspace_v4.cjs --ambient-only`.
+Siguiente: gestos/orientación de fundadoras y traslado solo ante señal confirmada.

@@ -72,3 +72,28 @@ export function drawPortrait(canvas,agent,presence,preferences){
   const c=canvas.getContext('2d');c.clearRect(0,0,canvas.width,canvas.height);c.imageSmoothingEnabled=false;
   if(agent)sprite(c,{...agent,x:canvas.width/2,y:canvas.height-16,visual:visualState(agent,presence,preferences)},0,canvas.height-32);
 }
+export function environmentPhase(seconds,reduced=false){
+  if(reduced)return null;
+  const t=Math.max(0,Number.isFinite(seconds)?seconds:0);
+  return {steam:t%5/5,cursor:Math.floor(t/1.2)%2===0,racks:Math.floor(t/1.75)%4};
+}
+export function drawEnvironment(canvas,player,seconds,reduced=false){
+  const c=canvas.getContext('2d');c.clearRect(0,0,WIDTH,HEIGHT);
+  const phase=environmentPhase(seconds,reduced);if(!phase)return;
+  c.imageSmoothingEnabled=false;
+  const side=player.facing==='left'?-12:13;
+  for(let i=0;i<3;i++){
+    const p=(phase.steam+i/3)%1;
+    c.globalAlpha=(1-p)*.35;c.fillStyle='#f4ead6';
+    c.fillRect(Math.round(player.x+side+Math.sin(p*Math.PI*2)),Math.round(player.y-28-p*10),1,2);
+  }
+  c.globalAlpha=1;
+  // Decorative pixels only: none of these are live hardware metrics or task signals.
+  if(phase.cursor){
+    c.fillStyle='#b4e9d5';
+    for(const [x,y] of [[183,393],[218,393],[446,453],[465,451],[550,109]])c.fillRect(x,y,3,1);
+  }
+  const lights=[[335,397],[344,423],[330,447],[450,386],[458,410],[675,115],[675,135]];
+  lights.forEach(([x,y],index)=>{c.globalAlpha=(index+phase.racks)%4===0?.55:.12;c.fillStyle='#7ddca9';c.fillRect(x,y,2,1);});
+  c.globalAlpha=1;
+}

@@ -1,9 +1,11 @@
 import {SPAWN,ROOMS,roomAt,movePlayer,projectPresence,WIDTH,HEIGHT} from './v4-world.mjs';
-import {drawMap,drawActors,drawPortrait,loadArt,walkFrame} from './v4-art.mjs';
+import {drawMap,drawActors,drawPortrait,loadArt,walkFrame,drawEnvironment,environmentPhase} from './v4-art.mjs';
 import {visualPreferences,visualState} from './v4-visuals.mjs';
 const stage=document.getElementById('world-stage'),map=document.getElementById('world-map'),canvas=document.getElementById('world-actors');
 const location=document.getElementById('v4-location'),work=document.getElementById('v4-work'),list=document.getElementById('v4-presence');
 const interact=document.getElementById('v4-interact');
+const environmentCanvas=document.createElement('canvas');environmentCanvas.id='world-ambient';
+environmentCanvas.width=WIDTH;environmentCanvas.height=HEIGHT;environmentCanvas.setAttribute('aria-hidden','true');stage.append(environmentCanvas);
 const player={...SPAWN,facing:'down',walking:false,distance:0},keys=new Set(),pointers=new Map();
 const preferenceKey='mindspace.v4.visual.v1';
 let saved;try{saved=JSON.parse(localStorage.getItem(preferenceKey));}catch{}
@@ -12,7 +14,7 @@ const visualAgent=document.getElementById('visual-agent'),style=document.getElem
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const directions={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 const bindings={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};
-let presence=projectPresence(null),actors=[],frame=0,lastTime=0,step=0,loggedIn=false,lastSnapshot=0,lastRoom='',artReady=false;
+let presence=projectPresence(null),actors=[],frame=0,lastTime=0,step=0,loggedIn=false,lastSnapshot=0,lastRoom='',artReady=false,ambientTimer=0;
 function nearby(){return actors.find(a=>Math.hypot(player.x-a.x,player.y-a.y)<45);}
 function render() {
   const [dx,dy]=vector();actors=drawActors(canvas,player,presence,!reducedMotion.matches&&(dx||dy)?step:0,preferences);
@@ -23,6 +25,16 @@ function render() {
   if(lastRoom!==stage.dataset.room){lastRoom=stage.dataset.room;
     location.textContent='Estás en '+(ROOMS.find(r=>r.id===lastRoom)?.name??'el pasillo')+'.';}
   interact.disabled=!nearby();
+  const seconds=performance.now()/1000;
+  drawEnvironment(environmentCanvas,player,seconds,reducedMotion.matches||!loggedIn||!artReady);
+  const ambient=environmentPhase(seconds,reducedMotion.matches||!loggedIn||!artReady);
+  stage.dataset.ambient=ambient?JSON.stringify(ambient):'paused';
+}
+function syncAmbient(){
+  clearInterval(ambientTimer);ambientTimer=0;
+  if(loggedIn&&artReady&&!document.hidden&&!reducedMotion.matches)
+    ambientTimer=setInterval(()=>{if(!frame)render();},125);
+  render();
 }
 function clearInput(){keys.clear();pointers.clear();player.walking=false;for(const b of document.querySelectorAll('[data-direction]'))b.setAttribute('aria-pressed','false');cancelAnimationFrame(frame);frame=0;lastTime=0;render();}
 function settle(){const [dx,dy]=vector();if(!dx&&!dy){player.walking=false;render();}}
@@ -78,12 +90,13 @@ for(const field of [style,hair,expression])field.onchange=()=>{
   updateVisuals();render();
   try{localStorage.setItem(preferenceKey,JSON.stringify(visualPreferences(preferences)));}catch{document.getElementById('visual-note').textContent+=' No se pudo guardar: cambios solo durante esta sesión.';}
 };
-window.addEventListener('mindspace:snapshot',event=>{const first=!loggedIn;loggedIn=true;lastSnapshot=performance.now();apply(event.detail);if(first)canvas.focus({preventScroll:true});});
-window.addEventListener('mindspace:logout',()=>{loggedIn=false;Object.assign(player,SPAWN);clearInput();apply(null);});
+window.addEventListener('mindspace:snapshot',event=>{const first=!loggedIn;loggedIn=true;lastSnapshot=performance.now();apply(event.detail);if(first){syncAmbient();canvas.focus({preventScroll:true});}});
+window.addEventListener('mindspace:logout',()=>{loggedIn=false;Object.assign(player,SPAWN);clearInput();apply(null);syncAmbient();});
 window.addEventListener('blur',clearInput);
-document.addEventListener('visibilitychange',()=>{clearInput();if(!document.hidden&&performance.now()-lastSnapshot>8000)apply(null);});
+document.addEventListener('visibilitychange',()=>{clearInput();if(!document.hidden&&performance.now()-lastSnapshot>8000)apply(null);syncAmbient();});
+reducedMotion.addEventListener('change',syncAmbient);
 // Expire stale evidence even when fetch fails; no stale admission or fake work.
 setInterval(()=>{if(loggedIn&&performance.now()-lastSnapshot>8000&&presence.reliable)apply(null);},1000);
 drawMap(map,presence);render();
-loadArt().then(()=>{artReady=true;stage.dataset.artReady='true';document.getElementById('v4-art-state').hidden=true;drawMap(map,presence);render();syncFields();})
+loadArt().then(()=>{artReady=true;stage.dataset.artReady='true';document.getElementById('v4-art-state').hidden=true;drawMap(map,presence);render();syncFields();syncAmbient();})
   .catch(error=>{clearInput();document.getElementById('v4-art-state').textContent=error.message;});

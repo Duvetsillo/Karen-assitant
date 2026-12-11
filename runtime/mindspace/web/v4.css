@@ -17,3 +17,4 @@
 @media(max-width:1000px){.v4 main{grid-template-columns:1fr}.v4 .conversation{grid-column:1;grid-row:auto}.v4 aside{grid-column:1}.v4 .history{max-height:300px}}
 @media(max-width:650px){.v4 aside{padding:10px;gap:6px;flex-wrap:wrap}.v4 #residents{gap:4px;width:100%}.v4 .resident{min-width:0;padding:8px}.v4 aside>button{margin-left:0}.v4 .residence{padding:12px 6px}.v4 .section-heading{padding:0 8px}.v4 #v4-location,.v4 #walk-help{padding:0 8px}.visual-editor{grid-template-columns:112px minmax(0,1fr);gap:12px}#visual-preview{width:112px;height:auto}.visual-fields select{font-size:16px}}
 .v4 .skip{color:#171525}#v4-work{border-left-width:1px}
+#world-ambient{pointer-events:none}
