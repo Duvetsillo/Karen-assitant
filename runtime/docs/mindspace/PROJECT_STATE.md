@@ -1,5 +1,16 @@
 # PROJECT MINDSPACE — punto de continuación
 
+## Habitantes en CT101 y Karen en PC — 2026-12-11
+
+Karen local conectada y respuesta real desde Pet; selección automática según recursos
+(gemma3:1b con la RAM disponible). Core/Guardian instalados y activos en CT101:
+identidades textuales originales de Karen, Aqua y Rebecca, memoria nueva persistente,
+cola CPU compartida y credenciales separadas. Tres respuestas reales, STOP tras
+reinicio y ACL negativas verificados. Acceso servidor: http://127.0.0.1:8780/v4;
+preview anterior 8784 intacto. Aqua conserva solo su identidad breve original;
+voz, herramientas y memorias originales aún no integradas en este canal.
+Detalles, pruebas, clave privada, arranque y reversión: [RESIDENTS.md](RESIDENTS.md).
+
 <!-- mindspace-v4:start -->
 ## Mindspace v4 local — 2026-12-11
 

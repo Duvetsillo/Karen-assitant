@@ -1,5 +1,14 @@
 # Cambios
 
+## 2026-12-11 — Habitantes en CT101 y Karen local
+
+Puentes de texto separados para los tres fundadores, con sus identidades originales
+copiadas administrativamente y limitaciones explícitas de Aqua. Endpoint acotado
+en el proxy CPU existente, credencial exclusiva y admisión compartida. Core/Guardian
+instalados con historial persistente, STOP y aislamiento por usuario comprobados.
+Pet vuelve a inferencia local automática y recibe respuesta real con gemma3:1b.
+Relay SSH reutilizado para 8780/v4; preview 8784 conservado. Detalle: RESIDENTS.md.
+
 ## 2026-12-06 — Obsidian aprobado conectado en producción
 
 Servicio NoteGuardian Linux separado, plugin de propuestas en gateway vivo, identidad

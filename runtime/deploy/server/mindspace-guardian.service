@@ -9,6 +9,7 @@ Type=simple
 User=mindspace-guardian
 Group=mindspace-guardian
 WorkingDirectory=/opt/mindspace/runtime
+Environment=PYTHONPATH=/opt/karen-tools
 LoadCredential=guardian-token:/etc/mindspace/guardian.token
 LoadCredential=proxy-token:/etc/mindspace/proxy.token
 ExecStart=/usr/bin/python3 -B -m mindspace.guardian serve --data /var/lib/mindspace-guardian --token-file %d/guardian-token --proxy-token-file %d/proxy-token --residents-file /etc/mindspace/residents.json

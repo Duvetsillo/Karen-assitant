@@ -1,5 +1,15 @@
 # Ejecución, respaldo y despliegue
 
+## Actualización operativa — 2026-12-11
+
+Core/Guardian instalados en CT101 y tres identidades textuales verificadas.
+Acceso, aislamiento comprobado, pruebas y reversión vigentes en
+[RESIDENTS.md](RESIDENTS.md).
+
+## Documento base previo a esta instalación
+
+Las menciones siguientes a «no instalado» describen la entrega anterior.
+
 ## Estado
 
 Fuentes verificadas en Windows y aceptación temporal CPU en CT101. **No instalado**.

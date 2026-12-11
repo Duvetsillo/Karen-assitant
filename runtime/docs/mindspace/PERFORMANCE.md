@@ -47,3 +47,21 @@ Antes de autonomía: comparar mismas entradas/contexto/modelo/orden, registrar
 colas y cache hit/miss, p50/p95/TTFT/TPS/RAM/CPU/PSI y aislar carga del servidor.
 Reducir/desactivar todo productor secundario ante una regresión de Karen. No
 cambiar modelos/hilos/cuotas o descargar modelos para fabricar una mejora.
+
+## Aceptación de residentes — 2026-12-11
+
+Una solicitud sintética por habitante, sin herramientas, Qwen 3.5 4B, CPU cuatro
+hilos, contexto 8192, máximo 256 tokens, una inferencia a la vez. Servidor existente;
+sin cambiar residencia/modelos de Karen. Mediciones puntuales, no comparativa AB.
+
+| Habitante | Primer texto en Guardian | Duración observada desde PC |
+| --- | ---: | ---: |
+| Karen | 23,75 s | 27,34 s |
+| Aqua | 3,46 s | 8,12 s |
+| Rebecca | 9,11 s | 15,99 s |
+
+La duración PC incluye SSH/polling. No se midió TPS ni se atribuyen diferencias a
+una optimización: cambian contexto y calentamiento. No se midieron WhatsApp ni
+carga concurrente en esta aceptación. PC: presupuesto observado 2,68 GB RAM libre,
+unos 4 GB VRAM libre; gestor rechazó 4B y seleccionó gemma3:1b. Pet recibió respuesta
+real; no se cronometra ni se promete su velocidad.

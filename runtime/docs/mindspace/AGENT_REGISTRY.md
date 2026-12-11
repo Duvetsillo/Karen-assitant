@@ -1,10 +1,18 @@
 # Auditoría y registro de fundadores — 2026-12-06
 
+Actualización 2026-12-11: los tres fundadores tienen puente de texto independiente
+instalado y probado en CT101 con Qwen 3.5 4B. No equivale a migrar sus voces,
+herramientas o memorias originales. Aqua solo posee la identidad breve comprobada
+en su interfaz. Fuentes, permisos y límites actuales: [RESIDENTS.md](RESIDENTS.md).
+
 El registro ejecutable es `runtime/mindspace/registry.json`. IDs permanentes:
 `karen`, `aqua`, `rebecca`. Modelos, representación y voz no definen la identidad.
 Objetivos propuestos no se convierten en herramientas, permisos o automatizaciones.
 
-| Inteligencia | Fuente localizada | Estado comprobado |
+La tabla siguiente conserva el sondeo histórico del 2026-12-06; el estado operativo
+actual es el indicado arriba y en RESIDENTS.md.
+
+| Inteligencia | Fuente localizada | Estado comprobado en el sondeo inicial |
 | --- | --- | --- |
 | Karen | `C:/Users/Dayve/Documents/GitHub/Karen-assitant` HEAD inicial `8b389da`; `C:/karen` histórico | Servidor CT101 accesible; Ollama, proxy, asistente, Neural Core y réplica activos. 103 pruebas de servidor iniciales correctas. Puente Mindspace limitado verificado con inferencia real |
 | Aqua | `C:/Users/Dayve/Desktop/NEW AI`, producto 4.0.0; sin Git utilizable en esa raíz | Código e instrucciones/README inspeccionados. Endpoint local esperado de su servidor no disponible en el sondeo; no se inició aplicación ni se cambió perfil. Adaptador Mindspace pendiente |

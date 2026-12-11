@@ -3,12 +3,14 @@ import hashlib
 import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 import threading
 
 
 class LocalServer(ThreadingHTTPServer):
     daemon_threads = True
-    allow_reuse_address = False
+    # POSIX recovery after TIME_WAIT. Windows SO_REUSEADDR can share a live port.
+    allow_reuse_address = os.name != 'nt'
 
     def __init__(self, address, handler, token):
         if address[0] != '127.0.0.1' or not isinstance(token, str) or len(token) < 32:

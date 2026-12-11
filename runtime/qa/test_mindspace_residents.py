@@ -1,7 +1,9 @@
 """Resident isolation contracts: temporary identities, no production models or data."""
 from contextlib import contextmanager
 import io
+from http.client import HTTPConnection
 import json
+import os
 from pathlib import Path
 import tempfile
 import threading
@@ -10,6 +12,7 @@ import unittest
 from unittest.mock import patch
 
 from mindspace.bridge import ProxyTextBridge
+from mindspace.http_support import LocalHandler, LocalServer
 from mindspace.residents import load_residents
 from mindspace.resident_inference import handle_resident, resident_request, MODEL
 from server_inference import Admission
@@ -134,6 +137,29 @@ class ResidentsTests(unittest.TestCase):
                 with admission.lease(timeout=.01):
                     self.fail('Concurrent inference')
         self.assertFalse(admission.busy)
+
+    def test_http_recovers_same_port_but_rejects_a_second_listener(self):
+        class Handler(LocalHandler):
+            def do_GET(self):
+                self.respond(200, {'ready': True})
+        server = LocalServer(('127.0.0.1', 0), Handler, 't' * 40)
+        port = server.server_port
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with self.assertRaises(OSError):
+                LocalServer(('127.0.0.1', port), Handler, 't' * 40)
+            client = HTTPConnection('127.0.0.1', port, timeout=3)
+            client.request('GET', '/')
+            self.assertEqual(json.loads(client.getresponse().read()), {'ready': True})
+            client.close()
+        finally:
+            server.shutdown()
+            thread.join(3)
+            server.server_close()
+        if os.name != 'nt':
+            replacement = LocalServer(('127.0.0.1', port), Handler, 't' * 40)
+            replacement.server_close()
 
 
 if __name__ == '__main__':

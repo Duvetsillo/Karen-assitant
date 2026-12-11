@@ -1,5 +1,13 @@
 # Checkpoint de desarrollo — 2026-11-26
 
+## Karen local y habitantes Mindspace — 2026-12-11
+
+Pet conectado al Gateway del PC con selección automática y respuesta real; 4B
+rechazado por presupuesto actual, gemma3:1b activo. Mindspace Core/Guardian y los
+tres perfiles de texto funcionan en CT101, independientes del PC. Leer
+[migración y reversión](mindspace/RESIDENTS.md). Servidor web por SSH: 8780/v4;
+preview 8784 conservado. Sin push. No migradas voces/herramientas/memorias privadas.
+
 ## Cliente PC recuperado — 2026-12-11
 
 Calendario: broker separado instalado, catálogo nativo y lectura iCloud reales;

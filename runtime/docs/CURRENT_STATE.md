@@ -1,5 +1,12 @@
 # Estado comprobado — 2026-11-26
 
+## Mindspace ejecutable en CT101 y Pet local — 2026-12-11
+
+Core/Guardian activos con tres identidades de texto y conversaciones persistentes.
+STOP persistente, credenciales distintas y ACL negativas comprobados. Karen Pet
+local respondió usando selección automática (gemma3:1b con RAM actual). Detalle y
+límites en [RESIDENTS.md](mindspace/RESIDENTS.md). WhatsApp e integraciones conservadas.
+
 ## Cliente PC — 2026-12-11
 
 Broker de calendario con propuesta/aprobación exacta instalado; aceptación de

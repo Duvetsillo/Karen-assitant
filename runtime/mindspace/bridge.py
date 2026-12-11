@@ -15,7 +15,7 @@ class UnavailableBridge:
 
 
 class ProxyTextBridge:
-    """Text-only projection of Karen's trusted identity, not full operational parity.
+    """Text-only projection of trusted founder identities, not full operational parity.
 
     Production Guardian alone receives the proxy credential. Existing Karen remains
     unchanged. This adapter has no tool executor, gateway credential or vault access.

@@ -1,5 +1,12 @@
 # Guardian y límites de seguridad
 
+Actualización 2026-12-11: Core/Guardian instalados en CT101 con usuarios distintos,
+credenciales systemd, código root y ACL negativas comprobadas. STOP persiste tras
+reinicio y bloquea los tres puentes de texto. Endpoint de residentes con credencial
+independiente, cola CPU compartida y sin herramientas ni recuperación privada de
+Karen. Evidencia, alcance y reversión en [RESIDENTS.md](RESIDENTS.md). Las referencias
+posteriores a unidades propuestas describen el estado previo a esta instalación.
+
 Actualización operativa: la creación de notas aprobadas tiene un servicio
 determinista separado, autenticación por UID del kernel y permiso acotado a Inbox.
 No se habilita intervención en el Core general. Véase [OBSIDIAN_WRITE.md](OBSIDIAN_WRITE.md)
