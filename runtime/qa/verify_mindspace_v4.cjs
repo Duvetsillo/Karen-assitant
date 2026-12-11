@@ -51,6 +51,11 @@ async function main() {
   await page.screenshot({path:path.join(output,'desktop.png'),fullPage:true});
   evidence.push('real browser: office spawn and independent map/actor canvases');
   assert.ok([2,3].includes(await page.locator('#world-stage canvas').count()));
+  const staticMap=await page.locator('#world-map').evaluate(c=>c.toDataURL());
+  const resting=await page.locator('#world-stage').evaluate(s=>JSON.parse(s.dataset.residents).map(({id,x,y,moving})=>({id,x,y,moving})));
+  await page.waitForTimeout(600);
+  assert.deepEqual(await page.locator('#world-stage').evaluate(s=>JSON.parse(s.dataset.residents).map(({id,x,y,moving})=>({id,x,y,moving}))),resting);
+  assert.ok(resting.every(a=>!a.moving));assert.equal(await page.locator('#world-actors').getAttribute('data-dayver-draws'),'1');
   await point(page,134,280);
   const walkEvidence=[];
   for(const [key,direction,row] of [['ArrowRight','right',2],['ArrowDown','down',0],['ArrowLeft','left',1],['ArrowUp','up',3]]){
@@ -70,6 +75,7 @@ async function main() {
     walkEvidence.push(direction);
   }
   evidence.push('directional walk: real frames in all four directions, stationary last-facing idle');
+  assert.equal(await page.locator('#world-map').evaluate(c=>c.toDataURL()),staticMap);
   if(process.argv.includes('--walk-only')){
     assert.deepEqual(errors,[]);console.log(JSON.stringify({walkCheckpoint:true,directions:walkEvidence,errors:0}));return;
   }
@@ -87,6 +93,9 @@ async function main() {
   await point(page,134,290);
   for(const [x,y,room] of [[177,194,'karen'],[383,194,'aqua'],[584,194,'rebecca'],[618,401,'meetings'],[134,456,'office']]) {
     await point(page,x,290);await go(page,'y',y);assert.equal((await position(page)).room,room);
+    if(room==='karen'){
+      await page.waitForFunction(()=>JSON.parse(document.querySelector('#world-stage').dataset.residents).find(a=>a.id==='karen').facing==='right');
+    }
     await go(page,'y',290);
   }
   evidence.push('keyboard: all free rooms entered and exited through doors');
@@ -97,6 +106,11 @@ async function main() {
   assert.equal((await position(page)).room,'servers');
   await page.waitForFunction(()=>document.querySelector('[data-agent-location="karen"]').dataset.location==='servers');
   assert.equal(await page.locator('[data-agent-location="karen"]').getAttribute('data-expression-source'),'activity');
+  await page.waitForFunction(()=>{
+    const k=JSON.parse(document.querySelector('#world-stage').dataset.residents).find(a=>a.id==='karen');
+    return Math.hypot(k.x-376,k.y-448)<1;
+  },undefined,{timeout:15000});
+  evidence.push('residents: disconnected stay put; proximity turns; confirmed work transfer reaches Servers through doors');
   await state('idle');await expectGate(page,false);await go(page,'y',290);
   assert.equal((await position(page)).room,'hall');
   evidence.push('individual fixture: entry on work, completion closes entry without trapping player');
@@ -136,7 +150,15 @@ async function main() {
   const mobile=await context.newPage();await login(mobile);
   assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   const up=mobile.locator('[data-direction="up"]');await up.scrollIntoViewIfNeeded();
-  const box=await up.boundingBox(),cdp=await context.newCDPSession(mobile);
+  const cdp=await context.newCDPSession(mobile);
+  for(const direction of ['right','down','left','up']){
+    const button=mobile.locator('[data-direction="'+direction+'"]');await button.scrollIntoViewIfNeeded();const b=await button.boundingBox();
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:b.x+b.width/2,y:b.y+b.height/2,id:1}]});
+    await mobile.waitForTimeout(180);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    assert.equal(await mobile.locator('#world-stage').getAttribute('data-facing'),direction);
+    assert.equal(await mobile.locator('#world-stage').getAttribute('data-walking'),'false');
+  }
+  await up.scrollIntoViewIfNeeded();const box=await up.boundingBox();
   const start=await position(mobile),touch={x:box.x+box.width/2,y:box.y+box.height/2,id:1};
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touch]});await mobile.waitForTimeout(2600);
   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await mobile.waitForTimeout(80);

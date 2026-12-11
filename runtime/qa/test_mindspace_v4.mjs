@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ROOMS,SPAWN,FURNITURE,roomAt,walkable,movePlayer,projectPresence} from '../mindspace/web/v4-world.mjs';
 import {visualPreferences,visualState} from '../mindspace/web/v4-visuals.mjs';
-import {walkFrame,environmentPhase} from '../mindspace/web/v4-art.mjs';
+import {walkFrame,environmentPhase,residentRoute,advanceResident,residentFacing,residentGesture,drawActors,resetResidents} from '../mindspace/web/v4-art.mjs';
 
 const idle={serverOpen:false};
 function route(player,points,presence) {
@@ -88,4 +88,35 @@ test('ambient clocks are slow, deterministic, decorative and disabled by reduced
   assert.notEqual(environmentPhase(0).racks,environmentPhase(1.8).racks);
   assert.deepEqual(environmentPhase(5),environmentPhase(5));
   assert.equal(environmentPhase(5).steam,0);
+});
+test('resident transfers traverse doorways and preserve collision rules when Servers closes',()=>{
+  for(const [from,to] of [[{x:168,y:193},{x:376,y:448}],[{x:378,y:191},{x:618,y:407}],[{x:614,y:194},{x:584,y:407}]]){
+    const actor={...from,path:residentRoute(from,to)};let frames=0;
+    while(actor.path.length&&frames++<2000){
+      const before={x:actor.x,y:actor.y};advanceResident(actor,1/60,{serverOpen:true});
+      assert.ok(walkable(actor.x,actor.y,before,{serverOpen:true}));
+    }
+    assert.ok(frames<2000);assert.ok(Math.hypot(actor.x-to.x,actor.y-to.y)<1);
+    actor.path=residentRoute(actor,from);frames=0;
+    while(actor.path.length&&frames++<2000)advanceResident(actor,1/60,{serverOpen:false});
+    assert.ok(frames<2000);assert.ok(Math.hypot(actor.x-from.x,actor.y-from.y)<1);
+  }
+});
+test('disconnected residents remain stationary even when a visual location changes',()=>{
+  resetResidents();const labels=[];const context={clearRect(){},fillRect(){},fillText(text){labels.push(text);}};const canvas={getContext:()=>context};
+  const presence={reliable:true,individual:[],meetings:[],agents:[{id:'karen',name:'Karen',state:'disconnected',location:'karen'}]};
+  const first=drawActors(canvas,{x:142,y:456},presence,0,{},0)[0];
+  presence.agents[0].location='servers';presence.individual=['karen'];presence.serverOpen=true;
+  const later=drawActors(canvas,{x:142,y:456},presence,0,{},10)[0];
+  assert.equal(later.x,first.x);assert.equal(later.y,first.y);assert.equal(later.moving,false);
+  assert.deepEqual(labels,[]);
+  resetResidents();
+});
+test('nearby residents face Dayver and keep ambient gestures separate from work',()=>{
+  const resident={x:168,y:193,facing:'down'};
+  assert.equal(residentFacing(resident,{x:145,y:193}),'left');
+  assert.equal(residentFacing(resident,{x:168,y:170}),'up');
+  assert.equal(residentFacing(resident,{x:400,y:290}),'down');
+  assert.deepEqual(residentGesture(7.3,true),{blink:false,tilt:0});
+  assert.equal(residentGesture(7.3).blink,true);
 });

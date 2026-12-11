@@ -1,5 +1,5 @@
 import {SPAWN,ROOMS,roomAt,movePlayer,projectPresence,WIDTH,HEIGHT} from './v4-world.mjs';
-import {drawMap,drawActors,drawPortrait,loadArt,walkFrame,drawEnvironment,environmentPhase} from './v4-art.mjs';
+import {drawMap,drawActors,drawPortrait,loadArt,walkFrame,drawEnvironment,environmentPhase,resetResidents} from './v4-art.mjs';
 import {visualPreferences,visualState} from './v4-visuals.mjs';
 const stage=document.getElementById('world-stage'),map=document.getElementById('world-map'),canvas=document.getElementById('world-actors');
 const location=document.getElementById('v4-location'),work=document.getElementById('v4-work'),list=document.getElementById('v4-presence');
@@ -17,15 +17,16 @@ const bindings={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right
 let presence=projectPresence(null),actors=[],frame=0,lastTime=0,step=0,loggedIn=false,lastSnapshot=0,lastRoom='',artReady=false,ambientTimer=0;
 function nearby(){return actors.find(a=>Math.hypot(player.x-a.x,player.y-a.y)<45);}
 function render() {
-  const [dx,dy]=vector();actors=drawActors(canvas,player,presence,!reducedMotion.matches&&(dx||dy)?step:0,preferences);
+  const seconds=performance.now()/1000;
+  const [dx,dy]=vector();actors=drawActors(canvas,player,presence,!reducedMotion.matches&&(dx||dy)?step:0,preferences,seconds,reducedMotion.matches);
   stage.dataset.playerX=player.x.toFixed(2);stage.dataset.playerY=player.y.toFixed(2);
   stage.dataset.facing=player.facing;stage.dataset.walking=String(player.walking);
   stage.dataset.walkFrame=String(walkFrame(player.facing,player.walking,player.distance));
+  stage.dataset.residents=JSON.stringify(actors.map(({id,x,y,facing,moving,location})=>({id,x,y,facing,moving,location})));
   stage.dataset.room=roomAt(player.x,player.y);stage.dataset.serverOpen=String(presence.serverOpen);
   if(lastRoom!==stage.dataset.room){lastRoom=stage.dataset.room;
     location.textContent='Estás en '+(ROOMS.find(r=>r.id===lastRoom)?.name??'el pasillo')+'.';}
   interact.disabled=!nearby();
-  const seconds=performance.now()/1000;
   drawEnvironment(environmentCanvas,player,seconds,reducedMotion.matches||!loggedIn||!artReady);
   const ambient=environmentPhase(seconds,reducedMotion.matches||!loggedIn||!artReady);
   stage.dataset.ambient=ambient?JSON.stringify(ambient):'paused';
@@ -91,7 +92,7 @@ for(const field of [style,hair,expression])field.onchange=()=>{
   try{localStorage.setItem(preferenceKey,JSON.stringify(visualPreferences(preferences)));}catch{document.getElementById('visual-note').textContent+=' No se pudo guardar: cambios solo durante esta sesión.';}
 };
 window.addEventListener('mindspace:snapshot',event=>{const first=!loggedIn;loggedIn=true;lastSnapshot=performance.now();apply(event.detail);if(first){syncAmbient();canvas.focus({preventScroll:true});}});
-window.addEventListener('mindspace:logout',()=>{loggedIn=false;Object.assign(player,SPAWN);clearInput();apply(null);syncAmbient();});
+window.addEventListener('mindspace:logout',()=>{loggedIn=false;resetResidents();Object.assign(player,SPAWN);clearInput();apply(null);syncAmbient();});
 window.addEventListener('blur',clearInput);
 document.addEventListener('visibilitychange',()=>{clearInput();if(!document.hidden&&performance.now()-lastSnapshot>8000)apply(null);syncAmbient();});
 reducedMotion.addEventListener('change',syncAmbient);

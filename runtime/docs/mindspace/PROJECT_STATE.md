@@ -3,6 +3,12 @@
 <!-- mindspace-v4:start -->
 ## Mindspace v4 local — 2026-12-11
 
+Último incremento local: caminata direccional de Dayver, ambiente discreto y
+gestos/giros de fundadoras; traslados solo por estado confirmado y nunca estando
+desconectadas. Once contratos y trece grupos Chromium/CDP correctos, sin llamadas
+al modelo. No se modificaron mapa, física, interfaz ni servidor. Ver
+[V4_MOTION.md](V4_MOTION.md) para reanudación y reversión de esta intervención.
+
 Recreación detallada de la imagen proporcionada, seis salas y sprites separados;
 Karen con pelo suelto/recogido, estilos y expresiones locales etiquetadas. Sin señal
 emocional real conectada; poses automáticas solo por actividad confirmada.

@@ -13,7 +13,7 @@ No se editaron PNG con Python; solo se comprobaron dimensiones/transparencia.
 | --- | --- | --- |
 | residence-v4.png | 1536×1024 RGB | Escenario recreado, sin personas ni bocadillos |
 | characters-v4.png | 1536×1024 RGBA, 4×4 | Dayver: abajo/izquierda/derecha/espalda; reposo y tres frames de paso |
-| expressions-v4.png | 1536×1024 RGBA, 4×4 | Karen suelto/Karen recogido/Aqua/Rebecca; neutral/feliz/curiosa/concentrada |
+| expressions-v4.png | 887×1774 RGBA, 4×8 | Karen suelto/Karen recogido/Aqua/Rebecca; expresiones, perfiles, espalda y parpadeo |
 
 El mapa y los personajes se dibujan en canvases distintos. Los rectángulos de
 textura se determinan leyendo alpha una sola vez. Pies anclados a coordenadas
@@ -28,6 +28,11 @@ direccional generado tomando el sprite vigente como referencia. Prompt: lámina
 izquierdo, contacto y paso derecho; pies alineados, escala constante, sin vapor
 incrustado, sin mapa y transparencia real. Los sprites de las fundadoras continúan
 en `expressions-v4.png`. El mapa no se regenera. Detalle: `V4_MOTION.md`.
+
+Las cuatro filas de expresión se complementan con izquierda/derecha/espalda/
+parpadeo. Se recortan con límites de píxel redondeados; no se redimensionó el PNG
+mediante herramientas de edición. Gestos, luces y vapor son ambientales; los
+traslados solo consumen cambios confirmados, nunca tareas inventadas.
 
 ## Prompts aplicados
 
