@@ -1,5 +1,15 @@
 # Cambios
 
+## 2026-12-11 — Biblioteca v4 local
+
+Séptima sala lateral, entrada/salida libre y catálogo mediante E/botón táctil.
+Mapa anterior y física de las seis salas conservados. Obsidian consulta índice y
+ámbitos existentes en modo de solo lectura; búsqueda/paginación autenticadas,
+vista previa acotada y validación de rutas. Archivo sin productor real se muestra
+No conectada; fuente sintética separada solo para QA. Doce contratos Node,
+46 pruebas Python (dos omitidas) y quince grupos de navegador correctos.
+Sin despliegue, push ni inferencia adicional. Operación: LIBRARY.md.
+
 ## 2026-12-11 — Habitantes en CT101 y Karen local
 
 Puentes de texto separados para los tres fundadores, con sus identidades originales

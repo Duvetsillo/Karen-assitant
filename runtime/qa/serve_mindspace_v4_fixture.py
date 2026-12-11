@@ -57,12 +57,15 @@ class FixtureHandler(Handler):
         super().do_POST()
 
 
-def main():
+def main(library=False):
     with tempfile.TemporaryDirectory(prefix='mindspace-v4-QA-') as tmp:
         root=Path(tmp);internal=secrets.token_urlsafe(40);operator=secrets.token_urlsafe(40)
         guardian=Guardian(root/'audit.sqlite',root/'STOP');service=serve(guardian,internal,0)
         thread=threading.Thread(target=service.serve_forever,daemon=True);thread.start()
         core=FixtureCore(root/'world.sqlite',GuardianClient(internal,service.server_port))
+        if library:
+            from qa.library_fixture import catalogue
+            core.library=catalogue(root)
         with LocalServer(('127.0.0.1',0),FixtureHandler,operator) as server:
             server.core=core
             # Only the parent QA runner reads this pipe. Never use in production.
@@ -72,4 +75,6 @@ def main():
             finally:core.close();service.shutdown();service.server_close();thread.join(2)
 
 
-if __name__=='__main__':main()
+if __name__=='__main__':
+    import sys
+    main(library='--library-fixture' in sys.argv)

@@ -1,5 +1,6 @@
 import {WIDTH,HEIGHT,ROOMS,roomAt,movePlayer} from './v4-world.mjs';
 import {visualState} from './v4-visuals.mjs';
+import {drawLibrary} from './v4-library-art.mjs';
 let environment,atlas,expressionAtlas,frames,expressionFrames,walkHeight;
 const columns={user:0,karen:1,aqua:2,rebecca:3};
 const residents=new Map();
@@ -64,7 +65,7 @@ export function residentGesture(seconds,reduced=false,seed=0){
 }
 export function drawMap(canvas,presence){
   const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;c.clearRect(0,0,WIDTH,HEIGHT);
-  if(!environment)return;c.drawImage(environment,0,0,WIDTH,HEIGHT);
+  if(!environment)return;c.drawImage(environment,0,0,768,512);drawLibrary(c);
   c.fillStyle=presence.serverOpen?'#7be7a3':'#e1a365';c.fillRect(372,340,3,6);c.fillRect(416,340,3,6);
   if(!presence.serverOpen){c.fillStyle='#dea25faa';c.fillRect(380,348,28,2);}
 }

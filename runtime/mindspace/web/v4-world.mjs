@@ -1,5 +1,5 @@
 // Geometry is shared by drawing, movement and QA. No tools or model calls.
-export const WIDTH = 768, HEIGHT = 512;
+export const WIDTH = 1104, HEIGHT = 512;
 export const ROOMS = [
   {id:'karen', name:'Karen', x:86,y:60,w:192,h:166,entry:177},
   {id:'aqua', name:'Aqua', x:294,y:60,w:180,h:166,entry:383},
@@ -7,10 +7,16 @@ export const ROOMS = [
   {id:'office', name:'Mi oficina', x:54,y:352,w:230,h:132,entry:134},
   {id:'servers', name:'Servidores', x:298,y:352,w:184,h:132,entry:394},
   {id:'meetings', name:'Reuniones', x:506,y:352,w:204,h:132,entry:618},
+  {id:'library', name:'Biblioteca', x:780,y:60,w:288,h:424,entry:790},
 ];
 export const SPAWN = Object.freeze({x:142,y:456});
 export const HALL = {x:36,y:252,w:696,h:76};
+export const LIBRARY_PASSAGE = {x:720,y:264,w:90,h:52};
+export const CATALOG = Object.freeze({x:1036,y:286});
 export const FURNITURE = [
+  {x:800,y:76,w:108,h:78},{x:936,y:76,w:108,h:78},
+  {x:1018,y:174,w:34,h:74},{x:1018,y:334,w:34,h:132},
+  {x:846,y:368,w:130,h:48},{x:880,y:425,w:34,h:25},
   {x:110,y:68,w:92,h:80},{x:244,y:68,w:32,h:80},{x:186,y:158,w:70,h:38},
   {x:213,y:190,w:20,h:24},{x:88,y:140,w:25,h:26},
   {x:296,y:70,w:40,h:90},{x:341,y:75,w:124,h:56},{x:407,y:128,w:64,h:32},
@@ -28,10 +34,11 @@ export function contains(r,x,y,pad=0) {
 }
 export function roomAt(x,y) { return ROOMS.find(r=>contains(r,x,y,6))?.id ?? 'hall'; }
 export function door(room) {
+  if(room.id==='library')return LIBRARY_PASSAGE;
   return {x:room.entry-16,y:room.y<252?room.y+room.h-10:316,w:32,h:room.y<252?48:46};
 }
 export function walkable(x,y,from,presence) {
-  const inside = ROOMS.some(r=>contains(r,x,y,6)) || contains(HALL,x,y,6) ||
+  const inside = ROOMS.some(r=>contains(r,x,y,6)) || contains(HALL,x,y,6) || contains(LIBRARY_PASSAGE,x,y,4) ||
     ROOMS.some(r=>contains(door(r),x,y,4));
   if (!inside || FURNITURE.some(r=>contains({x:r.x-4,y:r.y-4,w:r.w+8,h:r.h+8},x,y))) return false;
   // Closing admission never traps an occupant or teleports them away.

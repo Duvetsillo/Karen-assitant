@@ -1,5 +1,15 @@
 # PROJECT MINDSPACE — punto de continuación
 
+## Biblioteca v4 local — 2026-12-11
+
+Séptima sala y catálogo de solo lectura verificados, sin tocar las seis salas ni
+Servidores/Reuniones. Preview independiente: http://127.0.0.1:8786/v4. Obsidian
+real reutiliza índice/ámbitos del PC; Archivo sin productor muestra No conectada.
+Doce contratos Node, 46 Python (dos omitidas), quince grupos Chromium/touch CDP
+correctos y cero inferencias. Sin despliegue ni push. Reanudación: [LIBRARY.md](LIBRARY.md).
+Karen personal: respuesta real desde Pet; diagnóstico y límite Qwen documentados
+en [LOCAL_RECOVERY_20261211.md](../LOCAL_RECOVERY_20261211.md), commit d4c0548.
+
 ## Habitantes en CT101 y Karen en PC — 2026-12-11
 
 Karen local conectada y respuesta real desde Pet; selección automática según recursos

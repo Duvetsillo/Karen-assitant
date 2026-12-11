@@ -1,7 +1,7 @@
 .v4{background:#171525;color:#e8dbd5}.v4 header{border-color:#4e3d5e}.v4 a{color:#d9b3ea}
 .v4 main{grid-template-columns:160px minmax(0,1fr) 310px}.v4 .residence{padding:24px;min-width:0}
 .v4 .conversation{background:#1c1b2a;min-width:0}.v4 .wordmark{letter-spacing:.07em}
-.world-stage{position:relative;width:100%;aspect-ratio:768/512;max-width:1152px;background:#171525;border:1px solid #64506f;isolation:isolate}
+.world-stage{position:relative;width:100%;aspect-ratio:1104/512;max-width:1152px;background:#171525;border:1px solid #64506f;isolation:isolate}
 .world-stage canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
 #world-map{pointer-events:none}#world-actors{touch-action:pan-y;outline-offset:3px}
 #world-actors:focus-visible{outline:3px solid #e2a8ed}
@@ -18,3 +18,5 @@
 @media(max-width:650px){.v4 aside{padding:10px;gap:6px;flex-wrap:wrap}.v4 #residents{gap:4px;width:100%}.v4 .resident{min-width:0;padding:8px}.v4 aside>button{margin-left:0}.v4 .residence{padding:12px 6px}.v4 .section-heading{padding:0 8px}.v4 #v4-location,.v4 #walk-help{padding:0 8px}.visual-editor{grid-template-columns:112px minmax(0,1fr);gap:12px}#visual-preview{width:112px;height:auto}.visual-fields select{font-size:16px}}
 .v4 .skip{color:#171525}#v4-work{border-left-width:1px}
 #world-ambient{pointer-events:none}
+
+#library-dialog{width:min(820px,94vw);max-height:88dvh;overflow:auto;background:#21192d;color:#eee1e6;border:2px solid #a88d70;padding:22px}#library-dialog::backdrop{background:#100c19b8}#library-dialog form{display:flex;gap:10px;flex-wrap:wrap}#library-dialog label{width:100%}#library-dialog input{flex:1;min-width:160px}#library-sources{display:grid;grid-template-columns:1fr 1fr;gap:24px}#library-sources article{border-bottom:1px solid #655368;padding:12px 0}#library-dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto}#library-sources p{overflow-wrap:anywhere}#library-dialog button{min-height:44px;margin:4px} @media(max-width:620px){#library-sources{grid-template-columns:1fr}}

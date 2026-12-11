@@ -14,7 +14,7 @@ function route(player,points,presence) {
   }
 }
 test('office spawn, six rooms, all entrances and full return route',()=>{
-  assert.equal(ROOMS.length,6);const player={...SPAWN};assert.equal(roomAt(player.x,player.y),'office');
+  assert.equal(ROOMS.length,7);const player={...SPAWN};assert.equal(roomAt(player.x,player.y),'office');
   route(player,[{x:134,y:456},{x:134,y:290}],idle);
   for(const [x,y,id] of [[177,194,'karen'],[383,194,'aqua'],[584,194,'rebecca'],[618,401,'meetings'],[134,456,'office']]) {
     route(player,[{x,y:290},{x,y}],idle);assert.equal(roomAt(player.x,player.y),id);
@@ -24,6 +24,18 @@ test('office spawn, six rooms, all entrances and full return route',()=>{
   assert.equal(roomAt(player.x,player.y),'servers');
   route(player,[{x:394,y:290}],idle);assert.equal(roomAt(player.x,player.y),'hall');
   assert.equal(walkable(394,358,{x:394,y:357},idle),false);
+});
+
+test('library extends the hall without changing original rooms; catalogue and return are reachable',()=>{
+  const player={...SPAWN};
+  route(player,[{x:134,y:456},{x:134,y:280},{x:790,y:280},{x:1008,y:280}],idle);
+  assert.equal(roomAt(player.x,player.y),'library');
+  assert.ok(Math.hypot(player.x-1036,player.y-286)<42);
+  route(player,[{x:790,y:280},{x:134,y:280},{x:134,y:456}],idle);
+  assert.equal(roomAt(player.x,player.y),'office');
+  assert.deepEqual(ROOMS.slice(0,6).map(r=>[r.id,r.x,r.y,r.w,r.h,r.entry]),[
+    ['karen',86,60,192,166,177],['aqua',294,60,180,166,383],['rebecca',492,60,192,166,584],
+    ['office',54,352,230,132,134],['servers',298,352,184,132,394],['meetings',506,352,204,132,618]]);
 });
 test('walls, furniture, frame clamp and diagonal normalization',()=>{
   assert.equal(walkable(5,270,SPAWN,idle),false);

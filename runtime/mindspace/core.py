@@ -50,7 +50,9 @@ class GuardianClient:
 
 
 class Core:
-    def __init__(self, data, guardian):
+    def __init__(self, data, guardian, library=None):
+        from mindspace.library import LibraryCatalog
+        self.library = library if library is not None else LibraryCatalog.from_environment()
         self.world = World(data)
         self.guardian = guardian
         self.registry = load_registry()
@@ -128,6 +130,8 @@ class Handler(LocalHandler):
                   '/v4.html': ('v4.html', 'text/html; charset=utf-8'),
                   '/v4.css': ('v4.css', 'text/css; charset=utf-8'),
                   '/v4.mjs': ('v4.mjs', 'text/javascript; charset=utf-8'),
+                  '/v4-library-art.mjs': ('v4-library-art.mjs', 'text/javascript; charset=utf-8'),
+                  '/v4-library-ui.mjs': ('v4-library-ui.mjs', 'text/javascript; charset=utf-8'),
                   '/v4-world.mjs': ('v4-world.mjs', 'text/javascript; charset=utf-8'),
                   '/v4-art.mjs': ('v4-art.mjs', 'text/javascript; charset=utf-8'),
                   '/v4-visuals.mjs': ('v4-visuals.mjs', 'text/javascript; charset=utf-8'),
@@ -144,7 +148,16 @@ class Handler(LocalHandler):
         if not self.boundary():
             return
         try:
-            if path.path == '/api/snapshot':
+            if path.path in {'/api/library', '/api/library/preview'}:
+                query = parse_qs(path.query, keep_blank_values=True, strict_parsing=True)
+                expected = {'source', 'id'} if path.path.endswith('/preview') else {'source', 'q', 'offset'}
+                if set(query) != expected or any(len(values) != 1 for values in query.values()):
+                    raise ValueError('Invalid catalogue parameters')
+                if path.path.endswith('/preview'):
+                    self.respond(200, self.server.core.library.preview(query['source'][0], query['id'][0]))
+                else:
+                    self.respond(200, self.server.core.library.search(query['source'][0], query['q'][0], int(query['offset'][0])))
+            elif path.path == '/api/snapshot':
                 self.respond(200, self.server.core.snapshot())
             elif path.path == '/api/history':
                 query = parse_qs(path.query, strict_parsing=True)
@@ -155,6 +168,8 @@ class Handler(LocalHandler):
                 self.respond(200, self.server.core.world.export())
             else:
                 self.respond(404, {'error': 'unknown_route'})
+        except PermissionError:
+            self.respond(403, {'error': 'source_access_denied'})
         except (ValueError, KeyError, TypeError):
             self.respond(400, {'error': 'invalid_request'})
         except (OSError, sqlite3.Error):

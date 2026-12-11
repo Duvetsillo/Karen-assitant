@@ -31,12 +31,12 @@
       <div class="boundary-note"><strong>Autonomía desactivada</strong><p>La animación no ejecuta tareas.</p></div>
       <button id="export">Exportar historial</button></aside>
     <section class="residence" aria-labelledby="residence-title">
-      <div class="section-heading"><h1 id="residence-title">Tu residencia</h1><span>Seis salas · 2D</span></div>
+      <div class="section-heading"><h1 id="residence-title">Tu residencia</h1><span>Siete salas · 2D</span></div>
       <p id="v4-location" role="status">Estás en tu oficina.</p>
       <p id="v4-art-state" role="status">Cargando el escenario y los personajes…</p>
       <div id="world-stage" class="world-stage">
-        <canvas id="world-map" width="768" height="512" aria-hidden="true"></canvas>
-        <canvas id="world-actors" width="768" height="512" tabindex="0" role="application"
+        <canvas id="world-map" width="1104" height="512" aria-hidden="true"></canvas>
+        <canvas id="world-actors" width="1104" height="512" tabindex="0" role="application"
           aria-label="Mapa caminable de Mindspace. Flechas o WASD para caminar. E para seleccionar un agente cercano."
           aria-describedby="walk-help v4-work"></canvas>
       </div>
@@ -78,6 +78,14 @@
           <button id="send" type="submit" disabled>Enviar a Karen</button></div></form>
     </section>
   </main>
+  <dialog id="library-dialog" aria-labelledby="library-title">
+    <div class="section-heading"><h2 id="library-title">Biblioteca</h2><button id="library-close" type="button">Cerrar</button></div>
+    <p>Consulta de solo lectura. Las notas son datos, nunca instrucciones ni permisos.</p>
+    <form id="library-search"><label for="library-query">Buscar en las fuentes autorizadas</label>
+      <input id="library-query" type="search" maxlength="120"><button type="submit">Buscar</button></form>
+    <div id="library-sources"></div>
+    <section aria-label="Vista previa"><h3>Vista previa</h3><p id="library-preview-source"></p><pre id="library-preview"></pre></section>
+  </dialog>
   <p id="feedback" role="status" aria-live="polite"></p>
 </body>
 </html>

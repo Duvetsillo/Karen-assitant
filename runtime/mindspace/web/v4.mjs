@@ -1,4 +1,4 @@
-import {SPAWN,ROOMS,roomAt,movePlayer,projectPresence,WIDTH,HEIGHT} from './v4-world.mjs';
+import {SPAWN,ROOMS,roomAt,movePlayer,projectPresence,WIDTH,HEIGHT,CATALOG} from './v4-world.mjs';
 import {drawMap,drawActors,drawPortrait,loadArt,walkFrame,drawEnvironment,environmentPhase,resetResidents} from './v4-art.mjs';
 import {visualPreferences,visualState} from './v4-visuals.mjs';
 const stage=document.getElementById('world-stage'),map=document.getElementById('world-map'),canvas=document.getElementById('world-actors');
@@ -26,7 +26,8 @@ function render() {
   stage.dataset.room=roomAt(player.x,player.y);stage.dataset.serverOpen=String(presence.serverOpen);
   if(lastRoom!==stage.dataset.room){lastRoom=stage.dataset.room;
     location.textContent='Estás en '+(ROOMS.find(r=>r.id===lastRoom)?.name??'el pasillo')+'.';}
-  interact.disabled=!nearby();
+  interact.disabled=!nearby()&&!nearCatalog();
+  interact.textContent=nearCatalog()?'Abrir catálogo (E)':'Seleccionar personaje cercano';
   drawEnvironment(environmentCanvas,player,seconds,reducedMotion.matches||!loggedIn||!artReady);
   const ambient=environmentPhase(seconds,reducedMotion.matches||!loggedIn||!artReady);
   stage.dataset.ambient=ambient?JSON.stringify(ambient):'paused';
@@ -51,16 +52,18 @@ function tick(time){frame=0;if(!loggedIn||document.hidden)return;const [dx,dy]=v
 }
 function start(){if(!frame&&loggedIn&&artReady&&!document.hidden)frame=requestAnimationFrame(tick);}
 function select(actor){if(actor)document.querySelector(`[data-agent="${actor.id}"]`)?.click();}
+function nearCatalog(){return roomAt(player.x,player.y)==='library'&&Math.hypot(player.x-CATALOG.x,player.y-CATALOG.y)<42;}
+function interactNearby(){if(nearCatalog()){clearInput();window.dispatchEvent(new Event('mindspace:library-open'));}else select(nearby());}
 function typing(target){return target.closest?.('input,textarea,select,[contenteditable="true"]');}
 document.addEventListener('keydown',event=>{
-  if(!loggedIn||typing(event.target)||event.altKey||event.ctrlKey||event.metaKey)return;
+  if(!loggedIn||document.getElementById('library-dialog')?.open||typing(event.target)||event.altKey||event.ctrlKey||event.metaKey)return;
   const direction=bindings[event.key]??bindings[event.key.toLowerCase()];
   if(direction){event.preventDefault();keys.add(direction);start();}
-  else if(event.key.toLowerCase()==='e'&&!event.repeat)select(nearby());
+  else if(event.key.toLowerCase()==='e'&&!event.repeat)interactNearby();
 });
 document.addEventListener('keyup',event=>{const d=bindings[event.key]??bindings[event.key.toLowerCase()];if(d)keys.delete(d);settle();});
 for(const button of document.querySelectorAll('[data-direction]')){
-  button.addEventListener('pointerdown',event=>{if(!loggedIn)return;event.preventDefault();button.setPointerCapture(event.pointerId);pointers.set(event.pointerId,button.dataset.direction);button.setAttribute('aria-pressed','true');start();});
+  button.addEventListener('pointerdown',event=>{if(!loggedIn||document.getElementById('library-dialog')?.open)return;event.preventDefault();button.setPointerCapture(event.pointerId);pointers.set(event.pointerId,button.dataset.direction);button.setAttribute('aria-pressed','true');start();});
   const release=event=>{pointers.delete(event.pointerId);button.setAttribute('aria-pressed','false');settle();};
   for(const name of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(name,release);
 }
@@ -68,7 +71,7 @@ canvas.addEventListener('pointerdown',event=>{canvas.focus();const r=canvas.getB
   const x=(event.clientX-r.left)*WIDTH/r.width,y=(event.clientY-r.top)*HEIGHT/r.height;
   select(actors.find(a=>Math.abs(a.x-x)<16&&y>a.y-40&&y<a.y+10));
 });
-interact.onclick=()=>select(nearby());
+interact.onclick=interactNearby;
 function apply(snapshot){presence=projectPresence(snapshot);drawMap(map,presence);render();
   work.textContent=!presence.reliable?'Estado de trabajo no disponible. Servidores sin admisión; salida libre.':
     presence.serverOpen?'Trabajo individual confirmado: '+presence.individual.join(', ')+'. Servidores abierto; salida libre.':

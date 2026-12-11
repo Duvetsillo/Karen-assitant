@@ -8,7 +8,7 @@ const assert=require('node:assert/strict');
 const runtime=path.dirname(__dirname);
 const output=path.resolve(runtime,'../.private/mindspace-v4-qa');
 fs.mkdirSync(output,{recursive:true});
-const child=spawn(process.env.KAREN_QA_PYTHON||'python',[path.join(__dirname,'serve_mindspace_v4_fixture.py')],
+const child=spawn(process.env.KAREN_QA_PYTHON||'python',[path.join(__dirname,'serve_mindspace_v4_fixture.py'),'--library-fixture'],
   {cwd:runtime,windowsHide:true,stdio:['ignore','pipe','pipe']});
 let server,browser;
 const errors=[],evidence=[],calls=[];
@@ -75,7 +75,7 @@ async function main() {
     walkEvidence.push(direction);
   }
   evidence.push('directional walk: real frames in all four directions, stationary last-facing idle');
-  assert.equal(await page.locator('#world-map').evaluate(c=>c.toDataURL()),staticMap);
+  assert.ok(await page.locator('#world-map').evaluate(c=>c.toDataURL())===staticMap,'Static map changed during movement');
   if(process.argv.includes('--walk-only')){
     assert.deepEqual(errors,[]);console.log(JSON.stringify({walkCheckpoint:true,directions:walkEvidence,errors:0}));return;
   }
@@ -169,6 +169,45 @@ async function main() {
   const cancelled=await position(mobile);await mobile.waitForTimeout(120);assert.deepEqual(await position(mobile),cancelled);
   await mobile.screenshot({path:path.join(output,'mobile.png'),fullPage:true});
   evidence.push('390px mobile: actual CDP touch movement/release/cancel, no horizontal overflow');
+  // The original navigation, presence and gate checks above remain unchanged.
+  await page.locator('#world-actors').focus();
+  await go(page,'x',134);await go(page,'y',280);await go(page,'x',790);await go(page,'x',1008);
+  assert.equal((await position(page)).room,'library');await page.keyboard.press('e');
+  await page.locator('#library-dialog').waitFor({state:'visible'});
+  await page.locator('#library-sources article').first().waitFor();
+  assert.equal(await page.locator('#library-sources section').count(),2);
+  await page.waitForFunction(()=>document.querySelectorAll('#library-sources article').length===21);
+  assert.ok((await page.locator('#library-sources').innerText()).includes('Aqua (QA)'));
+  assert.ok((await page.locator('#library-sources').innerText()).includes('2026-12-11'));
+  assert.equal(await page.locator('#library-preview').innerText(),'');
+  await page.locator('#library-sources section').first().getByText('Ver vista previa',{exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('#library-preview').textContent.includes('No es una actividad real'));
+  await page.locator('#library-sources section').nth(1).getByText('Siguiente',{exact:true}).click();
+  await page.waitForFunction(()=>document.querySelectorAll('#library-sources section:nth-child(2) article').length===4);
+  await page.locator('#library-query').fill('Library-23');await page.locator('#library-search button').click();
+  await page.waitForFunction(()=>document.querySelectorAll('#library-sources article').length===1);
+  await page.locator('#library-sources').getByText('Ver vista previa',{exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('#library-preview').textContent.includes('autorizado 23'));
+  assert.ok(!(await page.locator('#library-sources').innerText()).includes('Denied'));
+  const forbidden=await page.request.get(server.url+'/api/library/preview?source=obsidian&id=Denied%2FHidden.md',{headers:{Authorization:'Bearer '+server.token}});
+  assert.equal(forbidden.status(),403);
+  await page.keyboard.press('Escape');await go(page,'x',790);await go(page,'x',134);await go(page,'y',456);
+  assert.equal((await position(page)).room,'office');
+  evidence.push('library keyboard: entrance/exit, E catalogue, both fixture sources, provenance, pagination, search, preview and denied path');
+  async function touchGo(direction,axis,target){
+    const button=mobile.locator('[data-direction="'+direction+'"]');await button.scrollIntoViewIfNeeded();const b=await button.boundingBox();
+    const before=await position(mobile),positive=target>before[axis];
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:b.x+b.width/2,y:b.y+b.height/2,id:1}]});
+    try{await mobile.waitForFunction(({axis,target,positive})=>{const s=document.querySelector('#world-stage'),v=+(axis==='x'?s.dataset.playerX:s.dataset.playerY);return positive?v>=target-1:v<=target+1;},{axis,target,positive},{timeout:15000});}
+    finally{await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
+  }
+  await touchGo('down','y',280);await touchGo('right','x',790);await touchGo('right','x',1008);
+  assert.equal((await position(mobile)).room,'library');await mobile.locator('#v4-interact').tap();
+  await mobile.locator('#library-dialog').waitFor({state:'visible'});await mobile.locator('#library-close').tap();
+  await touchGo('left','x',790);await touchGo('left','x',134);await touchGo('down','y',456);
+  assert.equal((await position(mobile)).room,'office');
+  evidence.push('library mobile: CDP touch entrance/exit and catalogue interaction, no iPhone hardware claim');
+  await page.screenshot({path:path.join(output,'library-desktop.png'),fullPage:true});
   assert.deepEqual(errors,[]);assert.equal(calls.includes('/api/chat'),false);
   fs.writeFileSync(path.join(output,'results.json'),JSON.stringify({passed:true,evidence,errors,modelRequests:0},null,2));
   console.log(JSON.stringify({passed:true,checks:evidence.length,errors:errors.length,modelRequests:0,artifacts:output}));

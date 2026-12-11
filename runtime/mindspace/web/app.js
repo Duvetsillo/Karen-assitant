@@ -179,3 +179,5 @@ $('export').onclick = async () => {
 };
 setInterval(refresh, 2000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+
+if(document.getElementById('library-dialog'))import('/v4-library-ui.mjs').then(({installLibrary})=>installLibrary(api)).catch(()=>{document.getElementById('v4-art-state').textContent+=' Catálogo no disponible; recorrido libre.';});
