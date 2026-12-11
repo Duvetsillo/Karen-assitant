@@ -133,6 +133,28 @@ class ServerAssistantTests(unittest.TestCase):
             self.assertEqual(server.main(), 1)
         self.assertNotIn('synthetic-private-value', str(output.call_args))
 
+    def test_source_reads_overlap_without_extra_workers_or_reordering(self):
+        import threading
+        both_ready=threading.Barrier(2)
+        def read_calendar(*args):
+            both_ready.wait(timeout=3)
+            return {'events':[]}
+        def read_mail():
+            both_ready.wait(timeout=3)
+            return {'messages':[]}
+        with patch.object(server,'calendar_read',side_effect=read_calendar), \
+                patch.object(server.GmailReader,'search',side_effect=read_mail):
+            sources,failures=server.collect_sources({'icloud':{},'gmail':{}})
+        self.assertEqual(list(sources),['calendario','correo'])
+        self.assertEqual(failures,[])
+
+    def test_both_source_failures_are_redacted_in_stable_order(self):
+        with patch.object(server,'calendar_read',side_effect=RuntimeError('private-calendar')), \
+                patch.object(server.GmailReader,'search',side_effect=RuntimeError('private-mail')):
+            sources,failures=server.collect_sources({'icloud':{},'gmail':{}})
+        self.assertEqual(sources,{})
+        self.assertEqual(failures,['calendario','correo'])
+
     def test_search_limits_are_enforced_before_network(self):
         session = Mock()
         reader = server.GmailReader({}, session)

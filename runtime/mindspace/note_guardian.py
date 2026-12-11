@@ -23,6 +23,9 @@ from server_knowledge import SENSITIVE_TEXT
 
 
 class NoteGuardian:
+    action = 'note.create'
+    destination = 'Karen Inbox'
+
     def __init__(self, state, inbox, agent_uid):
         self.state, self.inbox, self.agent_uid = Path(state), Path(inbox), agent_uid
         if not self.state.is_dir() or self.inbox.is_symlink():
@@ -71,8 +74,8 @@ class NoteGuardian:
         if (not isinstance(content, str) or not content.strip() or len(content.encode('utf-8')) > 65536 or
                 '\x00' in content or SENSITIVE_TEXT.search(content)):
             raise ValueError('Invalid or sensitive note')
-        fingerprint = hashlib.sha256(canonical({'agent': 'karen', 'action': 'note.create',
-            'destination': 'Karen Inbox', 'id': note_id, 'content': content}).encode()).hexdigest()
+        fingerprint = hashlib.sha256(canonical({'agent': 'karen', 'action': self.action,
+            'destination': self.destination, 'id': note_id, 'content': content}).encode()).hexdigest()
         db = self.db()
         try:
             with db:
@@ -83,7 +86,7 @@ class NoteGuardian:
                     return {'id': note_id, 'fingerprint': fingerprint, 'state': row[1], 'written': row[1]=='complete'}
                 if db.execute('SELECT count(*) FROM proposals WHERE expires>?', (time.time(),)).fetchone()[0] >= 6:
                     raise PermissionError('Proposal budget exceeded')
-                self.audit.write(note_id, 'karen', 'note.create', 'approval_required', fingerprint)
+                self.audit.write(note_id, 'karen', self.action, 'approval_required', fingerprint)
                 db.execute('INSERT INTO proposals VALUES (?,?,?,?,?)',
                            (note_id, fingerprint, content, time.time() + 300, 'pending'))
             return {'id': note_id, 'fingerprint': fingerprint, 'state': 'pending', 'written': False}
@@ -99,21 +102,24 @@ class NoteGuardian:
                 if not row or row[0] != request['fingerprint'] or row[2] <= time.time() or row[3] != 'pending':
                     raise PermissionError('Approval mismatch, expired or consumed')
                 # Consume before filesystem I/O. Never replay uncertain effects.
-                self.audit.write(note_id, 'karen', 'note.create', 'approved', row[0])
+                self.audit.write(note_id, 'karen', self.action, 'approved', row[0])
                 db.execute("UPDATE proposals SET state='consumed' WHERE id=?", (note_id,))
             try:
                 # Syncthing needs to read the note. Parent traversal is restricted
                 # to authorized vault readers; no additional vault access is given.
-                result = create_note(self.directory_fd, note_id, row[1], mode=0o644)
-                self.audit.write(note_id, 'karen', 'note.create', 'complete', row[0])
+                result = self.execute(note_id, row[1])
+                self.audit.write(note_id, 'karen', self.action, 'complete', row[0])
                 with db:
                     db.execute("UPDATE proposals SET state='complete' WHERE id=?", (note_id,))
                 return result
             except BaseException:
-                self.audit.write(note_id, 'karen', 'note.create', 'uncertain', row[0])
+                self.audit.write(note_id, 'karen', self.action, 'uncertain', row[0])
                 raise
         finally:
             db.close()
+
+    def execute(self, note_id, content):
+        return create_note(self.directory_fd, note_id, content, mode=0o644)
 
 
 class Handler(socketserver.StreamRequestHandler):
@@ -129,9 +135,9 @@ class Handler(socketserver.StreamRequestHandler):
                 raise ValueError('Expected object')
             result = self.server.guardian.handle(uid, request)
             response = {'ok': True, 'result': result}
-        except (ValueError, OSError, sqlite3.Error, TypeError):
+        except Exception:
             try:
-                self.server.guardian.audit.write('', '', 'note.request', 'denied')
+                self.server.guardian.audit.write('', '', self.server.guardian.action + '.request', 'denied')
             except (OSError, sqlite3.Error):
                 pass
             response = {'ok': False, 'error': 'note_operation_denied'}

@@ -195,15 +195,21 @@ def calendar_read(credentials, period='today', now=None):
 
 
 def collect_sources(secrets, period='today', now=None):
+    from concurrent.futures import ThreadPoolExecutor
     sources, failures = {}, []
-    for name, reader in (
-            ('calendario', lambda: calendar_read(secrets['icloud'], period, now)),
-            ('correo', lambda: GmailReader(secrets['gmail']).search())):
-        try:
-            sources[name] = reader()
-        except Exception:
-            # Service/library exceptions can embed credentials or private URLs.
-            failures.append(name)
+    readers = (
+        ('calendario', lambda: calendar_read(secrets['icloud'], period, now)),
+        ('correo', lambda: GmailReader(secrets['gmail']).search()))
+    # Independent read-only providers own their clients. Bound I/O concurrency to
+    # two workers; preserve source/failure order and existing provider timeouts.
+    with ThreadPoolExecutor(max_workers=2, thread_name_prefix='karen-source') as pool:
+        pending = [(name, pool.submit(reader)) for name, reader in readers]
+        for name, future in pending:
+            try:
+                sources[name] = future.result()
+            except Exception:
+                # Service/library exceptions can embed credentials or private URLs.
+                failures.append(name)
     return sources, failures
 
 

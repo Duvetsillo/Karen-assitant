@@ -1,0 +1,32 @@
+[Unit]
+Description=Karen exact-approval iCloud event creation broker
+After=network-online.target
+
+[Service]
+User=karen-calendar-writer
+Group=karen
+WorkingDirectory=/opt/karen-calendar/runtime
+ExecStart=/opt/karen-tools/venv/bin/python -B -m mindspace.calendar_guardian --socket /run/karen-calendar/broker.sock --state /var/lib/karen-calendar-writer --agent-uid 1000
+LoadCredentialEncrypted=icloud.json:/etc/karen/icloud-calendar.cred
+RuntimeDirectory=karen-calendar
+RuntimeDirectoryMode=0750
+StateDirectory=karen-calendar-writer
+StateDirectoryMode=0700
+UMask=0077
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryMax=128M
+TasksMax=16
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

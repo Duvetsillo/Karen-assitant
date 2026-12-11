@@ -2,6 +2,11 @@
 
 ## Cliente PC — 2026-12-11
 
+Broker de calendario con propuesta/aprobación exacta instalado; aceptación de
+creación real pendiente. Lecturas agenda/correo paralelas acotadas instaladas.
+Pruebas y límites: [CALENDAR_WRITE.md](CALENDAR_WRITE.md),
+[CPU_SOURCE_READS.md](CPU_SOURCE_READS.md).
+
 Desktop Pet 1.10.2 conectado a CT101 mediante relay SSH local autenticado.
 Recepción real de un turno breve verificada. Modo servidor omite gestión de modelos
 Windows; no usa su GPU. 259 pruebas y empaquetado correctos. Detalles y límites:

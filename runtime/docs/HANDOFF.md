@@ -2,11 +2,16 @@
 
 ## Cliente PC recuperado — 2026-12-11
 
+Calendario: broker separado instalado, catálogo nativo y lectura iCloud reales;
+crear una cita aprobada aún pendiente de aceptación. Ver [CALENDAR_WRITE.md](CALENDAR_WRITE.md).
+Agenda/correo paralelos ya instalados: dos trabajadores, medición ABBA sin LLM,
+62 pruebas dirigidas. Ver [CPU_SOURCE_READS.md](CPU_SOURCE_READS.md).
+
 Pet 1.10.2 instalado: modo servidor sin preparar modelos del PC, relay SSH
 loopback y suscripción chat.startup. Turno sintético real recibido; 259 pruebas,
 typecheck/build/paquete y contrato del relay correctos. Operación, límites y
-rollback: [DESKTOP_SERVER.md](DESKTOP_SERVER.md). Calendario de escritura y
-optimización CPU general siguen en desarrollo. Mindspace solicitado ahora en 2D.
+rollback: [DESKTOP_SERVER.md](DESKTOP_SERVER.md). Optimización de inferencia general
+sigue pendiente. Mindspace solicitado ahora en 2D.
 
 ## Sugerencias y correo proactivo — 2026-12-08
 

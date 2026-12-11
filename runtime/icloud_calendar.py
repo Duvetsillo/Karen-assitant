@@ -104,12 +104,14 @@ def list_events(start, end, credentials=None):
     return sorted(output, key=lambda x: x['start'])
 
 
-def create_event(name, title, start, end):
-    if not title.strip() or len(title) > 300 or start.tzinfo is None or end.tzinfo is None or end <= start:
+def create_event(name, title, start, end, *, credentials=None):
+    if (not isinstance(name, str) or not name.strip() or not isinstance(title, str) or
+            not title.strip() or len(title) > 300 or not isinstance(start, datetime) or
+            not isinstance(end, datetime) or start.tzinfo is None or end.tzinfo is None or end <= start):
         raise ValueError('Evento inválido: título y fechas exactas con zona horaria son necesarios.')
     import hashlib
     uid = hashlib.sha256(f'{name}|{title}|{start.isoformat()}|{end.isoformat()}'.encode()).hexdigest() + '@karen.local'
-    with connect() as client:
+    with connect(credentials) as client:
         matches = [c for c in client.principal().calendars() if c.get_display_name() == name]
         if len(matches) != 1:
             raise ValueError('Selecciona un nombre de calendario único de la lista real.')
@@ -119,9 +121,33 @@ def create_event(name, title, start, end):
         for event in existing:
             if str(event.get_icalendar_component().get('UID')) == uid:
                 return {'uid': uid, 'created': False, 'already_exists': True}
-        event = calendar.add_event(dtstart=start, dtend=end, summary=title, uid=uid)
-        event.load()
-        return {'uid': uid, 'created': True, 'calendar': name, 'title': title, 'start': start.isoformat()}
+        # Server-enforced create-only PUT, including concurrent requests. The
+        # library's no_overwrite option currently does only a preflight lookup.
+        from urllib.parse import urljoin, urlsplit
+        url = urljoin(str(calendar.url).rstrip('/') + '/', uid + '.ics')
+        destination = urlsplit(url)
+        if (destination.scheme != 'https' or not destination.hostname or
+                not destination.hostname.endswith('.icloud.com') or destination.username or
+                destination.password or destination.port not in (None, 443)):
+            raise ValueError('Destino CalDAV no autorizado.')
+        response = client.put(url, event_ical(uid, title, start, end),
+            headers={'Content-Type': 'text/calendar; charset=utf-8', 'If-None-Match': '*'})
+        if response.status != 201:
+            raise RuntimeError('CalDAV no confirmó una creación exclusiva; no reintentar automáticamente.')
+        return {'uid': uid, 'created': True, 'calendar': name, 'title': title, 'start': start.isoformat(), 'end': end.isoformat()}
+
+
+def event_ical(uid, title, start, end):
+    from icalendar import Calendar, Event
+    calendar = Calendar()
+    calendar.add('prodid', '-//Karen//Approved Calendar Creation//ES')
+    calendar.add('version', '2.0')
+    event = Event()
+    for key, value in [('uid', uid), ('summary', title), ('dtstart', start),
+                       ('dtend', end), ('dtstamp', datetime.now(timezone.utc))]:
+        event.add(key, value)
+    calendar.add_component(event)
+    return calendar.to_ical().decode('utf-8')
 
 
 def query_via_runtime(prompt):
