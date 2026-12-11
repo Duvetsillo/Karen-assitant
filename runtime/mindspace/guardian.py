@@ -227,6 +227,7 @@ def main():
     parser.add_argument('--port', type=int, default=8781)
     parser.add_argument('--proxy-token-file', type=Path)
     parser.add_argument('--identity', type=Path, action='append', default=[])
+    parser.add_argument('--residents-file', type=Path)
     args = parser.parse_args()
     if args.command == 'stop':
         (args.data / 'STOP').touch(exist_ok=True)
@@ -235,7 +236,15 @@ def main():
         parser.error('--token-file is required')
     adapters = {}
     if args.proxy_token_file:
-        adapters['karen'] = ProxyTextBridge(args.proxy_token_file.read_text().strip(), args.identity)
+        if args.residents_file:
+            from mindspace.residents import load_residents
+            adapters = {agent: ProxyTextBridge(args.proxy_token_file.read_text().strip(), paths,
+                                              resident=agent)
+                        for agent, paths in load_residents(args.residents_file).items()}
+        else:
+            adapters['karen'] = ProxyTextBridge(args.proxy_token_file.read_text().strip(), args.identity)
+    elif args.residents_file:
+        parser.error('--residents-file requires --proxy-token-file')
     guardian = Guardian(args.data / 'audit.sqlite', args.data / 'STOP', adapters)
     server = serve(guardian, args.token_file.read_text().strip(), args.port)
     try:

@@ -1,5 +1,5 @@
 [Unit]
-Description=Mindspace deterministic Guardian (installation pending)
+Description=Mindspace deterministic Guardian
 After=network.target
 ConditionPathExists=/etc/mindspace/guardian.token
 ConditionPathExists=/etc/mindspace/proxy.token
@@ -11,7 +11,7 @@ Group=mindspace-guardian
 WorkingDirectory=/opt/mindspace/runtime
 LoadCredential=guardian-token:/etc/mindspace/guardian.token
 LoadCredential=proxy-token:/etc/mindspace/proxy.token
-ExecStart=/usr/bin/python3 -B -m mindspace.guardian serve --data /var/lib/mindspace-guardian --token-file %d/guardian-token --proxy-token-file %d/proxy-token --identity /etc/mindspace/identity/SOUL.md --identity /etc/mindspace/identity/IDENTITY.md
+ExecStart=/usr/bin/python3 -B -m mindspace.guardian serve --data /var/lib/mindspace-guardian --token-file %d/guardian-token --proxy-token-file %d/proxy-token --residents-file /etc/mindspace/residents.json
 StateDirectory=mindspace-guardian
 StateDirectoryMode=0700
 UMask=0077

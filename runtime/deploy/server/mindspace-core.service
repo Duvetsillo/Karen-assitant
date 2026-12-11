@@ -1,5 +1,5 @@
 [Unit]
-Description=Mindspace local world and authenticated 2D client (installation pending)
+Description=Mindspace local world and authenticated 2D client
 After=mindspace-guardian.service
 Requires=mindspace-guardian.service
 ConditionPathExists=/etc/mindspace/operator.token

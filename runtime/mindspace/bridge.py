@@ -20,7 +20,7 @@ class ProxyTextBridge:
     Production Guardian alone receives the proxy credential. Existing Karen remains
     unchanged. This adapter has no tool executor, gateway credential or vault access.
     """
-    def __init__(self, token, identity_paths, *, port=11435, seconds=120, output_tokens=256):
+    def __init__(self, token, identity_paths, *, port=11435, seconds=120, output_tokens=256, resident=None):
         if (not isinstance(token, str) or len(token) < 32 or type(port) is not int or not 1 <= port <= 65535 or
                 type(seconds) is not int or not 1 <= seconds <= 120 or
                 type(output_tokens) is not int or not 1 <= output_tokens <= 256):
@@ -29,6 +29,9 @@ class ProxyTextBridge:
         if not identities or any(not value.strip() for value in identities) or sum(map(len, identities)) > 24000:
             raise ValueError('Missing or excessive original identity')
         self.identity = '\n\n'.join(identities)
+        if resident is not None and resident not in {'karen', 'aqua', 'rebecca'}:
+            raise ValueError('Unknown resident')
+        self.resident = resident
         self.token, self.port, self.seconds, self.output_tokens = token, port, seconds, output_tokens
         self.transport_slot = threading.BoundedSemaphore(1)
 
@@ -67,9 +70,12 @@ class ProxyTextBridge:
                 messages = [{'role': 'system', 'content': self.identity + '\nCanal de texto limitado de Mindspace. '
                              'No tienes herramientas en este canal. No afirmes haber realizado acciones externas.'}]
                 messages += history + [{'role': 'user', 'content': text}]
-                connection.request('POST', '/api/chat', json.dumps({
+                payload = {
                     'model': 'qwen3.5:9b', 'messages': messages, 'stream': True, 'think': False,
-                    'options': {'num_predict': self.output_tokens, 'num_ctx': 8192, 'num_thread': 4}}),
+                    'options': {'num_predict': self.output_tokens, 'num_ctx': 8192, 'num_thread': 4}}
+                if self.resident:
+                    payload = {'agent': self.resident, 'history': history, 'text': text}
+                connection.request('POST', '/mindspace/chat' if self.resident else '/api/chat', json.dumps(payload),
                     {'Authorization': 'Bearer ' + self.token, 'Content-Type': 'application/json',
                      'X-Karen-Priority': '0'})
                 # Retain an independent handle: on Windows HTTPConnection.close()
