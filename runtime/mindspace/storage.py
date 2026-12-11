@@ -147,6 +147,12 @@ class World(Database):
             return [dict(r) for r in db.execute('SELECT * FROM jobs WHERE agent=? ORDER BY created DESC LIMIT 40',
                                                (agent,))][::-1]
 
+    def active_jobs(self):
+        """Read-only visual metadata; no prompts, responses or invented grouping."""
+        with self.connect() as db:
+            return [dict(row) for row in db.execute(
+                "SELECT id,agent,state,id AS task_id FROM jobs WHERE state='running' LIMIT 8")]
+
     def context(self, agent, before):
         with self.connect() as db:
             rows = db.execute("SELECT prompt,answer FROM jobs WHERE agent=? AND created<? AND state='complete' "

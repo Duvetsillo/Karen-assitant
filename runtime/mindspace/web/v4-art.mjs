@@ -46,15 +46,15 @@ function roomArt(c,room) {
     panel(c,442,146,36,42,'#695076');monitor(c,444,130,28,22);plant(c,310,185);
   } else if(room.id==='rebecca') {
     panel(c,536,48,192,48,'#3f5877');for(let i=0;i<3;i++)monitor(c,548+i*55,54,43,25);
-    rack(c,r[8]);rect(c,550,39,158,4,'#6be0ed');rug(c,548,133,124,66,'#344c68');plant(c,548,119);
+    rack(c,r[7]);rect(c,550,39,158,4,'#6be0ed');rug(c,548,133,124,66,'#344c68');plant(c,548,119);
   } else if(room.id==='office') {
-    bookshelf(c,r[9]);rug(c,94,434,139,66,'#37685f');panel(c,150,402,80,38,'#b58155');
+    bookshelf(c,r[8]);rug(c,94,434,139,66,'#37685f');panel(c,150,402,80,38,'#b58155');
     monitor(c,155,376,32,23);monitor(c,191,376,32,23);
     panel(c,218,367,17,32,'#233f49');rect(c,223,375,7,7,'#6ae0d4');
     panel(c,170,445,30,26,'#304451');rect(c,179,470,11,6,'#202936');lamp(c,218,355);plant(c,52,480);
-  } else if(room.id==='servers') {rack(c,r[11]);rack(c,r[12]);rect(c,336,337,95,3,'#5caabd');}
+  } else if(room.id==='servers') {rack(c,r[10]);rack(c,r[11]);rect(c,336,337,95,3,'#5caabd');}
   else {
-    bookshelf(c,r[13]);panel(c,652,345,73,37,'#d5bc94');rect(c,661,354,54,2,'#8c7a79');
+    bookshelf(c,r[12]);panel(c,652,345,73,37,'#d5bc94');rect(c,661,354,54,2,'#8c7a79');
     rect(c,670,363,36,2,'#987f80');plant(c,548,420);lamp(c,591,376);
     rug(c,546,425,175,75,'#905149');panel(c,564,438,136,48,'#b98251');
     for(const x of [582,633,677]){panel(c,x,423,19,12,'#a85a5b');panel(c,x,489,19,12,'#a85a5b');}

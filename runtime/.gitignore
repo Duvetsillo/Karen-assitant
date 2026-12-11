@@ -51,6 +51,9 @@ obsidian-forge/
 /qa/fixtures/*
 !/qa/fixtures/daily_intelligence.json
 !/qa/test_*.py
+!/qa/test_mindspace_v4.mjs
+!/qa/serve_mindspace_v4_fixture.py
+!/qa/verify_mindspace_v4.cjs
 !/qa/test_memory_recall.mjs
 !/qa/verify_core_interop.py
 !/qa/verify_conversation_live.py

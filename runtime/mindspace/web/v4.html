@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#171525">
+  <title>Mindspace v4 — residencia 2D</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/v4.css">
+  <script src="/app.js" defer></script>
+  <script src="/v4.mjs" type="module"></script>
+</head>
+<body class="v4">
+  <a class="skip" href="#world-actors">Ir al mapa</a>
+  <header>
+    <div class="wordmark">Mindspace <span>v4 · Residencia pixel art</span></div>
+    <div class="header-actions"><a href="/">Vista anterior</a><span id="connection" role="status">Acceso privado</span>
+      <button id="stop" class="danger" hidden>Detener Mindspace</button><button id="logout" hidden>Salir</button></div>
+  </header>
+  <section id="access" class="access" aria-labelledby="access-title">
+    <p class="quiet">Karen · Aqua · Rebecca · Tu oficina</p>
+    <h1 id="access-title">Entra a tu espacio.</h1>
+    <p>Mapa local. Las integraciones pendientes se muestran sin conexión.</p>
+    <form id="login"><label for="token">Clave de acceso a Mindspace</label>
+      <input id="token" type="password" required autocomplete="current-password" minlength="32">
+      <button type="submit">Entrar</button></form>
+    <p class="quiet">La clave permanece solo en esta página. No se inicia inferencia al caminar.</p>
+  </section>
+  <main id="workspace" hidden>
+    <aside aria-label="Habitantes"><h2>Habitantes</h2><div id="residents"></div>
+      <div class="boundary-note"><strong>Autonomía desactivada</strong><p>La animación no ejecuta tareas.</p></div>
+      <button id="export">Exportar historial</button></aside>
+    <section class="residence" aria-labelledby="residence-title">
+      <div class="section-heading"><h1 id="residence-title">Tu residencia</h1><span>Seis salas · 2D</span></div>
+      <p id="v4-location" role="status">Estás en tu oficina.</p>
+      <div id="world-stage" class="world-stage">
+        <canvas id="world-map" width="768" height="544" aria-hidden="true"></canvas>
+        <canvas id="world-actors" width="768" height="544" tabindex="0" role="application"
+          aria-label="Mapa caminable de Mindspace. Flechas o WASD para caminar. E para seleccionar un agente cercano."
+          aria-describedby="walk-help v4-work"></canvas>
+      </div>
+      <p id="walk-help" class="quiet">Flechas o WASD para caminar. Toca un personaje o pulsa E cerca para seleccionarlo. Las entradas están junto a los letreros.</p>
+      <div class="walking-controls" aria-label="Controles táctiles de movimiento">
+        <button type="button" data-direction="up" aria-label="Caminar arriba">↑</button>
+        <button type="button" data-direction="left" aria-label="Caminar izquierda">←</button>
+        <button type="button" data-direction="down" aria-label="Caminar abajo">↓</button>
+        <button type="button" data-direction="right" aria-label="Caminar derecha">→</button>
+        <button type="button" id="v4-interact">Seleccionar personaje cercano</button>
+      </div>
+      <p id="v4-work" role="status">Esperando estado real. Servidores: salida siempre libre.</p>
+      <ul id="v4-presence" aria-label="Ubicación y conexión de los habitantes"></ul>
+      <p class="quiet">Reuniones siempre está abierta. Sin señal confirmada de colaboración no se reúne a los agentes.</p>
+      <div class="legacy-map" hidden><div id="rooms"></div><div id="room-presence"></div>
+        <h2 id="room-name"></h2><p id="room-description"></p><button id="move" type="button"></button></div>
+      <details><summary>Actividad y seguridad</summary><p id="security-state"></p><ol id="activity"></ol></details>
+    </section>
+    <section id="conversation" class="conversation" aria-labelledby="chat-title" tabindex="-1">
+      <div class="section-heading"><h2 id="chat-title">Karen</h2><span id="agent-state">Desconectada</span></div>
+      <p id="limitations" class="notice"></p><div id="history" class="history" aria-label="Historial de conversación"></div>
+      <p id="metrics" class="quiet"></p>
+      <form id="chat"><label for="message">Mensaje</label>
+        <textarea id="message" rows="3" maxlength="4000" required placeholder="Escribe cuando quieras conversar…"></textarea>
+        <div class="composer-actions"><button id="cancel" type="button" hidden>Cancelar respuesta</button>
+          <button id="send" type="submit" disabled>Enviar a Karen</button></div></form>
+    </section>
+  </main>
+  <p id="feedback" role="status" aria-live="polite"></p>
+</body>
+</html>

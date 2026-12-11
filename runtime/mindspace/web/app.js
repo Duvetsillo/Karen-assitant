@@ -78,6 +78,7 @@ function paintSnapshot() {
   $('cancel').hidden = !activeId;
   $('activity').replaceChildren(...snapshot.guardian.audit.slice(0,12).map(event =>
     node('li', (event.agent || 'Administración')+' · '+event.action+' · '+event.decision)));
+  window.dispatchEvent(new CustomEvent('mindspace:snapshot', {detail:snapshot}));
 }
 async function refreshHistory() {
   const agent = selected, version = epoch;
@@ -160,6 +161,7 @@ $('stop').onclick = async () => {
   catch (error) { announce(error.message); }
 };
 $('logout').onclick = () => {
+  window.dispatchEvent(new Event('mindspace:logout'));
   accessToken = ''; snapshot = undefined; activeId = undefined; epoch++;
   residentKey = ''; roomsKey = '';
   $('history').replaceChildren(); $('activity').replaceChildren(); $('message').value = '';

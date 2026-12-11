@@ -74,7 +74,10 @@ class Core:
                               'configured' if configured else 'disconnected')
             agent['can_chat'] = configured and agent['state'] != 'suspended' and status['online']
             agents.append(agent)
+        live = set(status['active']) if status['online'] and not status['stopped'] else set()
+        active_jobs = [job for job in self.world.active_jobs() if job['id'] in live]
         return {'schema': 1, 'agents': agents, 'rooms': self.registry['rooms'], 'guardian': status,
+                'active_jobs': active_jobs,
                 'events': self.world.events(), 'autonomy_enabled': False,
                 'integration_notice': 'Puente de texto limitado. Memorias operativas, voces y herramientas '
                                       'continúan en sus aplicaciones originales.'}
@@ -121,6 +124,12 @@ class Handler(LocalHandler):
     def do_GET(self):
         path = urlsplit(self.path)
         static = {'/': ('index.html', 'text/html; charset=utf-8'),
+                  '/v4': ('v4.html', 'text/html; charset=utf-8'),
+                  '/v4.html': ('v4.html', 'text/html; charset=utf-8'),
+                  '/v4.css': ('v4.css', 'text/css; charset=utf-8'),
+                  '/v4.mjs': ('v4.mjs', 'text/javascript; charset=utf-8'),
+                  '/v4-world.mjs': ('v4-world.mjs', 'text/javascript; charset=utf-8'),
+                  '/v4-art.mjs': ('v4-art.mjs', 'text/javascript; charset=utf-8'),
                   '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
                   '/style.css': ('style.css', 'text/css; charset=utf-8')}
         if path.path in static:
