@@ -37,21 +37,37 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def authenticate(self):
+        for name, key in self.server.keys.items():
+            if hmac.compare_digest(self.headers.get('Authorization', ''), 'Bearer ' + key):
+                self.principal = name
+        if (self.principal == 'obsidian-importer' and
+                time.time() >= getattr(self.server, 'importer_expires', 0)):
+            self.principal = None
+        return self.principal
+
+    def do_GET(self):
+        from .bulk_gateway import handle_migration
+        handle_migration(self)
+
     def do_POST(self):
+        if self.path.startswith('/migration/'):
+            from .bulk_gateway import handle_migration
+            handle_migration(self)
+            return
         parts = self.path.split('/')
         if len(parts) != 4 or parts[1] != 'memory' or parts[2] not in BANKS or parts[3] not in {'retain', 'recall', 'reflect'}:
             self.reply(404, {'error': 'unsupported'}); return
         bank, action = parts[2:]
         self.bank, self.action = bank, action
-        principal = None
-        for name, key in self.server.keys.items():
-            if hmac.compare_digest(self.headers.get('Authorization', ''), 'Bearer ' + key):
-                principal = name
-        self.principal = principal
+        principal = self.authenticate()
         if principal is None:
             self.reply(401, {'error': 'unauthorized'}); return
         # Shared bank: agents may read, only administrator may publish reviewed data.
-        if principal != 'admin' and (bank not in {principal, 'shared'} or (bank == 'shared' and action == 'retain')):
+        allowed = {principal, 'shared'} | ({'obsidian'} if principal == 'karen' else set())
+        if (principal not in {'admin', 'karen', 'aqua', 'rebecca'} or
+                (principal != 'admin' and (bank not in allowed or
+                 (bank in {'shared', 'obsidian'} and action != 'recall')))):
             self.reply(403, {'error': 'bank_scope_denied'}); return
         try:
             length = int(self.headers.get('Content-Length', '0'))
@@ -91,11 +107,14 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     config = json.loads(Path(os.environ['HINDSIGHT_GATEWAY_KEYS']).read_text())
-    if (set(config['clients']) != {'karen', 'aqua', 'rebecca', 'admin'} or
+    required = {'karen', 'aqua', 'rebecca', 'admin'}
+    if (not required.issubset(config['clients']) or
+            set(config['clients']) - required - {'obsidian-importer'} or
             any(len(v) < 32 for v in config['clients'].values()) or len(config['upstream']) < 32):
         raise ValueError('Incomplete credentials')
     server = ThreadingHTTPServer(('0.0.0.0', 8080), Handler)
     server.keys, server.upstream_key = config['clients'], config['upstream']
+    server.importer_expires = config.get('importer_expires', 0)
     server.serve_forever()
 
 

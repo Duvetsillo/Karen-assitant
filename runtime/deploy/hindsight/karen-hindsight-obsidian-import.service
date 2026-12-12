@@ -1,0 +1,26 @@
+[Unit]
+Description=Resume the explicitly authorized Obsidian snapshot migration
+After=network-online.target karen-inference.service
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+WorkingDirectory=/opt/karen-tools
+ExecStart=/usr/bin/python3 -B -m hindsight_memory.migration --state /var/lib/karen/hindsight-migration run --key /etc/karen-hindsight/importer.key --ca /etc/karen-hindsight/root-ca.crt
+Restart=on-failure
+RestartPreventExitStatus=78
+RestartSec=30
+Nice=15
+CPUQuota=25%
+MemoryMax=128M
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/karen/hindsight-migration
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

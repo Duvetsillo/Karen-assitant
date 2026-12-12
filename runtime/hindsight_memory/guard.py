@@ -5,7 +5,7 @@ import re
 import uuid
 from datetime import datetime
 
-BANKS = {'karen', 'aqua', 'rebecca', 'shared'}
+BANKS = {'karen', 'aqua', 'rebecca', 'shared', 'obsidian'}
 SECRET = re.compile(r'-----BEGIN [\w ]*PRIVATE KEY-----|\b(?:sk-|ghp_|github_pat_)[A-Za-z0-9_-]{15,}|'
                     r'''(?i:bearer\s+\S{12,}|(?:password|contrase[ñn]a|token|secret|api[_ -]?key)['"]?\s*[:=]\s*['"]?\S+)|'''
                     r'\b[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\b')
