@@ -1,8 +1,9 @@
 {
     admin off
     auto_https disable_redirects
+    default_sni 192.168.100.115
 }
-https://192.168.100.115:9443 {
+https://192.168.100.115:19443 {
     tls internal
     @memory path /memory/*
     handle @memory {

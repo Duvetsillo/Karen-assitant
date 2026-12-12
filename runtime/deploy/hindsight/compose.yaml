@@ -1,7 +1,7 @@
 name: karen-hindsight
 services:
   db:
-    image: pgvector/pgvector:pg17
+    image: pgvector/pgvector@sha256:5b07d56d9dff59b4dcfa6bb385f1870c9c4a2f30389bab4444e8d361e0739061
     restart: unless-stopped
     environment:
       POSTGRES_USER: hindsight
@@ -18,7 +18,7 @@ services:
       retries: 10
     networks: [memory]
   hindsight:
-    image: images.hindsight.ai/hindsight:1.3.2
+    image: images.hindsight.ai/hindsight@sha256:ca6b4698ea4ce9f1df45cd539fa3f558939ac4a6e6917af0f4c5c0603ec94272
     restart: unless-stopped
     stop_grace_period: 75s
     env_file: .env
@@ -54,13 +54,15 @@ services:
       HINDSIGHT_API_RETAIN_MAX_CONCURRENT: '1'
       HINDSIGHT_API_RETAIN_SUBBATCH_CONCURRENCY: '1'
       HINDSIGHT_API_RETAIN_CHUNK_BATCH_SIZE: '1'
-      HINDSIGHT_API_RETAIN_CHUNK_SIZE: '2400'
+      HINDSIGHT_API_RETAIN_CHUNK_SIZE: '1000'
       HINDSIGHT_API_RETAIN_MAX_COMPLETION_TOKENS: '1536'
       HINDSIGHT_API_RECALL_MAX_CONCURRENT: '1'
       HINDSIGHT_API_RECALL_CONNECTION_BUDGET: '2'
       HINDSIGHT_API_RECALL_MAX_TOKENS: '512'
-      HINDSIGHT_API_REFLECT_MAX_ITERATIONS: '2'
-      HINDSIGHT_API_REFLECT_MAX_CONTEXT_TOKENS: '1536'
+      HINDSIGHT_API_ENABLE_TEMPORAL_RETRIEVAL: 'false'
+      HINDSIGHT_API_REFLECT_USE_DECISION_MODEL: 'false'
+      HINDSIGHT_API_REFLECT_MAX_ITERATIONS: '4'
+      HINDSIGHT_API_REFLECT_MAX_CONTEXT_TOKENS: '8192'
       HINDSIGHT_API_REFLECT_MAX_COMPLETION_TOKENS: '768'
       HINDSIGHT_API_REFLECT_LLM_TIMEOUT: '240'
       HINDSIGHT_API_DB_POOL_MIN_SIZE: '2'
@@ -80,7 +82,7 @@ services:
       db: {condition: service_healthy}
     networks: [memory]
   gateway:
-    image: python:3.11-slim
+    image: python@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
     restart: unless-stopped
     command: [python, -B, -m, hindsight_memory.gateway]
     working_dir: /app
@@ -97,17 +99,19 @@ services:
     cpus: 0.25
     networks: [memory]
   web:
-    image: caddy:2
+    image: caddy@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
     restart: unless-stopped
-    ports: ['192.168.100.115:9443:9443']
+    ports: ['192.168.100.115:19443:19443']
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./tls:/data
       - ./caddy-config:/config
     mem_limit: 96m
     cpus: 0.25
-    networks: [memory]
+    networks: [front, memory]
 networks:
+  front:
+    driver: bridge
   memory:
     internal: ${MEMORY_NETWORK_INTERNAL:-true}
     driver: bridge

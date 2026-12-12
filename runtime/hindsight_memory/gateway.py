@@ -55,7 +55,9 @@ class Handler(BaseHTTPRequestHandler):
                 payload = {'query': query, 'budget': 'low', 'max_tokens': 512}
                 endpoint = 'memories/recall' if action == 'recall' else action
                 if action == 'reflect':
-                    payload = {'query': query, 'budget': 'low'}
+                    payload = {'query': query, 'budget': 'low', 'max_tokens': 512,
+                               'fact_types': ['world', 'experience'], 'exclude_mental_models': True,
+                               'include': {'facts': {}}}
             request = urllib.request.Request('http://hindsight:8888/v1/default/banks/' + bank + '/' + endpoint,
                 data=json.dumps(payload).encode(), headers={'Content-Type': 'application/json',
                 'Authorization': 'Bearer ' + self.server.upstream_key})
@@ -73,12 +75,11 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     config = json.loads(Path(os.environ['HINDSIGHT_GATEWAY_KEYS']).read_text())
-    if set(config['clients']) != BANKS or any(len(v) < 32 for v in config['clients'].values()) or len(config['upstream']) < 32:
+    if (set(config['clients']) != {'karen', 'aqua', 'rebecca', 'admin'} or
+            any(len(v) < 32 for v in config['clients'].values()) or len(config['upstream']) < 32):
         raise ValueError('Incomplete credentials')
     server = ThreadingHTTPServer(('0.0.0.0', 8080), Handler)
     server.keys, server.upstream_key = config['clients'], config['upstream']
-    # 'shared' is not a principal; its configured credential belongs to administrator.
-    server.keys['admin'] = server.keys.pop('shared')
     server.serve_forever()
 
 

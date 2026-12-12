@@ -1,0 +1,10 @@
+[Unit]
+Description=Verified logical backup of the Hindsight shadow database
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /opt/karen-hindsight/backup.sh
+UMask=0077
+Nice=15
+IOSchedulingClass=idle

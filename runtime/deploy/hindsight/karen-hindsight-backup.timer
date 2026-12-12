@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily local Hindsight backup, no inference
+
+[Timer]
+OnCalendar=*-*-* 03:20:00 America/Santo_Domingo
+Persistent=true
+RandomizedDelaySec=300
+Unit=karen-hindsight-backup.service
+
+[Install]
+WantedBy=timers.target

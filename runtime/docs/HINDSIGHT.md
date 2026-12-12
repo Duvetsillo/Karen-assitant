@@ -1,5 +1,64 @@
 # Hindsight — instalación en sombra y continuidad
 
+## INTERRUPCIÓN POR CORTE ELÉCTRICO — 2026-12-12
+
+El usuario pidió frenar, guardar y apagar su PC. No continuar trabajos ni reiniciar
+servidores hasta una nueva sesión. Este bloque prevalece sobre checkpoints previos.
+
+Comprobado antes del corte: Hindsight 1.3.2 y PostgreSQL pg17/pgvector en Docker del
+nodo de servicios (CT101, 192.168.100.115). Dashboard HTTPS LAN:
+https://192.168.100.115:19443. Acceso privado y CA en el checkout, directorio ignorado
+.private/hindsight-access; no copiar sus claves a documentación o Git.
+Cuatro bancos karen/aqua/rebecca/shared y banco QA separado. API administrativa y
+PostgreSQL sin puertos LAN; gateway por agente, compartido de escritura administrativa.
+Red de datos interna; solo web tiene red frontal. Embeddings multilingües CPU con
+caché persistente y HF_HUB_OFFLINE=1. Imágenes fijadas por digest en Compose.
+
+Retain Qwen3.5:4b real: cuatro hechos sintéticos correctos, negación conservada;
+cuatro consultas encontraron la evidencia esperada (79–118 ms). Ingesta asíncrona
+unos 110 s. Reflect final correcto y fundamentado en 174,504 s, tras ajustar fuentes
+fact_types world/experience, exclude_mental_models=true y cuatro iteraciones base
+(low las reduce a dos). No habilitar reflect automático: coste CPU alto.
+Fecha del evento recuperable en texto; campos temporales estructurados vacíos en QA.
+Muestra pequeña: no equivale a precisión general o aprobación de producción.
+
+Persistencia tras recrear stack verificada. Backup custom restaurado en base aislada,
+cuatro filas iguales; base temporal eliminada. Timer diario de backup activo a las
+03:20 America/Santo_Domingo, sin inferencia. Backup en mismo SSD: no cubre fallo físico.
+Corrección y eliminación reales verificadas en banco temporal chunks, sin LLM.
+Dashboard y grafo visibles en Chromium: cuatro recuerdos, API graph 200, cero errores
+JS; upstream conserva un aviso Unauthorized de la petición anterior al login.
+Seis comprobaciones HTTPS con CA validada: acceso propio/compartido, bloqueo cruzado,
+rechazo de secretos y API administrativa no accesible con token de agente.
+
+Primera ingesta real incremental: UNA sección técnica de Obsidian, ya indexada y
+revisada, en banco Karen; origen y fecha preservados. Recuerdo reportado por fuente,
+no autoridad ni permiso. Última verificación: mismo UUID al reintentar, fuente sin
+modificación, cuatro resultados con procedencia correcta y evidencia OpenClaw.
+Sin escanear/reindexar vault ni modificar NoteGuardian. Resto de memorias sin migrar.
+Cliente CLI y exportación revisada en hindsight_memory; originales siguen activos.
+
+Consumo observado: API ~963 MiB en reposo, ~1,29 GiB durante QA; PostgreSQL ~37–51
+MiB, gateway ~17 MiB, web ~12 MiB. Ollama informa size_vram=0 y contexto16384.
+Última muestra CPU de procesos fue en reposo (0%); picos de carga pendientes de resumir
+desde /opt/karen-hindsight/metrics.jsonl. No afirmar pico CPU de inferencia sin medir.
+
+Pendiente al retomar: comprobar alimentación/SSD y salud tras el corte real; NO es
+el mismo ensayo que recrear contenedores. Detener monitor propio creando
+/opt/karen-hindsight/metrics.stop si sigue activo. Revisar acceptance.json,
+reflect-retry.json, crud-result.json y restore-result.json en ese directorio.
+En Karen: /var/lib/karen/hindsight-review/verified-result.json confirma última ingesta.
+Crear backup posterior a esa ingesta, verificar servicios y documentos finales.
+MCP evaluado pero deshabilitado: clave nativa es administrativa; no darla a Codex o
+agentes. Falta puente MCP con alcance equivalente antes de registrarlo.
+No se sustituyó memoria productiva ni habilitó ingesta automática. No push.
+
+Últimas pruebas locales: 16 contratos iniciales correctos; tras adaptador Obsidian,
+10 pruebas Hindsight/Biblioteca correctas. Cambios finales de configuración y etiqueta
+administrativa aún requieren cierre de regresión. Preservar cambios ajenos de retratos,
+mapa y estilos sin commit. Reversión básica al final de este documento; comparar proxy
+vivo antes de retirar solo el hook, nunca restaurar todo encima de cambios nuevos.
+
 ## Alcance y estado — 2026-12-12
 
 Nuevo motor optativo. MemoryStore, OpenClaw, memoria Mindspace y NoteGuardian

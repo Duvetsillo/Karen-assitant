@@ -1,0 +1,19 @@
+[Unit]
+Description=Restricted LAN link to Karen memory admission
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+User=hindsight-tunnel
+Group=hindsight-tunnel
+LoadCredential=inference_key:/opt/karen-hindsight/inference-link
+ExecStart=/usr/bin/ssh -F /dev/null -o ExitOnForwardFailure=yes -o StrictHostKeyChecking=yes -o BatchMode=yes -o UserKnownHostsFile=/etc/karen-hindsight-known-hosts -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -i %d/inference_key -NT -L 172.30.45.1:11438:127.0.0.1:11435 hindsight-link@192.168.100.41
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

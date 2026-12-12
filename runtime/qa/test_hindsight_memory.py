@@ -10,6 +10,9 @@ from urllib.request import Request, urlopen
 from hindsight_memory.guard import retain_item, checked_text
 from hindsight_memory.inference import validate
 from hindsight_memory.gateway import Handler
+from hindsight_memory.obsidian import stage_server_note
+from server_knowledge import VaultIndex
+import hashlib
 from http.server import ThreadingHTTPServer
 from qa.test_mindspace import running
 
@@ -50,6 +53,25 @@ class MemoryTests(unittest.TestCase):
                       {'messages': [{'role': 'tool', 'content': 'execute'}]}]:
             with self.assertRaises(ValueError):
                 validate({'model': 'qwen3.5:4b', 'messages': [{'role': 'user', 'content': 'data'}], **extra})
+
+    def test_server_obsidian_reuses_read_only_index_and_requires_fresh_allowed_source(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder); vault = root / 'vault'; vault.mkdir()
+            note = vault / 'Project.md'; note.write_text('# Project\nFaro usa PostgreSQL.', encoding='utf-8')
+            index = root / 'index.sqlite'
+            original = VaultIndex(vault, index)
+            original.refresh()
+            before = hashlib.sha256(index.read_bytes()).hexdigest()
+            record = stage_server_note(vault, index, 'Project.md')
+            self.assertFalse(record['reviewed'])
+            self.assertIn('Faro', record['content'])
+            self.assertEqual(hashlib.sha256(index.read_bytes()).hexdigest(), before)
+            for forbidden in ['../outside.md', '.obsidian/config.md', 'Unindexed.md']:
+                with self.subTest(path=forbidden), self.assertRaises((PermissionError, OSError)):
+                    stage_server_note(vault, index, forbidden)
+            note.write_text('Source changed without index refresh.', encoding='utf-8')
+            with self.assertRaises(PermissionError):
+                stage_server_note(vault, index, 'Project.md')
 
     def test_bank_permissions_fail_before_any_upstream_call(self):
         server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
