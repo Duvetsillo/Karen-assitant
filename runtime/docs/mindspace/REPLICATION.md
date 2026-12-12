@@ -38,7 +38,7 @@ Desde la raíz canónica:
 ```
 
 Usa el relay SSH existente, con host key verificada y destino fijo. Abre
-http://127.0.0.1:8788/v4 y la clave privada en
+http://127.0.0.1:8790/v4 y la clave privada en
 runtime/.private/mindspace-desktop/operator.key. El token del servidor permanece
 separado, fuera del navegador y de Git. Biblioteca/Obsidian reutilizan el índice
 y ámbitos existentes del PC; no reindexan ni crean carpetas autorizadas.

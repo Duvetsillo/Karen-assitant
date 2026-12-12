@@ -13,11 +13,11 @@ $owned = $false
 try {
     $owned = $lock.WaitOne(10000)
     if (-not $owned) { throw 'Otro inicio de Mindspace PC sigue en curso.' }
-    $listener = Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort 8788 -State Listen -ErrorAction SilentlyContinue
+    $listener = Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort 8790 -State Listen -ErrorAction SilentlyContinue
     if ($listener) {
         $process = Get-CimInstance Win32_Process -Filter "ProcessId=$($listener.OwningProcess)"
-        if ($process.CommandLine -notlike '*-m mindspace.desktop*') { throw 'Puerto 8788 ocupado por otro proceso; no se modificó.' }
-        Write-Output 'Mindspace PC ya escucha en http://127.0.0.1:8788/v4'; return
+        if ($process.CommandLine -notlike '*-m mindspace.desktop*') { throw 'Puerto 8790 ocupado por otro proceso; no se modificó.' }
+        Write-Output 'Mindspace PC ya escucha en http://127.0.0.1:8790/v4'; return
     }
     New-Item -ItemType Directory -Path $data -Force | Out-Null
     $principal = (whoami)
@@ -39,7 +39,7 @@ try {
     }
     $arguments = @('-B','-m','mindspace.desktop','--data',('"'+$data+'"'),'--token-file',('"'+$localKey+'"'),'--server-token-file',('"'+$remoteKey+'"'))
     Start-Process -FilePath $python -ArgumentList $arguments -WorkingDirectory $runtime -WindowStyle Hidden | Out-Null
-    Write-Output 'Mindspace PC con réplica: http://127.0.0.1:8788/v4'
+    Write-Output 'Mindspace PC con réplica: http://127.0.0.1:8790/v4'
     Write-Output ('Clave local: '+$localKey)
 } finally {
     if ($owned) { $lock.ReleaseMutex() }

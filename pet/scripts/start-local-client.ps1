@@ -14,5 +14,5 @@ if (-not (Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort 18789 -State L
     }
     if (-not (Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort 18789 -State Listen -ErrorAction SilentlyContinue)) { throw 'No inició el Gateway local del PC.' }
 }
-Start-Process -FilePath $appPath -WindowStyle Hidden | Out-Null
+Start-Process -FilePath $appPath -ArgumentList '--settings' -WindowStyle Hidden | Out-Null
 Write-Output 'Karen PC: Gateway local 18789 y Ollama local 11434. Se conserva el perfil de usuario.'

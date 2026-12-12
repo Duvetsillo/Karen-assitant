@@ -221,7 +221,7 @@ def main():
     parser.add_argument('--data', type=Path, required=True)
     parser.add_argument('--token-file', type=Path, required=True)
     parser.add_argument('--server-token-file', type=Path, required=True)
-    parser.add_argument('--port', type=int, default=8788)
+    parser.add_argument('--port', type=int, default=8790)
     parser.add_argument('--server-port', type=int, default=8780)
     args = parser.parse_args()
     local, remote = args.token_file.read_text().strip(), args.server_token_file.read_text().strip()

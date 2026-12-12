@@ -181,3 +181,21 @@ setInterval(refresh, 2000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 
 if(document.getElementById('library-dialog'))import('/v4-library-ui.mjs').then(({installLibrary})=>installLibrary(api)).catch(()=>{document.getElementById('v4-art-state').textContent+=' Catálogo no disponible; recorrido libre.';});
+
+window.addEventListener('mindspace:snapshot', ({detail}) => {
+  let status = document.getElementById('replica-state');
+  if (!detail.replica) { status?.remove(); return; }
+  if (!status) {
+    status = document.createElement('p'); status.id = 'replica-state';
+    status.className = 'quiet'; status.setAttribute('role', 'status');
+    (document.querySelector('.residence .section-heading') ?? document.getElementById('workspace')).after(status);
+  }
+  const replica = detail.replica;
+  const time = replica.last_sync ? new Date(replica.last_sync * 1000).toLocaleTimeString('es') : 'pendiente';
+  const text = (detail.guardian.online ? 'Base principal: servidor' : 'Servidor sin conexión; copia local de lectura') +
+    ' · réplica: ' + time + ' · pendientes: ' + replica.pending +
+    (replica.last_error ? ' · sincronización pendiente' : '') +
+    (replica.conflicts ? ' · conflictos: ' + replica.conflicts : '');
+  if (status.textContent !== text) status.textContent = text;
+});
+window.addEventListener('mindspace:logout', () => document.getElementById('replica-state')?.remove());

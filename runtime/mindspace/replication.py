@@ -33,10 +33,12 @@ class Replica:
         if str(self.path).startswith(('\\\\', '//')):
             raise ValueError('Replica must stay on a local disk')
         for part in (self.path, *self.path.parents):
-            if part.exists():
+            try:
                 info = part.lstat()
-                if stat.S_ISLNK(info.st_mode) or getattr(info, 'st_file_attributes', 0) & 0x400:
-                    raise ValueError('Replica links are forbidden')
+            except FileNotFoundError:
+                continue
+            if stat.S_ISLNK(info.st_mode) or getattr(info, 'st_file_attributes', 0) & 0x400:
+                raise ValueError('Replica links are forbidden')
         self.lock = threading.RLock()
         with self.connect() as db:
             tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}

@@ -1,5 +1,21 @@
 # PROJECT MINDSPACE — punto de continuación
 
+## Prioridad servidor, PC y réplica — 2026-12-12
+
+Karen tiene prioridad sobre solicitudes pendientes Aqua/Rebecca, sin interrumpir
+respuestas en curso. Releases CT101 b2ca746/30dc732 activos; proxy principal y
+Gateway conservados. Tres respuestas reales CPU desde PC; 17 conversaciones iguales
+en servidor/réplica, sin duplicar inferencias por UUID. Cliente actual:
+http://127.0.0.1:8790/v4, lanzador pet/scripts/start-mindspace-desktop.ps1.
+Karen PC: prueba Electron/Gateway/Ollama real, gemma3:1b, 2,52 s; interfaz instalada
+física y funcionamiento con PC apagado no comprobados en esta aceptación.
+55 pruebas, 53 correctas/dos omitidas Windows; 41 correctas Linux. Navegador 8790:
+login, tres historiales y estado de réplica correctos, cero inferencias nuevas.
+No se fusionaron memorias nativas ni cambiaron modelos, permisos o integraciones.
+Detalle, tiempos, arranque, pendientes y reversión:
+[TUNING_20261212.md](TUNING_20261212.md) y
+[REPLICATION.md](REPLICATION.md). Commits locales, sin push.
+
 ## Biblioteca v4 local — 2026-12-11
 
 Séptima sala y catálogo de solo lectura verificados, sin tocar las seis salas ni
