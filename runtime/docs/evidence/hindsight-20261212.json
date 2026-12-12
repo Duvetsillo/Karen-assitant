@@ -1,0 +1,76 @@
+{
+  "resources": {
+    "samples": 302,
+    "first": 1797107704.3316987,
+    "last": 1797109674.2322214,
+    "containers": {
+      "karen-hindsight-hindsight-1": {
+        "cpu_peak_pct": 99.95,
+        "cpu_median_pct": 0.48,
+        "memory_peak_mib": 1424.4
+      },
+      "karen-hindsight-db-1": {
+        "cpu_peak_pct": 13.18,
+        "cpu_median_pct": 0.15,
+        "memory_peak_mib": 69.0
+      },
+      "karen-hindsight-gateway-1": {
+        "cpu_peak_pct": 13.06,
+        "cpu_median_pct": 0.01,
+        "memory_peak_mib": 17.4
+      },
+      "karen-hindsight-web-1": {
+        "cpu_peak_pct": 7.02,
+        "cpu_median_pct": 0.0,
+        "memory_peak_mib": 17.7
+      }
+    }
+  },
+  "recovery": {
+    "restored_latest": true,
+    "backup": "20261212T210800Z.dump",
+    "rows_by_bank": "karen|5\nqa-hindsight-20261212|4",
+    "native_mcp_status": 404,
+    "internal_network": true,
+    "services": {
+      "db": true,
+      "hindsight": true,
+      "gateway": true,
+      "web": true
+    }
+  },
+  "crud": {
+    "synthetic_chunks_only": true,
+    "corrected": true,
+    "deleted": true,
+    "temporary_bank_removed": true
+  },
+  "reflect": {
+    "phase": "complete",
+    "seconds": 174.504,
+    "grounded": true
+  },
+  "date": "2026-12-12",
+  "mode": "shadow",
+  "local_contract_tests": 22,
+  "synthetic_extraction_facts": 4,
+  "synthetic_recall_hits": 4,
+  "synthetic_questions": 4,
+  "recall_seconds": [
+    0.118,
+    0.079,
+    0.079,
+    0.083
+  ],
+  "retain_ack_seconds": 0.037,
+  "retain_complete_seconds": 110.468,
+  "automatic_ingestion": false,
+  "native_mcp_enabled": false,
+  "existing_memory_replaced": false,
+  "quality_limits": [
+    "Small synthetic corpus",
+    "Event date retained in text; structured event date null",
+    "No controlled production before/after comparison",
+    "Inference CPU under load not sampled"
+  ]
+}

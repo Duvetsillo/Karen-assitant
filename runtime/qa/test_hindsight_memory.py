@@ -1,5 +1,7 @@
 """Shadow memory boundaries; no personal data or model inference."""
 import json
+import io
+from contextlib import redirect_stdout
 from pathlib import Path
 import tempfile
 import unittest
@@ -30,14 +32,19 @@ class MemoryTests(unittest.TestCase):
         self.assertNotEqual(retain_item(revised)[0]['document_id'], item['document_id'])
         self.assertEqual(item['metadata']['verification'], 'source_reported')
         self.assertEqual(item['metadata']['source'], 'qa:synthetic')
+        scoped = [retain_item(self.record(), bank)[1] for bank in ['karen', 'aqua', 'rebecca', 'shared']]
+        self.assertEqual(len(set(scoped)), 4)
+        self.assertEqual(scoped[0], operation)
 
     def test_rejects_secrets_unreviewed_and_undated_records(self):
         for field, value in [('content', 'token=supersecreto123456789'),
                              ('source', 'password=abcdef123456'), ('reviewed', False),
-                             ('timestamp', '2026-12-12')]:
+                             ('timestamp', '2026-12-12'), ('timestamp', None)]:
             with self.subTest(field=field), self.assertRaises((ValueError, TypeError)):
                 retain_item({**self.record(), field: value})
-        for content in ['-----BEGIN OPENSSH PRIVATE KEY-----', 'Bearer abcdefghijklmnopqrstuv', 'sk-abcdefghijklmnopqrstuvwxyz']:
+        for content in ['-----BEGIN OPENSSH PRIVATE KEY-----', 'Bearer abcdefghijklmnopqrstuv',
+                        'sk-abcdefghijklmnopqrstuvwxyz', '{"token": "syntheticValue123456789"}',
+                        "{'password': 'syntheticValue123456789'}"]:
             with self.subTest(content=content), self.assertRaises(ValueError):
                 checked_text(content, 300)
 
@@ -77,7 +84,8 @@ class MemoryTests(unittest.TestCase):
         server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
         server.keys = {name: name * 40 for name in ['karen', 'aqua', 'rebecca', 'admin']}
         server.upstream_key = 'upstream' * 10
-        with running(server), patch('hindsight_memory.gateway.urllib.request.urlopen') as upstream:
+        audit = io.StringIO()
+        with running(server), redirect_stdout(audit), patch('hindsight_memory.gateway.urllib.request.urlopen') as upstream:
             for path, token, expected in [('/memory/rebecca/recall', 'karen' * 40, 403),
                                           ('/memory/shared/retain', 'aqua' * 40, 403),
                                           ('/memory/karen/recall', 'invalid', 401),
@@ -91,6 +99,13 @@ class MemoryTests(unittest.TestCase):
                 self.assertEqual(error.exception.code, expected)
                 error.exception.close()
             upstream.assert_not_called()
+        events = [json.loads(line) for line in audit.getvalue().splitlines()]
+        self.assertEqual(events[0]['actor'], 'karen')
+        self.assertEqual(events[0]['bank'], 'rebecca')
+        self.assertEqual(events[0]['status'], 403)
+        self.assertNotIn('query', events[0])
+        self.assertNotIn('Authorization', audit.getvalue())
+        self.assertNotIn('upstream' * 10, audit.getvalue())
 
 
 if __name__ == '__main__':

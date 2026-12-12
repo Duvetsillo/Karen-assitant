@@ -4,6 +4,8 @@ import hmac
 import json
 import os
 from pathlib import Path
+import time
+import uuid
 import urllib.error
 import urllib.request
 
@@ -11,10 +13,22 @@ from .guard import BANKS, checked_text, retain_item
 
 
 class Handler(BaseHTTPRequestHandler):
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(15)
+        self.started, self.principal = time.monotonic(), None
+        self.bank, self.action = None, None
+        self.correlation = str(uuid.uuid4())
+
     def log_message(self, *args):
         pass
 
     def reply(self, code, value):
+        # Root-owned Docker logs: identities and decisions, never queries or keys.
+        print(json.dumps({'event': 'memory_access', 'actor': self.principal,
+                          'bank': self.bank, 'action': self.action, 'status': code,
+                          'request_id': self.correlation,
+                          'duration_ms': round((time.monotonic() - self.started) * 1000)}), flush=True)
         data = json.dumps(value).encode()
         self.send_response(code)
         self.send_header('Content-Type', 'application/json')
@@ -28,10 +42,12 @@ class Handler(BaseHTTPRequestHandler):
         if len(parts) != 4 or parts[1] != 'memory' or parts[2] not in BANKS or parts[3] not in {'retain', 'recall', 'reflect'}:
             self.reply(404, {'error': 'unsupported'}); return
         bank, action = parts[2:]
+        self.bank, self.action = bank, action
         principal = None
         for name, key in self.server.keys.items():
             if hmac.compare_digest(self.headers.get('Authorization', ''), 'Bearer ' + key):
                 principal = name
+        self.principal = principal
         if principal is None:
             self.reply(401, {'error': 'unauthorized'}); return
         # Shared bank: agents may read, only administrator may publish reviewed data.
@@ -45,7 +61,7 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(body, dict):
                 raise ValueError('Invalid request')
             if action == 'retain':
-                item, operation = retain_item(body)
+                item, operation = retain_item(body, bank)
                 payload = {'items': [item], 'async': True, 'operation_id': operation}
                 endpoint = 'memories'
             else:

@@ -1,5 +1,16 @@
 # Checkpoint de desarrollo — 2026-11-26
 
+## Hindsight en sombra — 2026-12-12
+
+Hindsight 1.3.2/PostgreSQL pg17/embeddings multilingües CPU activos en nodo de
+servicios, dashboard https://192.168.100.115:19443. Retain/recall/reflect reales,
+permisos por banco, persistencia y backup restaurado: nueve recuerdos (Karen5/QA4).
+Una sección Obsidian revisada, sin modificar vault/NoteGuardian. 22 contratos locales
+correctos. API pico1424,4MiB; recall79–118ms, retain110s, reflect174,504s.
+Sin reemplazar memoria, ingesta automática, MCP o push. Tras corte, nodos no se
+reiniciaron y servicios continuaban activos. Límites, acceso, respaldo, pendientes
+y reversión: [HINDSIGHT.md](HINDSIGHT.md). No repetir inferencias para comprobar salud.
+
 ## Prioridad servidor, PC y réplica — 2026-12-12
 
 Karen tiene prioridad sobre solicitudes pendientes Aqua/Rebecca, sin interrumpir

@@ -19,7 +19,7 @@ class MemoryClient:
         if bank not in BANKS or action not in {'retain', 'recall', 'reflect'}:
             raise ValueError('Unregistered memory scope')
         if action == 'retain':
-            retain_item(body)
+            retain_item(body, bank)
         else:
             checked_text(body.get('query'), 800)
         request = urllib.request.Request('https://192.168.100.115:19443/memory/' + bank + '/' + action,
@@ -48,7 +48,7 @@ def main():
         if not 1 <= len(records) <= 10:
             parser.error('Use review batches of 1–10 records')
         # Validate the entire batch before sending the first record.
-        documents = [retain_item(record)[0]['document_id'] for record in records]
+        documents = [retain_item(record, args.bank)[0]['document_id'] for record in records]
         if not args.apply:
             print(json.dumps({'preview': True, 'records': len(records), 'documents': documents}))
             return

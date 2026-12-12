@@ -37,7 +37,9 @@ def stage_server_note(vault, index, relative, heading=None):
         params = [relative]
         if heading is not None:
             query += ' AND heading=?'; params.append(heading)
-        fragments = db.execute(query, params).fetchmany(50)
+        fragments = db.execute(query, params).fetchmany(51)
+    if len(fragments) > 50:
+        raise ValueError('Select a smaller explicit source section')
     if not fragments:
         raise PermissionError('No authorized indexed section')
     record = {'id': relative + ('#' + heading if heading else ''),
