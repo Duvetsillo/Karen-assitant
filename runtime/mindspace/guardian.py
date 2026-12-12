@@ -124,7 +124,7 @@ class Guardian:
         try:
             # Durable claim before inference. A crash never silently replays work.
             self.audit.claim(request_id, agent, fingerprint)
-            with self.admission.lease(priority=0, timeout=30, cancel=cancel):
+            with self.admission.lease(priority=0 if agent == 'karen' else 1, timeout=30, cancel=cancel):
                 if cancel.is_set() or self.blocked(agent):
                     raise InterruptedError('Cancelled')
                 completion = None

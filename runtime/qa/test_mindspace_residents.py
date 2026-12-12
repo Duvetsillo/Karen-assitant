@@ -118,11 +118,27 @@ class ResidentsTests(unittest.TestCase):
     def test_stream_uses_shared_queue_and_removes_hidden_thinking(self):
         handler = self.handler()
         self.run_handler(handler)
-        self.assertEqual(self.lease['priority'], 0)
+        self.assertEqual(self.lease['priority'], 1)
         self.assertEqual(self.seen['options']['num_gpu'], 0)
         self.assertNotIn(b'private', handler.wfile.getvalue())
         self.assertEqual(json.loads(handler.wfile.getvalue())['message']['content'], 'Hola')
         self.assertEqual(self.manager_calls, [(MODEL, True)])
+
+    def test_karen_retains_gateway_priority_and_metrics_are_whitelisted(self):
+        handler = self.handler(frames=[{'message': {'content': 'Ready'}, 'done': True,
+            'done_reason': 'stop', 'eval_count': 12, 'eval_duration': 2000000000,
+            'total_duration': 'untrusted', 'load_duration': -1, 'secret': 'not forwarded'}])
+        body = json.dumps({'agent': 'karen', 'history': [], 'text': 'Hello'}).encode()
+        handler.rfile = io.BytesIO(body)
+        handler.headers['Content-Length'] = str(len(body))
+        self.run_handler(handler)
+        frame = json.loads(handler.wfile.getvalue())
+        self.assertEqual(self.lease['priority'], 0)
+        self.assertEqual(frame['eval_count'], 12)
+        self.assertEqual(frame['eval_duration'], 2000000000)
+        self.assertNotIn('secret', frame)
+        self.assertNotIn('total_duration', frame)
+        self.assertNotIn('load_duration', frame)
 
     def test_model_tool_output_is_blocked_before_forwarding(self):
         handler = self.handler(frames=[{'message': {'tool_calls': [{'name': 'exec'}]}, 'done': True}])
