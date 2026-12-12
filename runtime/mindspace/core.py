@@ -157,6 +157,16 @@ class Handler(LocalHandler):
                     self.respond(200, self.server.core.library.preview(query['source'][0], query['id'][0]))
                 else:
                     self.respond(200, self.server.core.library.search(query['source'][0], query['q'][0], int(query['offset'][0])))
+            elif path.path == '/api/replica':
+                from mindspace.replication import conversation_page
+                query = parse_qs(path.query, strict_parsing=True)
+                if set(query) != {'offset', 'limit'} or any(len(v) != 1 for v in query.values()):
+                    raise ValueError('Invalid replica parameters')
+                page = conversation_page(self.server.core.world, int(query['offset'][0]), int(query['limit'][0]))
+                if self.headers.get('If-None-Match') == page['etag']:
+                    self.respond(304, b'')
+                else:
+                    self.respond(200, page)
             elif path.path == '/api/snapshot':
                 self.respond(200, self.server.core.snapshot())
             elif path.path == '/api/history':

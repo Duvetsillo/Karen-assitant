@@ -7,11 +7,14 @@ import os
 from pathlib import Path
 import tempfile
 import threading
+import time
+import uuid
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
 from mindspace.bridge import ProxyTextBridge
+from mindspace.guardian import Guardian
 from mindspace.http_support import LocalHandler, LocalServer
 from mindspace.residents import load_residents
 from mindspace.resident_inference import handle_resident, resident_request, MODEL
@@ -153,6 +156,43 @@ class ResidentsTests(unittest.TestCase):
                 with admission.lease(timeout=.01):
                     self.fail('Concurrent inference')
         self.assertFalse(admission.busy)
+
+    def test_guardian_serves_waiting_karen_before_other_founder_without_aborting_current(self):
+        started, release = threading.Event(), threading.Event()
+        order, errors = [], []
+        class Bridge:
+            def stream(self, history, text, cancel):
+                order.append(text)
+                if text == 'first':
+                    started.set()
+                    if not release.wait(3):
+                        raise TimeoutError('Fixture gate')
+                yield {'type': 'done', 'metrics': {}}
+        bridge = Bridge()
+        guardian = Guardian(self.root / 'priority-audit.sqlite', self.root / 'STOP',
+                            {agent: bridge for agent in ['karen', 'aqua', 'rebecca']})
+        def run(agent, text):
+            try:
+                list(guardian.stream({'id': str(uuid.uuid4()), 'agent': agent, 'text': text, 'history': []}))
+            except Exception as exc:
+                errors.append(type(exc).__name__)
+        threads = [threading.Thread(target=run, args=args) for args in [('aqua', 'first'), ('rebecca', 'waiting'), ('karen', 'priority')]]
+        try:
+            threads[0].start()
+            self.assertTrue(started.wait(2))
+            threads[1].start()
+            threads[2].start()
+            deadline = time.monotonic() + 2
+            while len(guardian.admission.waiters) < 2 and time.monotonic() < deadline:
+                time.sleep(.01)
+            self.assertEqual(len(guardian.admission.waiters), 2)
+        finally:
+            release.set()
+            for thread in threads:
+                if thread.ident:
+                    thread.join(3)
+        self.assertEqual(errors, [])
+        self.assertEqual(order, ['first', 'priority', 'waiting'])
 
     def test_http_recovers_same_port_but_rejects_a_second_listener(self):
         class Handler(LocalHandler):
