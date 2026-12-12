@@ -185,6 +185,10 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(503, {'error': 'ollama_unavailable'})
 
     def do_POST(self):
+        if self.path == '/hindsight/api/chat':
+            from hindsight_memory.inference import handle_memory
+            handle_memory(self)
+            return
         if self.path == '/mindspace/chat':
             from mindspace.resident_inference import handle_resident
             handle_resident(self)

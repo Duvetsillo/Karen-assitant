@@ -1,0 +1,115 @@
+name: karen-hindsight
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hindsight
+      POSTGRES_DB: hindsight
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?required}
+    command: [postgres, -c, shared_buffers=128MB, -c, max_connections=30, -c, work_mem=4MB]
+    volumes: [./postgres:/var/lib/postgresql/data]
+    mem_limit: 512m
+    cpus: 0.5
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U hindsight -d hindsight]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [memory]
+  hindsight:
+    image: images.hindsight.ai/hindsight:1.3.2
+    restart: unless-stopped
+    stop_grace_period: 75s
+    env_file: .env
+    environment:
+      HINDSIGHT_API_DATABASE_URL: postgresql://hindsight:${DB_PASSWORD}@db:5432/hindsight
+      HINDSIGHT_API_TENANT_EXTENSION: hindsight_api.extensions.builtin.tenant:ApiKeyTenantExtension
+      HINDSIGHT_API_TENANT_API_KEY: ${API_KEY:?required}
+      HINDSIGHT_CP_DATAPLANE_API_KEY: ${API_KEY}
+      HINDSIGHT_CP_ACCESS_KEY: ${DASHBOARD_KEY:?required}
+      HINDSIGHT_API_LLM_PROVIDER: ollama
+      HINDSIGHT_API_LLM_MODEL: qwen3.5:4b
+      HINDSIGHT_API_LLM_BASE_URL: http://172.30.45.1:11438/hindsight/v1
+      HINDSIGHT_API_LLM_API_KEY: ${INFERENCE_KEY:?required}
+      HINDSIGHT_API_LLM_OLLAMA_NUM_CTX: '16384'
+      HINDSIGHT_API_LLM_MAX_CONCURRENT: '1'
+      HINDSIGHT_API_LLM_MAX_RETRIES: '0'
+      HINDSIGHT_API_LLM_TIMEOUT: '240'
+      HINDSIGHT_API_LLM_EXTRA_BODY: '{"think":false}'
+      HINDSIGHT_API_LLM_OUTPUT_LANGUAGE: Spanish
+      HINDSIGHT_API_EMBEDDINGS_PROVIDER: local
+      HINDSIGHT_API_EMBEDDINGS_LOCAL_MODEL: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+      HINDSIGHT_API_EMBEDDINGS_LOCAL_FORCE_CPU: 'true'
+      HINDSIGHT_API_EMBEDDINGS_LOCAL_TRUST_REMOTE_CODE: 'false'
+      HINDSIGHT_API_EMBEDDINGS_LOCAL_MAX_CONCURRENT: '1'
+      HINDSIGHT_API_RERANKER_PROVIDER: rrf
+      HINDSIGHT_API_ENABLE_OBSERVATIONS: 'false'
+      HINDSIGHT_API_ENABLE_AUTO_CONSOLIDATION: 'false'
+      HINDSIGHT_API_CONSOLIDATION_RECONCILE_INTERVAL_SECONDS: '0'
+      HINDSIGHT_API_MENTAL_MODEL_REFRESH_TICK_SECONDS: '0'
+      HINDSIGHT_API_WORKERS: '1'
+      HINDSIGHT_API_WORKER_MAX_SLOTS: '1'
+      HINDSIGHT_API_WORKER_CONSOLIDATION_RESERVED_SLOTS: '0'
+      HINDSIGHT_API_RETAIN_MAX_CONCURRENT: '1'
+      HINDSIGHT_API_RETAIN_SUBBATCH_CONCURRENCY: '1'
+      HINDSIGHT_API_RETAIN_CHUNK_BATCH_SIZE: '1'
+      HINDSIGHT_API_RETAIN_CHUNK_SIZE: '2400'
+      HINDSIGHT_API_RETAIN_MAX_COMPLETION_TOKENS: '1536'
+      HINDSIGHT_API_RECALL_MAX_CONCURRENT: '1'
+      HINDSIGHT_API_RECALL_CONNECTION_BUDGET: '2'
+      HINDSIGHT_API_RECALL_MAX_TOKENS: '512'
+      HINDSIGHT_API_REFLECT_MAX_ITERATIONS: '2'
+      HINDSIGHT_API_REFLECT_MAX_CONTEXT_TOKENS: '1536'
+      HINDSIGHT_API_REFLECT_MAX_COMPLETION_TOKENS: '768'
+      HINDSIGHT_API_REFLECT_LLM_TIMEOUT: '240'
+      HINDSIGHT_API_DB_POOL_MIN_SIZE: '2'
+      HINDSIGHT_API_DB_POOL_MAX_SIZE: '8'
+      HINDSIGHT_API_OTEL_TRACES_ENABLED: 'false'
+      HINDSIGHT_API_MCP_ENABLED: 'false'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+      HF_HOME: /home/hindsight/.cache/huggingface
+      HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
+    volumes:
+      - ./model-cache:/home/hindsight/.cache/huggingface
+    mem_limit: 2304m
+    cpus: 1.0
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [memory]
+  gateway:
+    image: python:3.11-slim
+    restart: unless-stopped
+    command: [python, -B, -m, hindsight_memory.gateway]
+    working_dir: /app
+    environment:
+      HINDSIGHT_GATEWAY_KEYS: /run/memory-keys.json
+    volumes:
+      - ./hindsight_memory:/app/hindsight_memory:ro
+      - ./gateway-keys.json:/run/memory-keys.json:ro
+    user: '1000:1000'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 128m
+    cpus: 0.25
+    networks: [memory]
+  web:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ['192.168.100.115:9443:9443']
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./tls:/data
+      - ./caddy-config:/config
+    mem_limit: 96m
+    cpus: 0.25
+    networks: [memory]
+networks:
+  memory:
+    internal: ${MEMORY_NETWORK_INTERNAL:-true}
+    driver: bridge
+    ipam:
+      config: [{subnet: 172.30.45.0/24, gateway: 172.30.45.1}]
