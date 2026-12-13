@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Karen Browser Companion",
+  "version": "0.1.0",
+  "description": "Metadatos autorizados, filtrados localmente. Sin lectura de páginas ni navegación privada.",
+  "minimum_chrome_version": "120",
+  "incognito": "not_allowed",
+  "permissions": ["activeTab", "storage", "alarms"],
+  "optional_permissions": ["history", "bookmarks"],
+  "optional_host_permissions": ["https://127.0.0.1/*", "https://192.168.100.115/*"],
+  "background": {"service_worker": "worker.mjs", "type": "module"},
+  "action": {"default_popup": "popup.html", "default_title": "Karen: captura pausada hasta tu consentimiento"},
+  "options_page": "popup.html",
+  "content_security_policy": {"extension_pages": "script-src 'self'; object-src 'none'; connect-src https://127.0.0.1:8794 https://192.168.100.115:19443; base-uri 'none'"}
+}

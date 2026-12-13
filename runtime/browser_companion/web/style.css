@@ -1,0 +1,24 @@
+:root { color-scheme: dark; font: 15px/1.6 system-ui, sans-serif; background: #0a1018; color: #dce8ee; }
+* { box-sizing: border-box; } body { margin: 0; }
+header, main, footer { max-width: 1280px; margin: auto; padding: 24px 38px; }
+header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #243745; color: #8db5bd; font-size: 11px; letter-spacing: .12em; }
+.intro { padding: 40px 0 20px; } .eyebrow { color: #70d8c7; font-size: 11px; letter-spacing: .18em; }
+h1 { font-size: clamp(38px, 6vw, 70px); line-height: 1.05; font-weight: 500; letter-spacing: -.05em; margin: 15px 0 22px; }
+h2 { font-size: 21px; font-weight: 500; margin-top: 28px; } h3 { font-size: 16px; margin: 0 0 8px; }
+p { color: #a8bcc6; } small { color: #8ea8b7; font-size: 11px; overflow-wrap: anywhere; }
+button { min-height: 44px; border: 1px solid #37616a; background: #18343d; color: #bdf1e8; border-radius: 6px; padding: 10px 16px; cursor: pointer; font: inherit; }
+button:disabled { opacity: .5; } .danger { border-color: #754959; background: #30212d; color: #ffcbda; }
+input, select { background: #111e2b; color: inherit; border: 1px solid #365565; padding: 12px; border-radius: 5px; font: inherit; }
+label { display: grid; gap: 8px; margin: 15px 0; } #login { max-width: 480px; }
+.toolbar, .controls, #search { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.toolbar { margin-top: 22px; } .toolbar span { margin-right: auto; }
+.columns { display: grid; grid-template-columns: 1.3fr 1fr; gap: 36px; }
+.card { border-top: 1px solid #293b4a; padding: 20px 0; overflow-wrap: anywhere; } .card p { margin: 8px 0; }
+.hypothesis { color: #ebc994; } .quiet { font-size: 13px; color: #8ea8b7; }
+a { color: #90ead9; } #search input { flex: 1; min-width: 0; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 20px; background: #13202d; }
+footer { border-top: 1px solid #293b4a; color: #829da9; font-size: 11px; }
+:focus-visible { outline: 2px solid #8cf0d7; outline-offset: 4px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+[hidden] { display: none !important; }
+@media (max-width: 700px) { header, main, footer { padding: 20px; } .columns { grid-template-columns: 1fr; gap: 0; } input, select { font-size: 16px; } .intro { padding-top: 26px; } }

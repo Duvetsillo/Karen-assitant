@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Karen Browser Companion</title>
+  <link rel="stylesheet" href="popup.css"><script type="module" src="popup.mjs"></script>
+</head>
+<body>
+  <header><span class="eyebrow">MINDSPACE / CAPTURA VISIBLE</span><h1>Browser Companion</h1><p id="status" role="status">Pausado hasta tu consentimiento.</p></header>
+  <section aria-labelledby="pair-title">
+    <h2 id="pair-title">Conectar este navegador</h2>
+    <p>Solo dominios autorizados y metadatos. No lee páginas, formularios, cookies ni contraseñas. Navegación privada deshabilitada.</p>
+    <label>Destino local HTTPS<select id="endpoint"><option>https://127.0.0.1:8794</option><option>https://192.168.100.115:19443</option></select></label>
+    <label>Clave individual del dispositivo<input id="key" type="password" autocomplete="off"></label>
+    <label class="check"><input type="checkbox" id="consent">Autorizo este navegador para guardar y sincronizar los metadatos filtrados de los dominios indicados. Puedo pausar o revocar.</label>
+    <button id="connect">Conectar con consentimiento</button>
+    <p id="domains"></p>
+  </section>
+  <section>
+    <h2>Qué observar</h2>
+    <label>Modo<select id="mode"><option value="paused">Pausa completa</option><option value="manual">Captura manual</option><option value="selected">Metadatos seleccionados</option><option value="history">Historial autorizado desde ahora</option></select></label>
+    <label>Retención local, días<input id="days" type="number" min="1" max="30" value="7"></label>
+    <label>Excluir dominios, uno por línea<textarea id="excluded" rows="2"></textarea></label>
+    <button id="settings">Aplicar modo y exclusiones</button>
+    <p>Historial: permiso opcional, metadatos de páginas recientes cada5 minutos, sin importar visitas anteriores a la activación.</p>
+  </section>
+  <section>
+    <h2>Revisar antes de guardar</h2>
+    <button id="current">Preparar pestaña actual</button>
+    <label>O pega una URL pública<input id="url" type="url" placeholder="https://docs.python.org/3/"></label>
+    <label>Título público<input id="title" maxlength="200"></label>
+    <button id="prepare">Preparar URL</button>
+    <label>Buscar marcadores permitidos<input id="bookmark-query" maxlength="80"></label>
+    <button id="bookmarks">Revisar marcadores</button>
+    <div id="preview"></div><button id="save" disabled>Guardar selección filtrada</button>
+  </section>
+  <section><h2>Cola y control</h2><p id="queue"></p><button id="sync">Sincronizar lote</button> <button id="clear">Eliminar cola local</button><button id="revoke" class="danger">Revocar y olvidar datos del dispositivo</button><p>Revocación remota requiere conexión. Si falla, la captura local queda pausada; el servidor no se declara revocado.</p></section>
+  <p id="message" role="alert"></p>
+</body>
+</html>

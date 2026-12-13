@@ -1,0 +1,14 @@
+[
+  {"name":"strip all parameters and fragment", "url":"https://docs.python.org/3/?access_token=EXAMPLE_ONLY#private", "title":"Python documentation", "allowed":true,"clean":"https://docs.python.org/3/","query":""},
+  {"name":"identified search", "url":"https://www.google.com/search?q=ollama+cpu&tracking=discard", "title":"Ollama CPU", "allowed":true,"clean":"https://www.google.com/search","query":"ollama cpu"},
+  {"name":"credentials in URL", "url":"https://user:EXAMPLE_ONLY@docs.python.org/3/", "title":"Docs", "allowed":false},
+  {"name":"private host", "url":"https://127.0.0.1/", "title":"Internal", "allowed":false},
+  {"name":"ungranted domain", "url":"https://example.org/", "title":"Example", "allowed":false},
+  {"name":"mail denied even if granted", "url":"https://mail.google.com/mail/", "title":"Mail", "allowed":false},
+  {"name":"email in title", "url":"https://docs.python.org/3/", "title":"Contact person@example.org", "allowed":false},
+  {"name":"sensitive path", "url":"https://docs.python.org/reset-password/", "title":"Docs", "allowed":false},
+  {"name":"query with personal email", "url":"https://www.google.com/search?q=person%40example.org", "title":"Search", "allowed":false},
+  {"name":"plaintext URL", "url":"http://docs.python.org/3/", "title":"Docs", "allowed":false},
+  {"name":"ambiguous query", "url":"https://www.google.com/search?q=python&q=ollama", "title":"Docs", "allowed":false},
+  {"name":"encoded sensitive path", "url":"https://docs.python.org/%2574oken/value", "title":"Docs", "allowed":false}
+]

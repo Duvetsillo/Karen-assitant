@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Actividad digital · Mindspace</title>
+  <link rel="stylesheet" href="/digital/style.css"><script type="module" src="/digital/app.mjs"></script>
+</head>
+<body>
+  <header><span>MINDSPACE / OBSERVATORIO PERSONAL</span><button id="logout" hidden>Cerrar sesión</button></header>
+  <main>
+    <section class="intro"><p class="eyebrow">BROWSER COMPANION · INCREMENTO LOCAL</p><h1>El hilo de tus<br>investigaciones.</h1><p>Fuentes que decidiste compartir. Conexiones que puedes revisar.</p></section>
+    <form id="login"><label>Clave de operador local<input id="key" type="password" required autocomplete="off"></label><button>Entrar al panel</button><p>La clave de dispositivo de la extensión no permite leer este panel.</p></form>
+    <p id="message" role="status" aria-live="polite"></p>
+    <div id="workspace" hidden>
+      <div class="toolbar"><span id="summary"></span><button id="refresh">Actualizar</button><button id="stop" class="danger">Detener toda captura</button></div>
+      <p id="limits" class="quiet"></p>
+      <div class="columns">
+        <section><h2>Investigaciones y temas</h2><div id="research"></div><h2>Para decidir el siguiente paso</h2><div id="recommendations"></div></section>
+        <section><h2>Navegadores y permisos</h2><div id="devices"></div><h2>Integraciones</h2><p>EventBus y Guardian reutilizados en este proceso local. Hindsight: exportación revisable, sin ingesta automática. Life Observatory y Universal Integration Registry: no localizados; panel acoplable, integración pendiente.</p><p class="quiet">Delegación a Aqua/Rebecca y entrega WhatsApp no conectadas en este incremento. Ninguna sugerencia dispara tareas o mensajes.</p></section>
+      </div>
+      <section class="resources"><h2>Recursos guardados y actividad autorizada</h2><form id="search"><label class="sr-only" for="query">Buscar título, URL o consulta</label><input id="query" maxlength="160" placeholder="Recuperar un recurso…"><button>Buscar</button></form><div id="resources"></div><button id="more" hidden>Más resultados</button></section>
+      <section id="editor" hidden><h2>Corregir metadatos</h2><form id="correction"><label>Título<input id="correct-title" maxlength="200" required></label><label>Proyecto autorizado<select id="correct-project"></select></label><button>Guardar corrección</button></form><p>Corregir no verifica el contenido de la página.</p></section>
+      <section id="review" hidden><h2>Propuesta para Hindsight</h2><p>Fuente no confiable, no un hecho verificado. Revisa y aprueba por separado con el importador existente. Este panel no ejecuta inferencia.</p><pre id="review-text"></pre></section>
+    </div>
+  </main>
+  <footer>Solo tu infraestructura · Sin lectura de formularios o cookies · Datos web no confiables</footer>
+</body>
+</html>

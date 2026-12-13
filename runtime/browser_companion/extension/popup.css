@@ -1,0 +1,15 @@
+:root { color-scheme: dark; font: 14px/1.55 system-ui, sans-serif; color: #e4edf5; background: #0b111a; }
+* { box-sizing: border-box; }
+body { width: 390px; max-width: 100%; margin: 0 auto; padding: 22px; }
+header { border-bottom: 1px solid #293747; padding-bottom: 16px; }
+h1 { font-size: 25px; margin: 6px 0; } h2 { font-size: 16px; }
+.eyebrow { color: #83ddd5; font-size: 10px; letter-spacing: .12em; }
+section { border-bottom: 1px solid #293747; padding: 14px 0; }
+label { display: block; margin: 12px 0; } p { color: #a8bdca; }
+input, select, textarea { display: block; width: 100%; background: #111e2c; color: inherit; border: 1px solid #3a5064; padding: 10px; margin-top: 5px; border-radius: 5px; font: inherit; }
+button { padding: 10px 13px; min-height: 44px; margin: 4px 0; background: #173a40; color: #cafff4; border: 1px solid #457d80; border-radius: 5px; cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; } .danger { background: #3e202d; border-color: #a5667d; }
+.check { display: flex; align-items: flex-start; gap: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.check input { width: 18px; flex-shrink: 0; margin-top: 4px; }
+:focus-visible { outline: 2px solid #9ef7e5; outline-offset: 3px; }
+#message { position: sticky; bottom: 0; background: #0b111a; padding: 10px 0; color: #ffd8a5; }

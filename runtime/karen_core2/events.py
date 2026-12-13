@@ -9,7 +9,8 @@ import uuid
 TOPICS = frozenset('conversation.started conversation.completed conversation.interrupted '
     'memory.created memory.updated memory.conflict obsidian.note.changed obsidian.index.updated '
     'model.loaded model.unloaded resource.pressure gaming.started gaming.ended task.created '
-    'task.completed task.failed agent.started agent.completed security.denied system.error'.split())
+    'task.completed task.failed agent.started agent.completed security.denied system.error '
+    'digital.activity.synced digital.activity.deleted'.split())
 
 
 class EventBus:
