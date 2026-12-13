@@ -7,9 +7,9 @@ export function sensitive(text, policy) {
 export function sanitize(raw, domains, excluded, policy, now = Date.now(), sourceSince = null) {
   const url = new URL(raw.url);
   if (raw.incognito || url.protocol !== 'https:' || url.username || url.password ||
-      (url.port && url.port !== '443') || !domains.includes(url.hostname) ||
+      (url.port && url.port !== '443') || (!domains.includes(url.hostname) && !domains.includes('@public-filtered')) ||
       !url.hostname.includes('.') || /^[\d.]+$/.test(url.hostname) ||
-      /\.(local|localhost|internal|test|invalid)$/.test(url.hostname) ||
+      policy.private_suffixes.some(suffix => url.hostname === suffix || url.hostname.endsWith('.' + suffix)) ||
       sensitive(url.hostname, policy)) throw new Error('Dominio no autorizado.');
   if ([...policy.denied_domains, ...excluded].some(d => url.hostname === d || url.hostname.endsWith('.' + d))) {
     throw new Error('Dominio excluido.');

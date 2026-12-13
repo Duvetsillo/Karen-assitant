@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "private_suffixes": ["local", "localhost", "lan", "internal", "intranet", "corp", "home", "arpa", "test", "invalid", "ts.net", "onion"],
   "denied_domains": [
     "accounts.google.com",
     "mail.google.com",

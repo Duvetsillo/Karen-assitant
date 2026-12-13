@@ -18,7 +18,7 @@ from karen_core2.events import EventBus
 from karen_core2.event_journal import EventJournal
 from mindspace.guardian import Guardian
 from mindspace.http_support import LocalHandler, LocalServer
-from .privacy import domain
+from .privacy import domain, PUBLIC_SCOPE
 from .store import Store
 
 ASSETS = Path(__file__).with_name('web')
@@ -58,7 +58,8 @@ def validate_config(config):
                 not re.fullmatch('[a-zA-Z0-9 _-]{1,48}', grant['label'])):
             raise ValueError('Invalid device grant')
         for host in grant['domains']:
-            domain(host)
+            if host != PUBLIC_SCOPE:
+                domain(host)
     return config
 
 

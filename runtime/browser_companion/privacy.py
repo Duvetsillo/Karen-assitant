@@ -10,12 +10,13 @@ import uuid
 POLICY = json.loads((Path(__file__).parent / 'extension' / 'policy.json').read_text(encoding='utf-8'))
 FIELDS = {'id', 'kind', 'url', 'title', 'query', 'at', 'project'}
 KINDS = {'manual', 'history', 'bookmark'}
+PUBLIC_SCOPE = '@public-filtered'
 
 
 def domain(value):
     if not isinstance(value, str) or not re.fullmatch(r'[a-z0-9]+(?:[a-z0-9.-]*[a-z0-9])?', value):
         raise ValueError('Invalid domain')
-    if '.' not in value or '..' in value or value.endswith(('.local', '.localhost', '.internal', '.test', '.invalid')):
+    if '.' not in value or '..' in value or any(value == suffix or value.endswith('.' + suffix) for suffix in POLICY['private_suffixes']):
         raise ValueError('Public domain required')
     try:
         ipaddress.ip_address(value)
@@ -38,7 +39,7 @@ def allowed_domain(host, granted, excluded=()):
     denied = [*POLICY['denied_domains'], *excluded]
     if any(host == item or host.endswith('.' + item) for item in denied):
         raise PermissionError('Excluded domain')
-    if host not in granted or sensitive(host):
+    if (host not in granted and PUBLIC_SCOPE not in granted) or sensitive(host):
         raise PermissionError('Domain not explicitly authorized')
 
 
