@@ -1,0 +1,242 @@
+{
+  "date": "2026-12-12",
+  "api": {
+    "obsidian": {
+      "status": 200,
+      "ms": 511,
+      "stats": {
+        "total_nodes": 2586,
+        "total_links": 64933,
+        "total_documents": 542,
+        "pending_operations": 0,
+        "failed_operations": 0
+      },
+      "nodes": 160,
+      "edges": 600
+    },
+    "detail": {
+      "status": 200,
+      "ms": 31,
+      "has_text": true,
+      "has_provenance": true
+    },
+    "karen": {
+      "status": 200,
+      "ms": 54,
+      "stats": {
+        "total_nodes": 5,
+        "total_links": 25,
+        "total_documents": 1,
+        "pending_operations": 0,
+        "failed_operations": 0
+      },
+      "nodes": 5,
+      "edges": 20
+    },
+    "aqua": {
+      "status": 200,
+      "ms": 51,
+      "stats": {
+        "total_nodes": 0,
+        "total_links": 0,
+        "total_documents": 0,
+        "pending_operations": 0,
+        "failed_operations": 0
+      },
+      "nodes": 0,
+      "edges": 0
+    },
+    "rebecca": {
+      "status": 200,
+      "ms": 47,
+      "stats": {
+        "total_nodes": 0,
+        "total_links": 0,
+        "total_documents": 0,
+        "pending_operations": 0,
+        "failed_operations": 0
+      },
+      "nodes": 0,
+      "edges": 0
+    },
+    "shared": {
+      "status": 200,
+      "ms": 36,
+      "stats": {
+        "total_nodes": 0,
+        "total_links": 0,
+        "total_documents": 0,
+        "pending_operations": 0,
+        "failed_operations": 0
+      },
+      "nodes": 0,
+      "edges": 0
+    },
+    "search": {
+      "status": 200,
+      "ms": 319,
+      "results": 3,
+      "provenance": 3
+    },
+    "denied": {
+      "no_key": 401,
+      "origin": 403,
+      "bank": 400,
+      "write": 404,
+      "secret": 400
+    },
+    "events": {
+      "status": 200,
+      "count": 3
+    }
+  },
+  "browser": {
+    "desktop": {
+      "login": true,
+      "documents542": true,
+      "nodeKeyboardOrTouch": true,
+      "searchResults": 3,
+      "emptyBank": true,
+      "reducedMotion": false,
+      "animationPauseOrReduced": true,
+      "offline": true,
+      "logout": true,
+      "overflow": false,
+      "errors": []
+    },
+    "mobile_emulation": {
+      "login": true,
+      "documents542": true,
+      "nodeKeyboardOrTouch": true,
+      "searchResults": 3,
+      "emptyBank": true,
+      "reducedMotion": true,
+      "animationPauseOrReduced": true,
+      "offline": true,
+      "logout": true,
+      "overflow": false,
+      "errors": []
+    }
+  },
+  "mcp": {
+    "temporary_scope": [
+      "shared"
+    ],
+    "initialize": true,
+    "real_empty_recall": true,
+    "other_bank_denied": true,
+    "notification202_empty": true,
+    "get405": true,
+    "origin403": true,
+    "write_gateway401": true,
+    "temporary_key_revoked": true,
+    "external_clients_registered": 0
+  },
+  "tests": {
+    "python": 17,
+    "node_layout": 2
+  },
+  "limits": [
+    "Mobile emulation; no physical iPhone",
+    "Offline browser test is intercepted503, not physical outage",
+    "Resource samples are not a load benchmark"
+  ],
+  "resources": {
+    "source_hashes_match": true,
+    "mcp_registered_clients": 0,
+    "services": [
+      {
+        "name": "karen-hindsight-db-1",
+        "status": "running",
+        "restarts": 0,
+        "health": "healthy"
+      },
+      {
+        "name": "karen-hindsight-gateway-1",
+        "status": "running",
+        "restarts": 0,
+        "health": null
+      },
+      {
+        "name": "karen-hindsight-hindsight-1",
+        "status": "running",
+        "restarts": 0,
+        "health": null
+      },
+      {
+        "name": "karen-hindsight-web-1",
+        "status": "running",
+        "restarts": 0,
+        "health": null
+      }
+    ],
+    "samples": [
+      [
+        {
+          "name": "karen-hindsight-db-1",
+          "cpu": "0.15%",
+          "memory": "187.9MiB / 512MiB"
+        },
+        {
+          "name": "karen-hindsight-gateway-1",
+          "cpu": "0.01%",
+          "memory": "24.22MiB / 128MiB"
+        },
+        {
+          "name": "karen-hindsight-hindsight-1",
+          "cpu": "0.48%",
+          "memory": "1.248GiB / 2.25GiB"
+        },
+        {
+          "name": "karen-hindsight-web-1",
+          "cpu": "0.00%",
+          "memory": "12.28MiB / 96MiB"
+        }
+      ],
+      [
+        {
+          "name": "karen-hindsight-db-1",
+          "cpu": "0.15%",
+          "memory": "188MiB / 512MiB"
+        },
+        {
+          "name": "karen-hindsight-gateway-1",
+          "cpu": "0.01%",
+          "memory": "24.22MiB / 128MiB"
+        },
+        {
+          "name": "karen-hindsight-hindsight-1",
+          "cpu": "0.49%",
+          "memory": "1.248GiB / 2.25GiB"
+        },
+        {
+          "name": "karen-hindsight-web-1",
+          "cpu": "0.00%",
+          "memory": "12.28MiB / 96MiB"
+        }
+      ],
+      [
+        {
+          "name": "karen-hindsight-db-1",
+          "cpu": "0.18%",
+          "memory": "188.2MiB / 512MiB"
+        },
+        {
+          "name": "karen-hindsight-gateway-1",
+          "cpu": "0.01%",
+          "memory": "24.22MiB / 128MiB"
+        },
+        {
+          "name": "karen-hindsight-hindsight-1",
+          "cpu": "0.48%",
+          "memory": "1.248GiB / 2.25GiB"
+        },
+        {
+          "name": "karen-hindsight-web-1",
+          "cpu": "0.00%",
+          "memory": "12.28MiB / 96MiB"
+        }
+      ]
+    ]
+  }
+}

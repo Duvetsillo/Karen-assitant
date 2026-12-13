@@ -24,16 +24,26 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def reply(self, code, value):
+        activity = getattr(self.server, 'activity', None)
+        if activity is not None:
+            nodes = getattr(self, 'activity_nodes', [row.get('id') for row in value.get('results', []) if isinstance(row, dict)])
+            if self.action == 'read' and value.get('id'):
+                nodes = [value['id']]
+            activity.record(self.principal, self.bank, self.action, getattr(self, 'activity_status', code),
+                            round((time.monotonic() - self.started) * 1000), nodes, self.correlation)
         # Root-owned Docker logs: identities and decisions, never queries or keys.
         print(json.dumps({'event': 'memory_access', 'actor': self.principal,
                           'bank': self.bank, 'action': self.action, 'status': code,
                           'request_id': self.correlation,
                           'duration_ms': round((time.monotonic() - self.started) * 1000)}), flush=True)
-        data = json.dumps(value).encode()
+        data = b'' if code == 202 else json.dumps(value).encode()
         self.send_response(code)
         self.send_header('Content-Type', 'application/json')
         self.send_header('Content-Length', str(len(data)))
         self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Mindspace-Request', self.correlation)
+        if code == 405:
+            self.send_header('Allow', 'POST')
         self.end_headers()
         self.wfile.write(data)
 
@@ -47,10 +57,26 @@ class Handler(BaseHTTPRequestHandler):
         return self.principal
 
     def do_GET(self):
+        if self.path.startswith('/mcp/'):
+            from .mcp_readonly import handle_mcp
+            handle_mcp(self)
+            return
+        if self.path == '/brain' or self.path.startswith('/brain/'):
+            from .brain import handle_brain
+            handle_brain(self)
+            return
         from .bulk_gateway import handle_migration
         handle_migration(self)
 
     def do_POST(self):
+        if self.path.startswith('/mcp/'):
+            from .mcp_readonly import handle_mcp
+            handle_mcp(self)
+            return
+        if self.path.startswith('/brain/'):
+            from .brain import handle_brain
+            handle_brain(self)
+            return
         if self.path.startswith('/migration/'):
             from .bulk_gateway import handle_migration
             handle_migration(self)
@@ -115,6 +141,12 @@ def main():
     server = ThreadingHTTPServer(('0.0.0.0', 8080), Handler)
     server.keys, server.upstream_key = config['clients'], config['upstream']
     server.importer_expires = config.get('importer_expires', 0)
+    from .brain import Activity, Backend
+    server.activity = Activity()
+    server.brain = Backend(server.upstream_key, server.activity)
+    server.brain_key = config.get('brain_key', '')
+    from .mcp_readonly import validate_clients
+    server.mcp_clients = validate_clients(config.get('mcp_clients', {}))
     server.serve_forever()
 
 

@@ -1,5 +1,16 @@
 # Estado comprobado — 2026-11-26
 
+## Observatorio neuronal y MCP de lectura — 2026-12-12
+
+Vista adicional LAN /brain/ con clave del dashboard: recuerdos y relaciones reales,
+Canvas2D, búsqueda/procedencia, pulsos por actividad observada, pausa y movimiento
+reducido. Obsidian542 documentos/2586 unidades; bancos vacíos sin actividad ficticia.
+17 contratos Python,2 de geometría y navegador escritorio/móvil emulado correctos.
+MCP /mcp/memory probado con shared temporal; clave revocada, cero clientes externos.
+Solo gateway/web actualizados con respaldo; Mindspace/retratos ajenos conservados.
+Sin nuevos modelos, inferencia ambiental, ingesta automática o push. Operación,
+evidencia, límites y reversión: [NEURAL_OBSERVATORY.md](NEURAL_OBSERVATORY.md).
+
 ## Obsidian documental migrado — 2026-12-12
 
 542 notas completas/2586 fragmentos en banco privado obsidian, lectura Karen/admin.

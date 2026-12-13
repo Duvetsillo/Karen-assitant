@@ -197,8 +197,9 @@ de este stack. No hay push.
 
 MCP nativo está deshabilitado; prueba autenticada initialize devuelve 404.
 Su clave nativa abarca todos los bancos. Evaluación: no entregarla a Codex u otros
-clientes por comodidad. Falta puente MCP con el mismo alcance por identidad y TLS
-antes de registrarlo. No se modificó configuración MCP de Codex ni hooks Obsidian.
+clientes por comodidad. El nuevo puente acotado /mcp/memory está probado y mantiene
+cero clientes registrados; véase [NEURAL_OBSERVATORY.md](NEURAL_OBSERVATORY.md).
+No se modificó configuración MCP de Codex ni hooks Obsidian.
 
 Pendientes: corpus amplio y fechas/contradicciones; AB controlado con memoria actual;
 medición CPU de inferencia en carga; ventana de ingesta que no demore al usuario;
