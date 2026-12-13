@@ -17,6 +17,22 @@ from mindspace.storage import Audit
 
 
 class ProductionTests(unittest.TestCase):
+    def test_grant_changes_require_new_consent_and_reconnect_preserves_floor(self):
+        self.policy['devices'][self.device]['scopes'].append('history')
+        self.path.write_text(json.dumps(self.policy))
+        self.request('consent', history_window='30')
+        floor = self.request('inspect')['history_since']
+        self.request('consent', history_window='30')
+        self.assertEqual(self.request('inspect')['history_since'], floor)
+        self.policy['devices'][self.device]['domains'].append('developer.mozilla.org')
+        self.path.write_text(json.dumps(self.policy))
+        self.assertFalse(self.request('inspect')['consent'])
+        with self.assertRaises(PermissionError):
+            self.request('validate', records=[self.row()])
+        self.request('consent', history_window='all')
+        self.assertTrue(self.request('inspect')['consent'])
+        self.assertEqual(self.request('inspect')['history_since'], 0)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)

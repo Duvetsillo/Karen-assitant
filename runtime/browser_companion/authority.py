@@ -37,7 +37,7 @@ class Authority:
         with self.consent_db.connect() as db:
             db.execute('CREATE TABLE IF NOT EXISTS consent(id TEXT PRIMARY KEY,active INTEGER NOT NULL,revoked INTEGER NOT NULL,at REAL NOT NULL)')
             fields = {row[1] for row in db.execute('PRAGMA table_info(consent)')}
-            for name, definition in [('source_since', 'REAL'), ('history_window', "TEXT DEFAULT 'none'"), ('memory_enabled', 'INTEGER DEFAULT 0')]:
+            for name, definition in [('source_since', 'REAL'), ('history_window', "TEXT DEFAULT 'none'"), ('memory_enabled', 'INTEGER DEFAULT 0'), ('grant_hash', 'TEXT')]:
                 if name not in fields:
                     db.execute('ALTER TABLE consent ADD COLUMN ' + name + ' ' + definition)
 
@@ -52,10 +52,16 @@ class Authority:
 
     def state_of(self, identifier):
         with self.consent_db.connect() as db:
-            row = db.execute('SELECT active,revoked,source_since,history_window,memory_enabled FROM consent WHERE id=?', (identifier,)).fetchone()
-        return {'consent': bool(row and row[0]), 'revoked': bool(row and row[1]),
+            row = db.execute('SELECT active,revoked,source_since,history_window,memory_enabled,grant_hash FROM consent WHERE id=?', (identifier,)).fetchone()
+        valid = bool(row and row[5] == self.grant_hash(identifier))
+        return {'consent': bool(row and row[0] and valid), 'revoked': bool(row and row[1]),
                 'history_since': row[2] if row else None, 'history_window': row[3] if row else 'none',
                 'memory_enabled': bool(row and row[4])}
+
+    def grant_hash(self, identifier):
+        policy = self.policy()
+        return fingerprint(json.dumps({'grant': policy['devices'].get(identifier),
+            'retention_days': policy['retention_days']}, sort_keys=True, separators=(',', ':')))
 
     def change(self, identifier, active, revoked):
         with self.consent_db.connect() as db:
@@ -152,11 +158,15 @@ class Authority:
                         raise PermissionError('History source not granted')
                     self.guardian.audit.write('', identifier, 'browser.consent', 'permitted')
                     since = 0 if history_window == 'all' else time.time() - int(history_window) * 86400 if history_window != 'none' else time.time()
+                    current = self.state_of(identifier)
+                    if current['consent'] and current['history_window'] == history_window:
+                        since = current['history_since']  # Resume the exact previously authorized historical floor.
                     with self.consent_db.connect() as db:
-                        db.execute('''INSERT INTO consent(id,active,revoked,at,source_since,history_window,memory_enabled)
-                            VALUES(?,1,0,?,?,?,?) ON CONFLICT(id) DO UPDATE SET active=1,revoked=0,at=excluded.at,
-                            source_since=excluded.source_since,history_window=excluded.history_window,memory_enabled=excluded.memory_enabled''',
-                                   (identifier, time.time(), since, history_window, memory))
+                        db.execute('''INSERT INTO consent(id,active,revoked,at,source_since,history_window,memory_enabled,grant_hash)
+                            VALUES(?,1,0,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET active=1,revoked=0,at=excluded.at,
+                            source_since=excluded.source_since,history_window=excluded.history_window,memory_enabled=excluded.memory_enabled,
+                            grant_hash=excluded.grant_hash''',
+                                   (identifier, time.time(), since, history_window, memory, self.grant_hash(identifier)))
                 elif operation in {'authorize', 'validate'} and not state['consent']:
                     raise PermissionError('Explicit consent missing')
                 result = {'id': identifier, 'grant': grant, **self.state_of(identifier)}
