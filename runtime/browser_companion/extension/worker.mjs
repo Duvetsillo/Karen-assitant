@@ -1,5 +1,6 @@
 import {sanitize, trimQueue} from './privacy.mjs';
 import {newJob, scanSlice} from './history.mjs';
+import {failureState} from './retry.mjs';
 
 let policy;
 const ready = Promise.all([
@@ -10,7 +11,7 @@ const ready = Promise.all([
 const endpoints = new Set(['https://127.0.0.1:8794', 'https://192.168.100.115:19443']);
 const defaults = {mode: 'paused', consent: false, endpoint: 'https://127.0.0.1:8794',
   queue: [], excluded: [], domains: [], scopes: [], days: 7, cursor: 0, lastSync: null,
-  expires: null, sourceSince: null, historyWindow: 'none', memoryEnabled: false,
+  expires: null, sourceSince: null, historyWindow: 'none', memoryEnabled: false, retry: {attempts: 0, nextAt: 0}, notice: '',
   importTx: {job: null, rows: []}};
 let pending = Promise.resolve();
 let syncing = null;
@@ -48,14 +49,22 @@ async function request(path, body, config) {
   const {key} = await chrome.storage.session.get('key');
   if (!key) throw new Error('Introduce de nuevo tu clave de dispositivo; no se guarda en disco.');
   const prefix = config.endpoint === 'https://192.168.100.115:19443' ? '/browser' : '';
-  const response = await fetch(config.endpoint + prefix + path, {
+  let response;
+  try { response = await fetch(config.endpoint + prefix + path, {
     method: body ? 'POST' : 'GET', credentials: 'omit', redirect: 'error', cache: 'no-store',
     headers: {Authorization: 'Bearer ' + key, 'Content-Type': 'application/json'},
     body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(10000)
-  });
+  }); } catch {
+    const retry = failureState(0, config.retry?.attempts);
+    await chrome.storage.local.set({retry, notice: retry.notice});
+    throw new Error(retry.notice);
+  }
   if (!response.ok) {
-    if ([401, 403].includes(response.status)) {
-      await chrome.storage.local.set({mode: 'paused', consent: false}); await chrome.alarms.clear('incremental-sync'); await badge('paused');
+    const retry = failureState(response.status, config.retry?.attempts);
+    await chrome.storage.local.set({retry, notice: retry.notice});
+    if (retry.authorization || retry.review) {
+      await chrome.storage.local.set({mode: 'paused', ...(retry.authorization ? {consent: false} : {})});
+      await chrome.alarms.clear('incremental-sync'); await badge('paused');
     }
     throw new Error('Acceso rechazado o servicio no disponible (' + response.status + '). Se conserva la cola.');
   }
@@ -86,11 +95,12 @@ async function queueRecords(rawRows) {
   });
 }
 
-async function sync() {
+async function sync(force = false) {
   if (syncing) return syncing;
   syncing = (async () => {
     const config = await state();
     if (!config.consent || config.mode === 'paused') throw new Error('La pausa también detiene la transmisión.');
+    if (!force && config.retry.nextAt > Date.now()) return {acknowledged: []};
     const batch = [...config.queue, ...config.importTx.rows].slice(0, policy.max_batch);
     if (!batch.length) return {acknowledged: []};
     const records = batch.map(({queued_at, ...record}) => record);
@@ -105,7 +115,7 @@ async function sync() {
       if (importTx.job?.status === 'complete' && !importTx.rows.length) {
         cursor = Math.max(cursor, importTx.job.end); importTx.job = {...importTx.job, status: 'delivered', notice: 'Período disponible por API sincronizado; la cobertura y exclusiones siguen visibles.'};
       }
-      await chrome.storage.local.set({queue: current.queue.filter(row => !result.acknowledged.includes(row.id)), importTx, cursor, lastSync: Date.now()});
+      await chrome.storage.local.set({queue: current.queue.filter(row => !result.acknowledged.includes(row.id)), importTx, cursor, lastSync: Date.now(), retry: {attempts: 0, nextAt: 0}, notice: ''});
     });
     return result;
   })();
@@ -121,6 +131,7 @@ async function historyBatch() {
 async function scanHistory() {
   const config = await state();
   if (!config.consent || config.mode !== 'history' || !config.scopes.includes('history')) return;
+  if (config.retry.nextAt > Date.now()) return;
   if (!(await chrome.permissions.contains({permissions: ['history']}))) {
     await chrome.storage.local.set({mode: 'paused'}); await badge('paused'); return;
   }
@@ -251,7 +262,7 @@ async function command(message) {
       await historyBatch(); return sync();
     }
     case 'sync':
-      await historyBatch(); return sync();
+      await historyBatch(); return sync(true);
     case 'clear-queue':
       return serial(async () => {
         await chrome.storage.local.set({queue: [], mode: 'paused', importTx: {job: null, rows: []}});

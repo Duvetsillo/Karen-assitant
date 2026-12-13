@@ -16,6 +16,7 @@ async function refresh() {
   $('queue').textContent = (s.queue.length + s.importTx.rows.length) + '/200 en cola · Última sincronización: ' + (s.lastSync ? new Date(s.lastSync).toLocaleString() : 'ninguna');
   const job = s.importTx.job;
   $('import-state').textContent = job ? job.status + ' · Páginas revisadas: ' + job.scanned + ' · Visitas filtradas: ' + job.filtered + ' · Preparadas: ' + job.produced + ' · ' + job.notice : 'Sin importación retrospectiva.';
+  if (s.notice) $('message').textContent = s.notice;
 }
 function action(id, task) {
   $(id).onclick = async () => {
