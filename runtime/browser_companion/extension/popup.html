@@ -10,10 +10,12 @@
   <section aria-labelledby="pair-title">
     <h2 id="pair-title">Conectar este navegador</h2>
     <p>Solo dominios autorizados y metadatos. No lee páginas, formularios, cookies ni contraseñas. Navegación privada deshabilitada.</p>
-    <label>Destino local HTTPS<select id="endpoint"><option>https://127.0.0.1:8794</option><option>https://192.168.100.115:19443</option></select></label>
+    <label>Destino local HTTPS<select id="endpoint"><option>https://127.0.0.1:8794</option><option disabled>LAN: integración del servidor pendiente</option></select></label>
     <label>Clave individual del dispositivo<input id="key" type="password" autocomplete="off"></label>
+    <button id="inspect">Ver alcance antes de consentir</button>
+    <p id="grant">Revisa dominios, permisos y caducidad antes de activar la captura.</p>
     <label class="check"><input type="checkbox" id="consent">Autorizo este navegador para guardar y sincronizar los metadatos filtrados de los dominios indicados. Puedo pausar o revocar.</label>
-    <button id="connect">Conectar con consentimiento</button>
+    <button id="connect" disabled>Conectar con consentimiento</button>
     <p id="domains"></p>
   </section>
   <section>

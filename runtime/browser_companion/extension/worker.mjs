@@ -1,6 +1,11 @@
 import {sanitize, trimQueue} from './privacy.mjs';
 
-const policy = await (await fetch(chrome.runtime.getURL('policy.json'))).json();
+let policy;
+const ready = Promise.all([
+  fetch(chrome.runtime.getURL('policy.json')).then(response => response.json()),
+  chrome.storage.local.setAccessLevel({accessLevel: 'TRUSTED_CONTEXTS'}),
+  chrome.storage.session.setAccessLevel({accessLevel: 'TRUSTED_CONTEXTS'})
+]).then(([value]) => { policy = value; });
 const endpoints = new Set(['https://127.0.0.1:8794', 'https://192.168.100.115:19443']);
 const defaults = {mode: 'paused', consent: false, endpoint: 'https://127.0.0.1:8794',
   queue: [], excluded: [], domains: [], scopes: [], days: 7, cursor: 0, lastSync: null};
@@ -11,11 +16,16 @@ const serial = task => {
   pending = result.catch(() => {});
   return result;
 };
-await chrome.storage.local.setAccessLevel({accessLevel: 'TRUSTED_CONTEXTS'});
-await chrome.storage.session.setAccessLevel({accessLevel: 'TRUSTED_CONTEXTS'});
-
 async function state() {
-  const value = await chrome.storage.local.get(defaults);
+  await ready;
+  let value = await chrome.storage.local.get(defaults);
+  // Startup events are not guaranteed before the first reopened extension page.
+  // Session credentials must exist before any collection can resume.
+  if (!(await chrome.storage.session.get('key')).key && (value.consent || value.mode !== 'paused')) {
+    value = {...value, mode: 'paused', consent: false};
+    await chrome.storage.local.set({mode: 'paused', consent: false});
+    await badge('paused');
+  }
   const queue = trimQueue(value.queue, value.days);
   if (queue.length !== value.queue.length) await chrome.storage.local.set({queue});
   return {...value, queue};
@@ -106,12 +116,13 @@ chrome.alarms.onAlarm.addListener(async alarm => {
 });
 chrome.runtime.onInstalled.addListener(async () => {
   const config = await state(); await badge(config.mode);
-  await chrome.alarms.create('incremental-sync', {periodInMinutes: 5});
 });
 chrome.runtime.onStartup.addListener(async () => {
+  await chrome.alarms.clear('incremental-sync');
   await chrome.storage.local.set({mode: 'paused', consent: false}); await badge('paused');
 });
 chrome.permissions.onRemoved.addListener(async () => {
+  await chrome.alarms.clear('incremental-sync');
   await chrome.storage.local.set({mode: 'paused'}); await badge('paused');
 });
 
@@ -121,15 +132,26 @@ async function command(message) {
     case 'state': {
       return {...config, hasKey: Boolean((await chrome.storage.session.get('key')).key)};
     }
+    case 'inspect':
     case 'connect': {
-      if (message.consent !== true || !endpoints.has(message.endpoint) || typeof message.key !== 'string' || message.key.length < 32) {
+      if ((message.type === 'connect' && message.consent !== true) || !endpoints.has(message.endpoint) || typeof message.key !== 'string' || message.key.length < 32) {
         throw new Error('Consentimiento explícito y clave individual requeridos.');
       }
       await chrome.storage.session.set({key: message.key});
-      const grant = await request('/v1/status', null, {...config, endpoint: message.endpoint});
+      // Chromium can omit Origin on privileged GETs. POST preserves strict Origin validation.
+      const grant = await request('/v1/status', {}, {...config, endpoint: message.endpoint});
+      const scope = JSON.stringify([grant.id, message.endpoint, grant.domains, grant.scopes, grant.expires]);
+      if (message.type === 'inspect') {
+        await chrome.storage.session.set({previewGrant: scope});
+        return grant;
+      }
+      if ((await chrome.storage.session.get('previewGrant')).previewGrant !== scope) {
+        throw new Error('Revisa el alcance actual antes de consentir; pudo cambiar.');
+      }
       await request('/v1/consent', {consent: true, policy: policy.version}, {...config, endpoint: message.endpoint});
       await chrome.storage.local.set({consent: true, endpoint: message.endpoint, domains: grant.domains, scopes: grant.scopes,
         device: grant.id, mode: 'manual', cursor: Date.now(), notice: ''});
+      await chrome.alarms.create('incremental-sync', {periodInMinutes: 5});
       await badge('manual'); return {connected: true};
     }
     case 'settings': {
@@ -141,8 +163,17 @@ async function command(message) {
       if (message.mode === 'history' && (!config.scopes.includes('history') || !(await chrome.permissions.contains({permissions: ['history']})))) {
         throw new Error('Historial no autorizado.');
       }
-      await chrome.storage.local.set({mode: message.mode, days: message.days, excluded: message.excluded,
-        queue: trimQueue(config.queue, message.days), cursor: message.mode === 'history' && config.mode !== 'history' ? Date.now() : config.cursor});
+      await serial(async () => {
+        const current = await state();
+        const queue = trimQueue(current.queue, message.days).filter(row => {
+          try { sanitize(row, current.domains, message.excluded, policy); return true; }
+          catch { return false; }
+        });
+        await chrome.storage.local.set({mode: message.mode, days: message.days, excluded: message.excluded,
+          queue, cursor: message.mode === 'history' && current.mode !== 'history' ? Date.now() : current.cursor});
+      });
+      if (message.mode === 'paused') await chrome.alarms.clear('incremental-sync');
+      else await chrome.alarms.create('incremental-sync', {periodInMinutes: 5});
       await badge(message.mode); return {saved: true};
     }
     case 'preview-tab': {
@@ -172,9 +203,10 @@ async function command(message) {
     case 'clear-queue':
       return serial(async () => { await chrome.storage.local.set({queue: []}); return {cleared: true}; });
     case 'revoke': {
+      await chrome.alarms.clear('incremental-sync');
       await chrome.storage.local.set({mode: 'paused', queue: [], consent: false}); await badge('paused');
       await request('/v1/revoke', {forget: true}, config);
-      await chrome.storage.session.remove('key'); return {revoked: true};
+      await chrome.storage.session.remove(['key', 'previewGrant']); return {revoked: true};
     }
     default: throw new Error('Operación no admitida.');
   }

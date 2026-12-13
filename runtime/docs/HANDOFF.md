@@ -1,5 +1,19 @@
 # Checkpoint de desarrollo — 2026-11-26
 
+## Browser Companion local — 2026-12-13
+
+Extensión MV3 y panel /digital/ aditivos, no instalados en perfiles personales.
+Captura manual con alcance revisado antes de consentir, filtros locales/servidor,
+HTTPS y claves individuales, cola limitada, dedupe, STOP y eliminación verificados
+con Chromium y datos sintéticos. Reinicio del navegador conserva cola y exige
+nuevo consentimiento; reinicio del servidor conserva SQLite.28 Python dirigidas,
+13 Node y50 regresiones correctas. Servidor medido~32MiB; cero inferencia por visita.
+EventBus/Guardian reutilizados localmente; Hindsight solo propuesta revisable.
+Life Observatory/Universal Registry no localizados en alcance inspeccionado:
+panel acoplable, sin integración productiva simulada. Historial/marcadores reales,
+móvil, delegación y WhatsApp pendientes. Sin despliegue/push. Operación, límites,
+QA reproducible y reversión: [BROWSER_COMPANION.md](BROWSER_COMPANION.md).
+
 ## Observatorio neuronal y MCP de lectura — 2026-12-12
 
 Vista adicional LAN /brain/ con clave del dashboard: recuerdos y relaciones reales,

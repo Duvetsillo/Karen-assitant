@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-let key = '', cursor = 0, correction = '', currentQuery = '';
+let key = '', cursor = 0, correction = '', currentQuery = '', session = 0;
 const date = value => value ? new Date(typeof value === 'number' ? value * 1000 : value).toLocaleString() : 'ninguna';
 function element(tag, text, className) {
   const value = document.createElement(tag); value.textContent = text;
@@ -23,7 +23,9 @@ function action(label, callback, danger = false) {
   return button;
 }
 async function load(append = false) {
+  const turn = session;
   const value = await api('/api/digital?after=' + (append ? cursor : 0) + '&query=' + encodeURIComponent(currentQuery));
+  if (!key || turn !== session) return;
   cursor = value.cursor;
   $('summary').textContent = value.count + ' registros · ' + (value.stopped ? 'CAPTURA DETENIDA' : 'Guardian local activo');
   $('limits').textContent = 'Retención servidor: ' + value.retention_days + ' días. Análisis sobre los últimos ' + value.analysis_sample + ' registros, máximo500. Sugerencias deterministas, sin inferencia.';
@@ -79,7 +81,7 @@ $('login').onsubmit = async event => {
   catch (error) { key = ''; $('message').textContent = error.message; }
 };
 $('logout').onclick = () => {
-  key = ''; correction = ''; cursor = 0; $('workspace').hidden = true; $('logout').hidden = true; $('login').hidden = false;
+  session++; key = ''; correction = ''; cursor = 0; $('workspace').hidden = true; $('logout').hidden = true; $('login').hidden = false;
   for (const id of ['research', 'recommendations', 'devices', 'resources']) $(id).replaceChildren();
   $('review-text').textContent = ''; $('review').hidden = true; $('editor').hidden = true;
   $('correct-title').value = ''; $('query').value = ''; currentQuery = ''; $('key').focus();

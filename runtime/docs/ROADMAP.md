@@ -275,3 +275,14 @@ gateway reiniciado para cargarla. Health real correo/calendario OK, dos correos
 interpretados y cinco eventos. WhatsApp reconectado; ocho cron conservados.
 Bloqueo invalid_grant observado cerrado. Sin envíos de prueba. Evidencia y
 restauración intermedia en DAILY_INTELLIGENCE.md.
+
+## Browser Companion — 2026-12-13
+
+- [x] Incremento manual MV3/HTTPS con consentimiento y datos sintéticos.
+- [x] Filtros, cola, recuperación, controles y panel acoplable.
+- [ ] Aceptación real de permisos de historial/marcadores y barra activeTab.
+- [ ] Montaje productivo autorizado: Guardian aislado, Registry/Life Observatory reales.
+- [ ] Hindsight contextual con revisión, trazabilidad y eliminación coordinada.
+- [ ] Delegación/WhatsApp y piloto móvil; sin activación automática.
+
+[BROWSER_COMPANION.md](BROWSER_COMPANION.md) conserva evidencia y continuidad.

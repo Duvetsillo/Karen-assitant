@@ -1,5 +1,19 @@
 # Karen — repositorio e integración del runtime
 
+## Browser Companion local — 2026-12-13
+
+Extensión MV3 y panel /digital/ aditivos, no instalados en perfiles personales.
+Captura manual con alcance revisado antes de consentir, filtros locales/servidor,
+HTTPS y claves individuales, cola limitada, dedupe, STOP y eliminación verificados
+con Chromium y datos sintéticos. Reinicio del navegador conserva cola y exige
+nuevo consentimiento; reinicio del servidor conserva SQLite.28 Python dirigidas,
+13 Node y50 regresiones correctas. Servidor medido~32MiB; cero inferencia por visita.
+EventBus/Guardian reutilizados localmente; Hindsight solo propuesta revisable.
+Life Observatory/Universal Registry no localizados en alcance inspeccionado:
+panel acoplable, sin integración productiva simulada. Historial/marcadores reales,
+móvil, delegación y WhatsApp pendientes. Sin despliegue/push. Operación, límites,
+QA reproducible y reversión: [BROWSER_COMPANION.md](runtime/docs/BROWSER_COMPANION.md).
+
 ## Inteligencia contextual — 2026-12-09
 
 Preparados módulo central, correo interpretado/agrupado, dedupe semántico,

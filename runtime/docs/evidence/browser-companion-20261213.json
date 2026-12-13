@@ -1,0 +1,69 @@
+{
+  "date": "2026-12-13",
+  "scope": "synthetic isolated desktop increment; not deployed",
+  "python_tests": 28,
+  "event_regression_tests": 50,
+  "node_privacy_tests": 13,
+  "browser": [
+    {
+      "consentAndHttps": true,
+      "extensionLoaded": true
+    },
+    {
+      "manualSelection": true,
+      "realHttpsSync": true,
+      "operatorDashboard": true,
+      "urlSanitized": true,
+      "errors": []
+    },
+    {
+      "serverResources": {
+        "workingSetMiB": 32.05,
+        "CPU": 0.21875
+      },
+      "baseline": {
+        "workingSetMiB": 30.34,
+        "CPU": 0.1875
+      },
+      "elapsedSeconds": 1.1
+    },
+    {
+      "pause": true,
+      "transportRecovery": true,
+      "sqlitePersistence": true,
+      "browserRestartQueue": true,
+      "newConsentAfterRestart": true,
+      "correction": true,
+      "reviewNotIngested": true,
+      "deletion": true,
+      "revocation": true,
+      "errors": []
+    },
+    {
+      "fixtureOnly": true,
+      "profile": "temporary",
+      "tls": "fixture SPKI pinned; no global trust changed",
+      "noPersonalProfile": true
+    }
+  ],
+  "store_benchmark": {
+    "synthetic_records": 500,
+    "batches": 20,
+    "batch_ms_min": 13.25,
+    "batch_ms_max": 22.65,
+    "lookup_ms": 6.76,
+    "lookup_results": 1,
+    "cpu_seconds": 0.266,
+    "sqlite_bytes": 290816,
+    "models_called": 0,
+    "scope": "direct store synthetic benchmark, not LAN or production load"
+  },
+  "limits": [
+    "No personal browsing captured",
+    "Chrome and Edge installed profiles not modified or accepted",
+    "History/bookmark permission and real toolbar pending",
+    "iOS/Firefox assessed only",
+    "Hindsight review export only; no automatic retention",
+    "Local preview composition; no production OS isolation claim"
+  ]
+}

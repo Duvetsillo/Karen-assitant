@@ -113,6 +113,10 @@ class Store(Database):
         db.execute('DELETE FROM records WHERE at<?', (cutoff,))
         db.execute('DELETE FROM deleted WHERE until<?', (time.time(),))
 
+    def cleanup(self):
+        with self.connect() as db:
+            self.purge(db)
+
     def ingest(self, device, grant, raw):
         if not isinstance(raw, list) or not 1 <= len(raw) <= 25:
             raise ValueError('Use batches of1–25 records')

@@ -32,14 +32,26 @@ function show(rows) {
   $('save').disabled = !rows.length;
   if (!rows.length) $('message').textContent = 'Sin resultados autorizados.';
 }
-action('connect', async () => {
-  if (!$('consent').checked) throw new Error('Marca tu consentimiento explícito.');
+async function authorizeEndpoint() {
   const target = new URL($('endpoint').value);
   const origin = target.protocol + '//' + target.hostname + '/*';
-  if (!(await chrome.permissions.request({origins: [origin]}))) throw new Error('Destino no autorizado por el navegador.');
+  // The loopback bridge is declared at installation. LAN remains an optional grant.
+  if (target.hostname !== '127.0.0.1' && !(await chrome.permissions.request({origins: [origin]}))) throw new Error('Destino no autorizado por el navegador.');
+}
+action('inspect', async () => {
+  await authorizeEndpoint();
+  const grant = await call({type: 'inspect', endpoint: $('endpoint').value, key: $('key').value.trim()});
+  $('grant').textContent = 'Dominios: ' + grant.domains.join(', ') + ' · Fuentes: ' + grant.scopes.join(', ') + ' · Caduca: ' + new Date(grant.expires * 1000).toLocaleString();
+  $('connect').disabled = false; $('consent').checked = false;
+});
+action('connect', async () => {
+  if (!$('consent').checked) throw new Error('Marca tu consentimiento explícito.');
   await call({type: 'connect', endpoint: $('endpoint').value, key: $('key').value.trim(), consent: true});
   $('key').value = ''; $('message').textContent = 'Conectado. Captura manual; no se importó historial.';
 });
+for (const id of ['key', 'endpoint']) $(id).onchange = () => {
+  $('connect').disabled = true; $('consent').checked = false;
+};
 action('settings', async () => {
   if ($('mode').value === 'history' && !(await chrome.permissions.request({permissions: ['history']}))) throw new Error('Permiso de historial rechazado.');
   await call({type: 'settings', mode: $('mode').value, days: Number($('days').value), excluded: $('excluded').value.split('\n').map(s => s.trim().toLowerCase()).filter(Boolean)});

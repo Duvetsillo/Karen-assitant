@@ -9,6 +9,7 @@ import re
 import secrets
 import ssl
 import sqlite3
+import threading
 import time
 from urllib.parse import parse_qs, urlsplit
 import uuid
@@ -24,8 +25,28 @@ ASSETS = Path(__file__).with_name('web')
 EXTENSION_ORIGIN = re.compile(r'chrome-extension://[a-p]{32}')
 
 
+class RateLimited(ValueError):
+    pass
+
+
+class CompanionServer(LocalServer):
+    def service_actions(self):
+        if time.monotonic() - getattr(self, 'last_cleanup', 0) < 60:
+            return
+        self.last_cleanup = time.monotonic()
+        try:
+            self.store.cleanup()
+            self.maintenance_failed = False
+        except Exception:
+            self.maintenance_failed = True
+
+
 def load_config(path):
     config = json.loads(path.read_text(encoding='utf-8'))
+    return validate_config(config)
+
+
+def validate_config(config):
     if set(config) != {'devices', 'projects', 'retention_days'} or len(config['devices']) > 16:
         raise ValueError('Invalid administrative configuration')
     for identifier, grant in config['devices'].items():
@@ -72,8 +93,14 @@ class Handler(LocalHandler):
                     origin == grant['origin'] and time.time() < grant['expires']):
                 self.cors_origin = origin
                 state = self.server.store.device(identifier)
-                if state['revoked'] or self.server.guardian.blocked() or (require_consent and not state['consent']):
+                if state['revoked'] or getattr(self.server, 'maintenance_failed', False) or self.server.guardian.blocked() or (require_consent and not state['consent']):
                     raise PermissionError('Device stopped or consent missing')
+                if self.path == '/v1/sync':
+                    with self.server.rate_lock:
+                        recent = [at for at in self.server.rates.get(identifier, []) if at > time.monotonic() - 60]
+                        if len(recent) >= 6:
+                            raise RateLimited('Six batches per minute')
+                        self.server.rates[identifier] = [*recent, time.monotonic()]
                 # Audit failure must block collection, not silently degrade to prompts.
                 self.server.guardian.audit.write('', identifier, 'browser.authorize', 'permitted')
                 return identifier, grant
@@ -148,9 +175,12 @@ class Handler(LocalHandler):
     def do_POST(self):
         try:
             if self.path.startswith('/v1/'):
-                identifier, grant = self.device(require_consent=self.path != '/v1/consent')
+                identifier, grant = self.device(require_consent=self.path not in {'/v1/consent', '/v1/status'})
                 body = self.body()
-                if self.path == '/v1/consent' and body == {'consent': True, 'policy': 1}:
+                if self.path == '/v1/status' and body == {}:
+                    result = {**self.server.store.device(identifier), 'domains': grant['domains'],
+                              'scopes': grant['scopes'], 'expires': grant['expires'], 'policy': 1}
+                elif self.path == '/v1/consent' and set(body) == {'consent', 'policy'} and body['consent'] is True and type(body['policy']) is int and body['policy'] == 1:
                     self.server.store.consent(identifier); result = {'consent': True}
                 elif self.path == '/v1/sync' and set(body) == {'records'}:
                     result = self.server.store.ingest(identifier, grant, body['records'])
@@ -175,6 +205,8 @@ class Handler(LocalHandler):
             self.respond(200, result)
         except PermissionError:
             self.respond(403, {'error': 'access_denied'})
+        except RateLimited:
+            self.respond(429, {'error': 'rate_limited'})
         except (ValueError, TypeError, KeyError, RecursionError, AttributeError):
             self.respond(400, {'error': 'invalid_or_sensitive_metadata'})
         except Exception:
@@ -186,9 +218,10 @@ def make_server(data, port, cert, key):
     data = Path(data)
     config = load_config(data / 'config.json')
     token = (data / 'operator.key').read_text(encoding='utf-8').strip()
-    server = LocalServer(('127.0.0.1', port), Handler, token)
+    server = CompanionServer(('127.0.0.1', port), Handler, token)
     server.origin = 'https://127.0.0.1:' + str(server.server_port)
     server.data = data
+    server.rate_lock, server.rates = threading.Lock(), {}
     server.guardian = Guardian(data / 'audit.sqlite', data / 'STOP')
     bus = EventBus()
     server.journal = EventJournal(bus, data / 'events.jsonl')
@@ -237,6 +270,7 @@ def main():
         config['devices'][identifier] = {'origin': origin, 'key_hash': hashlib.sha256(token.encode()).hexdigest(),
             'domains': sorted(set(args.domain)), 'scopes': sorted(set(args.scope or ['manual'])),
             'expires': time.time() + 7 * 86400, 'label': args.label}
+        validate_config(config)
         (data / 'config.json').write_text(json.dumps(config, indent=2), encoding='utf-8')
         load_config(data / 'config.json')
         pairing = data / ('pairing-' + identifier + '.json')

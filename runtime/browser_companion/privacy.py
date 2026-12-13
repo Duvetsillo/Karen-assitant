@@ -55,7 +55,7 @@ def sanitize_url(value, granted, excluded=()):
         raise ValueError('Sensitive path')
     query = ''
     if host in POLICY['search_hosts']:
-        values = parse_qs(parsed.query, max_num_fields=40).get(POLICY['search_hosts'][host], [])
+        values = parse_qs(parsed.query, max_num_fields=40, keep_blank_values=True).get(POLICY['search_hosts'][host], [])
         if len(values) > 1:
             raise ValueError('Ambiguous search')
         query = values[0].strip() if values else ''

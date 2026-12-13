@@ -106,6 +106,14 @@ class StoreTests(unittest.TestCase):
         old = [record(at=(now - timedelta(days=n)).isoformat()) for n in [16, 17]]
         self.assertEqual(insights(old, [], now.timestamp())['research'][0]['state'], 'posiblemente_abandonada')
 
+    def test_project_match_needs_two_keywords_and_remains_a_hypothesis(self):
+        project = {'id': 'mindspace', 'label': 'Mindspace', 'source': 'Synthetic project fixture', 'keywords': ['python', 'memory']}
+        weak = insights([record(title='Python guide')], [project])
+        self.assertEqual(weak['research'][0]['projects'], [])
+        strong = insights([record(title='Python memory research')], [project])
+        match = strong['research'][0]['projects'][0]
+        self.assertEqual(match['id'], 'mindspace'); self.assertIn('confirmar', match['basis'])
+
 
 class HTTPTests(unittest.TestCase):
     @classmethod
@@ -180,6 +188,17 @@ class HTTPTests(unittest.TestCase):
         journal = (self.data / 'events.jsonl').read_text(encoding='utf-8')
         self.assertNotIn('python.org', journal); self.assertNotIn('Ignore', journal)
         self.assertEqual(self.call('/v1/sync', {'records': [record(title='token=EXAMPLE_ONLY')]})[0], 400)
+
+    def test_rate_limit_and_expiry_do_not_widen_permissions(self):
+        self.call('/v1/consent', {'consent': True, 'policy': 1})
+        row = record()
+        for _ in range(6):
+            self.assertEqual(self.call('/v1/sync', {'records': [row]})[0], 200)
+        self.assertEqual(self.call('/v1/sync', {'records': [row]})[0], 429)
+        config = json.loads((self.data / 'config.json').read_text(encoding='utf-8'))
+        config['devices'][self.device]['expires'] = time.time() - 1
+        (self.data / 'config.json').write_text(json.dumps(config), encoding='utf-8')
+        self.assertEqual(self.call('/v1/status', {})[0], 403)
 
 
 if __name__ == '__main__':
