@@ -11,7 +11,7 @@ const ready = Promise.all([
 const endpoints = new Set(['https://127.0.0.1:8794', 'https://192.168.100.115:19443']);
 const defaults = {mode: 'paused', consent: false, endpoint: 'https://127.0.0.1:8794',
   queue: [], excluded: [], domains: [], scopes: [], days: 7, cursor: 0, lastSync: null,
-  expires: null, sourceSince: null, historyWindow: 'none', memoryEnabled: false, retry: {attempts: 0, nextAt: 0}, notice: '',
+  expires: null, sourceSince: null, historyWindow: 'none', memoryEnabled: false, progressEnabled: false, retry: {attempts: 0, nextAt: 0}, notice: '',
   importTx: {job: null, rows: []}};
 let pending = Promise.resolve();
 let syncing = null;
@@ -153,9 +153,16 @@ async function scanHistory() {
   });
 }
 
+async function reportProgress() {
+  const config = await state(), job = config.importTx.job;
+  if (!config.progressEnabled || !job || !config.consent || config.mode === 'paused' || config.retry.nextAt > Date.now()) return;
+  await request('/v1/import-progress', {progress: {job_id: job.id, start: job.start, end: job.end,
+    status: job.status, scanned: job.scanned, filtered: job.filtered, prepared: job.produced, windows_done: job.windowsDone || 0}}, config);
+}
+
 chrome.alarms.onAlarm.addListener(async alarm => {
   if (alarm.name !== 'incremental-sync') return;
-  try { await historyBatch(); for (let batch = 0; batch < 4; batch++) await sync(); }
+  try { await historyBatch(); for (let batch = 0; batch < 4; batch++) await sync(); await reportProgress(); }
   catch { /* Preserve bounded queue; never log URL, key or page content. */ }
 });
 chrome.runtime.onInstalled.addListener(async () => {
@@ -198,7 +205,7 @@ async function command(message) {
       await chrome.storage.local.set({consent: true, endpoint: message.endpoint, domains: grant.domains, scopes: grant.scopes,
         device: grant.id, mode: 'manual', cursor: Date.now(), notice: '', expires: grant.expires,
         sourceSince: typeof confirmed.history_since === 'number' ? confirmed.history_since * 1000 : null,
-        historyWindow: confirmed.history_window || 'none', memoryEnabled: confirmed.memory_enabled === true});
+        historyWindow: confirmed.history_window || 'none', memoryEnabled: confirmed.memory_enabled === true, progressEnabled: grant.import_progress === true});
       await chrome.alarms.create('incremental-sync', {periodInMinutes: 5});
       await badge('manual'); return {connected: true};
     }
@@ -262,7 +269,7 @@ async function command(message) {
       await historyBatch(); return sync();
     }
     case 'sync':
-      await historyBatch(); return sync(true);
+      await historyBatch(); {const result = await sync(true); await reportProgress(); return result;}
     case 'clear-queue':
       return serial(async () => {
         await chrome.storage.local.set({queue: [], mode: 'paused', importTx: {job: null, rows: []}});

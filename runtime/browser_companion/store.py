@@ -97,6 +97,7 @@ class Store(Database):
                     kind TEXT NOT NULL, url TEXT NOT NULL, title TEXT NOT NULL, query TEXT NOT NULL,
                     at TEXT NOT NULL, project TEXT NOT NULL, corrected_title TEXT);
                 CREATE TABLE IF NOT EXISTS deleted (id TEXT PRIMARY KEY, until REAL NOT NULL);
+                CREATE TABLE IF NOT EXISTS import_progress (device TEXT PRIMARY KEY, payload TEXT NOT NULL, updated REAL NOT NULL);
                 CREATE TABLE IF NOT EXISTS browser_confirmations (
                     record_id TEXT PRIMARY KEY REFERENCES records(id) ON DELETE CASCADE,
                     kind TEXT NOT NULL CHECK(kind='purchase'), at TEXT NOT NULL,
@@ -175,6 +176,7 @@ class Store(Database):
 
     def revoke(self, device, forget=False):
         with self.connect() as db:
+            db.execute('DELETE FROM import_progress WHERE device=?', (device,))
             db.execute('INSERT INTO devices(id,revoked) VALUES(?,1) ON CONFLICT(id) DO UPDATE SET revoked=1,consent=0', (device,))
             if forget:
                 db.execute('DELETE FROM records WHERE device=?', (device,))
@@ -209,13 +211,15 @@ class Store(Database):
                     (after, *(['%' + query + '%'] * 4)))]
             total = db.execute('SELECT count(*) FROM records').fetchone()[0]
             devices = [dict(r) for r in db.execute('SELECT * FROM devices')]
+            import json
+            imports = [{'device': row[0], **json.loads(row[1]), 'updated': row[2]} for row in db.execute('SELECT device,payload,updated FROM import_progress ORDER BY updated DESC LIMIT 16')]
         def public(row):
             return {k: (row['corrected_title'] if k == 'title' and row['corrected_title'] is not None else row[k])
                     for k in ('seq', 'id', 'device', 'kind', 'url', 'title', 'query', 'at', 'project')}
         public_rows = list(map(public, rows))
         return {'records': list(map(public, page)), 'cursor': page[-1]['seq'] if page else after,
             'has_more': len(page) == 50, 'count': total, 'analysis_sample': len(rows),
-            'retention_days': self.retention, 'quota': {'records': total, 'limit': self.max_records}, 'devices': devices, 'projects': self.projects,
+            'retention_days': self.retention, 'imports': imports, 'quota': {'records': total, 'limit': self.max_records}, 'devices': devices, 'projects': self.projects,
             **insights(public_rows, self.projects)}
 
     def memory_review(self, identifier):

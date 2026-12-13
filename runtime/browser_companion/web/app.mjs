@@ -31,6 +31,9 @@ async function load(append = false) {
   $('summary').textContent = value.count + ' registros · ' + (value.stopped ? 'CAPTURA DETENIDA' : 'Guardian local activo');
   $('limits').textContent = 'Retención servidor: ' + value.retention_days + ' días. Análisis sobre los últimos ' + value.analysis_sample + ' registros, máximo500. Sugerencias deterministas, sin inferencia.';
   for (const id of ['research', 'recommendations', 'devices', 'relations', 'timeline']) $(id).replaceChildren();
+  $('import-progress').replaceChildren();
+  for (const item of value.imports || []) $('import-progress').append(element('li', item.status + ' · ' + item.prepared + ' visitas preparadas · ' + item.filtered + ' descartes · ' + item.windows_done + ' ventanas · ' + date(item.updated) + ' · Fuente: navegador'));
+  if (value.quota) $('summary').textContent += ' · Cuota: ' + value.quota.records + '/' + value.quota.limit;
   if (!append) $('resources').replaceChildren();
   $('correct-project').replaceChildren(element('option', 'Sin asignar'));
   $('correct-project').firstChild.value = '';

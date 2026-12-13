@@ -115,13 +115,13 @@ class Handler(PreviewHandler):
         try:
             body = self.body()
             store = self.server.store
-            if self.path in {'/v1/status', '/v1/consent', '/v1/sync', '/v1/revoke'}:
-                operation = {'/v1/status': 'inspect', '/v1/consent': 'consent', '/v1/sync': 'validate', '/v1/revoke': 'revoke'}[self.path]
+            if self.path in {'/v1/status', '/v1/consent', '/v1/sync', '/v1/revoke', '/v1/import-progress'}:
+                operation = {'/v1/status': 'inspect', '/v1/consent': 'consent', '/v1/sync': 'validate', '/v1/revoke': 'revoke', '/v1/import-progress': 'authorize'}[self.path]
                 if self.path == '/v1/status' and body == {}:
                     approved = self.authorize(operation)
                     result = {**store.device(approved['id']), **{k: approved[k] for k in ('consent', 'revoked')},
                         'domains': approved['grant']['domains'], 'scopes': approved['grant']['scopes'],
-                        'expires': approved['grant']['expires'], 'policy': 2, 'retention_days': store.retention,
+                        'expires': approved['grant']['expires'], 'policy': 2, 'retention_days': store.retention, 'import_progress': True,
                         **{key: approved[key] for key in ('history_since', 'history_window', 'memory_enabled')}}
                 elif self.path == '/v1/consent' and set(body) == {'consent', 'policy', 'history_window', 'memory'} and body['consent'] is True and type(body['policy']) is int and body['policy'] == 2:
                     approved = self.authorize(operation, history_window=body['history_window'], memory=body['memory'])
@@ -132,6 +132,16 @@ class Handler(PreviewHandler):
                     result = store.ingest(approved['id'], approved['grant'], approved['records'])
                 elif self.path == '/v1/revoke' and body == {'forget': True}:
                     approved = self.authorize(operation); store.revoke(approved['id'], forget=True); result = {'revoked': True}
+                elif self.path == '/v1/import-progress' and set(body) == {'progress'}:
+                    approved = self.authorize(operation)
+                    if 'history' not in approved['grant']['scopes']:
+                        raise PermissionError('History permission required')
+                    from .progress import normalize
+                    progress = normalize(body['progress'], approved['history_since'], time.time())
+                    with store.connect() as db:
+                        db.execute('INSERT INTO import_progress VALUES(?,?,?) ON CONFLICT(device) DO UPDATE SET payload=excluded.payload,updated=excluded.updated',
+                                   (approved['id'], json.dumps(progress), time.time()))
+                    result = {'reported': True, 'complete_history_verified': False}
                 else:
                     raise ValueError('Invalid device operation')
             elif self.path.startswith('/api/'):
