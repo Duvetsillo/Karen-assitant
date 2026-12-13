@@ -14,14 +14,27 @@ export async function visitUUID(device, visitId) {
 export function newJob(start, end, retrospective = true) {
   if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start > end) throw new Error('Período inválido.');
   return {id: crypto.randomUUID(), start, end, retrospective, status: 'running', completed: [],
+    window: {start, end}, pendingWindows: [], windowsDone: 0,
     resume: null, scanned: 0, filtered: 0, produced: 0, notice: ''};
 }
 
 export async function scanSlice(job, api, device, filter, capacity = 100) {
   if (job.status !== 'running' || !Number.isInteger(capacity) || capacity < 1 || capacity > 200) return {job, rows: []};
-  const items = await api.search({text: '', startTime: job.start, endTime: job.end, maxResults: MAX_PAGES + 1});
-  if (items.length > MAX_PAGES) return {job: {...job, status: 'paused_limit', notice: 'Más de5000 páginas en el período. Selecciona un período menor; no se declara cobertura completa.'}, rows: []};
-  const next = structuredClone(job), completed = new Set(next.completed), rows = [];
+  const next = structuredClone(job), window = next.window || {start: job.start, end: job.end};
+  next.pendingWindows ||= []; next.windowsDone ||= 0;
+  const items = await api.search({text: '', startTime: window.start, endTime: window.end, maxResults: MAX_PAGES + 1});
+  if (items.length > MAX_PAGES) {
+    if (window.end - window.start <= 2 || next.pendingWindows.length >= 64) {
+      return {job: {...next, status: 'paused_limit', notice: 'Más de5000 páginas en el intervalo mínimo de la API; no se declara cobertura completa.'}, rows: []};
+    }
+    const middle = Math.floor((window.start + window.end) / 2);
+    // Overlap the boundary by a millisecond: UUID dedup is safer than losing a visit.
+    next.pendingWindows.push({start: window.start, end: middle + 1});
+    next.window = {start: middle, end: window.end}; next.completed = []; next.resume = null;
+    next.notice = 'Período grande: dividido en ventanas temporales, sin descartar páginas.';
+    return {job: next, rows: []};
+  }
+  const completed = new Set(next.completed), rows = [];
   // Source IDs are local API cursors, not URLs or page content.
   const candidates = items.filter(item => !completed.has(String(item.id)));
   for (const item of candidates.slice(0, 50)) {
@@ -56,7 +69,12 @@ export async function scanSlice(job, api, device, filter, capacity = 100) {
   }
   next.completed = [...completed];
   if (next.status === 'running' && items.every(item => completed.has(String(item.id)))) {
-    next.status = 'complete'; next.notice = 'Escaneo finalizado para las páginas disponibles por la API; quedan por confirmar los envíos pendientes.';
+    next.windowsDone++;
+    if (next.pendingWindows.length) {
+      next.window = next.pendingWindows.pop(); next.completed = []; next.resume = null;
+    } else {
+      next.status = 'complete'; next.notice = 'Escaneo finalizado para las páginas disponibles por la API; quedan por confirmar los envíos pendientes.';
+    }
   }
   return {job: next, rows};
 }

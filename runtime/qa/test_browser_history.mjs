@@ -27,13 +27,13 @@ test('filtering happens before reading visits of excluded pages', async () => {
   let calls = 0;
   const api = {search: async () => [{id: 'private', url: 'https://mail.google.com/', title: 'Mail'}],
     getVisits: async () => { calls++; return []; }};
-  const result = await scanSlice(newJob(0, now), api, 'device', filter);
+  const result = await scanSlice(newJob(now - 1, now), api, 'device', filter);
   assert.equal(calls, 0); assert.equal(result.rows.length, 0); assert.equal(result.job.filtered, 1);
 });
 
 test('a source cap pauses visibly instead of pretending all history was imported', async () => {
   const api = {search: async () => Array(MAX_PAGES + 1).fill({}), getVisits: async () => []};
-  const result = await scanSlice(newJob(0, now), api, 'device', filter);
+  const result = await scanSlice(newJob(now - 1, now), api, 'device', filter);
   assert.equal(result.job.status, 'paused_limit'); assert.equal(result.rows.length, 0);
   assert.match(result.job.notice, /no se declara cobertura completa/);
 });
@@ -48,4 +48,20 @@ test('source errors do not advance the committed cursor', async () => {
   const api = {search: async () => [{id: '1', url: 'https://docs.python.org/3/'}], getVisits: async () => { throw new Error('offline'); }};
   await assert.rejects(scanSlice(job, api, 'device', filter));
   assert.deepEqual(job, original);
+});
+
+test('large history splits into windows and preserves every page across boundaries', async () => {
+  const start = now - 100000;
+  const pages = Array.from({length:MAX_PAGES+1}, (_,i) => ({id:String(i),
+    url:'https://docs.python.org/page/' + i, title:'Python guide', lastVisitTime:start + i*10}));
+  const api = {search:async q => pages.filter(p => p.lastVisitTime >= q.startTime && p.lastVisitTime <= q.endTime).slice(0,q.maxResults),
+    getVisits:async ({url}) => {const i=Number(url.split('/').at(-1));return [{visitId:String(i),visitTime:pages[i].lastVisitTime}];}};
+  let job=newJob(start,now), ids=new Set();
+  for(let step=0; step<200 && job.status==='running'; step++) {
+    const result=await scanSlice(job,api,'device',filter,100);job=result.job;
+    for(const row of result.rows) ids.add(row.id);
+    assert.ok(job.completed.length<=MAX_PAGES);assert.ok(job.pendingWindows.length<=64);
+  }
+  assert.equal(job.status,'complete');assert.equal(ids.size,pages.length);assert.ok(job.windowsDone>1);
+  assert.equal(JSON.stringify(job).includes('https://'),false);
 });
