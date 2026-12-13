@@ -72,6 +72,7 @@ automática deshabilitadas globalmente y por banco; refrescos automáticos apaga
 | aqua | Aqua / administrador | Aqua / administrador | 0 |
 | rebecca | Rebecca / administrador | Rebecca / administrador | 0 |
 | shared | Solo administrador | Los tres agentes / administrador | 0 |
+| obsidian | Administrador; importador temporal ya revocado | Karen / administrador | 2586 fragmentos, 542 notas |
 
 QA se conserva separado en qa-hindsight-20261212: cuatro hechos sintéticos.
 Ninguna identidad de agente posee la clave administrativa upstream. El proxy de
@@ -82,6 +83,11 @@ no consultas, contenido, credenciales o cabeceras. Rotación 10 MiB por archivo,
 archivos. Agentes sin socket Docker o rutas para modificar esos registros.
 
 ## Ingesta incremental y Obsidian
+
+Migración documental posterior verificada: 542 notas en banco privado obsidian,
+siete excluidas por posibles credenciales y cinco vacías. Adjuntos conservados por
+elección del usuario. Sin extracción LLM por nota; importador cerrado y credencial
+revocada. Resultados y backup restaurado: [OBSIDIAN_MIGRATION.md](OBSIDIAN_MIGRATION.md).
 
 Registros: ID, autor, origen, fecha con zona, contenido y reviewed=true. Estado
 source_reported, nunca hecho verificado por repetición. Hash de revisión exacta y

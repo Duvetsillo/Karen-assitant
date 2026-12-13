@@ -1,5 +1,14 @@
 # Checkpoint de desarrollo — 2026-11-26
 
+## Obsidian documental migrado — 2026-12-12
+
+542 notas completas/2586 fragmentos en banco privado obsidian, lectura Karen/admin.
+Del índice de554: siete posibles credenciales y cinco vacías excluidas; adjuntos
+permanecen en Obsidian con referencias. Checksums542, recuperación5/5, dashboard542,
+27 contratos y backup restaurado correctos. Importador deshabilitado y clave revocada;
+no sync continuo ni extracción masiva Qwen. Originales/NoteGuardian intactos.
+[OBSIDIAN_MIGRATION.md](OBSIDIAN_MIGRATION.md) contiene evidencia y continuidad.
+
 ## Hindsight en sombra — 2026-12-12
 
 Hindsight 1.3.2/PostgreSQL pg17/embeddings multilingües CPU activos en nodo de

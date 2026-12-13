@@ -1,0 +1,103 @@
+{
+  "target": {
+    "documents": 542,
+    "unique_documents": 542,
+    "id_set_sha256": "4203d1ebcadffb28a48f633cf87233a9a89ea1b7bba463e5f13fc7099040ba37",
+    "hindsight_restarts": 0,
+    "oom_killed": false
+  },
+  "restore": {
+    "restored": true,
+    "backup": "20261213T002815Z.dump",
+    "size_bytes": 11515870,
+    "counts": "documents|karen|1\ndocuments|obsidian|542\ndocuments|qa-hindsight-20261212|1\nunits|karen|5\nunits|obsidian|2586\nunits|qa-hindsight-20261212|4"
+  },
+  "closed": {
+    "importer_credential_revoked": true,
+    "at": 1797121926.7312906
+  },
+  "source": {
+    "documents": 542,
+    "source_bytes": 2045032,
+    "id_set_sha256": "4203d1ebcadffb28a48f633cf87233a9a89ea1b7bba463e5f13fc7099040ba37"
+  },
+  "progress": {
+    "counts": {
+      "blocked": 12,
+      "verified": 542
+    },
+    "meta": {
+      "prepared_at": "1797111419.3795447",
+      "indexed_notes": "554"
+    },
+    "updated": 1797112838.5170348,
+    "mode": "documents_without_llm"
+  },
+  "retrieval": [
+    {
+      "metadata_including_dates_correct": true,
+      "sample": 0,
+      "has_results": true,
+      "expected_path_found": true,
+      "source_metadata_present": true
+    },
+    {
+      "metadata_including_dates_correct": true,
+      "sample": 135,
+      "has_results": true,
+      "expected_path_found": true,
+      "source_metadata_present": true
+    },
+    {
+      "metadata_including_dates_correct": true,
+      "sample": 271,
+      "has_results": true,
+      "expected_path_found": true,
+      "source_metadata_present": true
+    },
+    {
+      "metadata_including_dates_correct": true,
+      "sample": 406,
+      "has_results": true,
+      "expected_path_found": true,
+      "source_metadata_present": true
+    },
+    {
+      "metadata_including_dates_correct": true,
+      "sample": 541,
+      "has_results": true,
+      "expected_path_found": true,
+      "source_metadata_present": true
+    }
+  ],
+  "restart": {
+    "restart_requested": true,
+    "before_counts": {
+      "blocked": 12,
+      "pending": 450,
+      "submitted": 1,
+      "verified": 91
+    },
+    "at": 1797111758.5111036
+  },
+  "date_local": "2026-12-12",
+  "timezone": "America/La_Paz",
+  "blocked_potential_secrets": 7,
+  "blocked_empty": 5,
+  "attachments": "preserved_in_obsidian_with_original_references",
+  "local_tests": 27,
+  "dashboard_documents_verified": 542,
+  "background_import_disabled": true,
+  "excluded_sensitive_path": 1,
+  "excluded_unsupported_encoding": 1,
+  "total_excluded_markdown": 14,
+  "initial_markdown_files": 556,
+  "scope": {
+    "current_indexed_notes": 554,
+    "indexed_paths_not_in_snapshot": 0,
+    "outside_index_reasons": {
+      "legacy_unsupported_encoding": 1,
+      "legacy_sensitive_path": 1
+    }
+  }
+}

@@ -157,7 +157,7 @@ class Migration:
             metadata = stored.get('document_metadata') or {}
             text = stored.get('original_text')
             if (not isinstance(text, str) or hashlib.sha256(text.encode()).hexdigest() != record['source_sha256'] or
-                    metadata.get('source_sha256') != record['source_sha256'] or metadata.get('path') != record['path']):
+                    any(metadata.get(key) != value for key, value in item['metadata'].items())):
                 self.update(row['id'], 'error', 'stored_document_differs')
                 raise ValueError('Stored source checksum or provenance differs')
             self.update(row['id'], 'verified')

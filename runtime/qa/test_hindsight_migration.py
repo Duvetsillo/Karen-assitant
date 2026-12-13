@@ -27,6 +27,7 @@ class Link:
         self.posts = 0
         self.lose_ack = False
         self.corrupt = False
+        self.corrupt_metadata = False
 
     def request(self, path, body=None):
         if body is not None:
@@ -43,6 +44,8 @@ class Link:
         result = dict(self.documents[unquote(path.rsplit('/', 1)[1])])
         if self.corrupt:
             result['original_text'] += 'corrupted'
+        if self.corrupt_metadata:
+            result['document_metadata'] = {**result['document_metadata'], 'source_timestamp': 'incorrect'}
         return result
 
 
@@ -100,6 +103,14 @@ class MigrationTests(unittest.TestCase):
         self.assertEqual(self.job.summary()['counts'], {'error': 1})
         with self.assertRaises(ValueError):
             self.job.run(link, poll=0)
+
+    def test_wrong_source_date_is_not_accepted_as_a_verified_copy(self):
+        self.note('Project.md', 'Synthetic source with an original timestamp')
+        self.job.prepare(self.vault, self.index)
+        link = Link(); link.corrupt_metadata = True
+        with self.assertRaises(ValueError):
+            self.job.run(link, poll=0)
+        self.assertEqual(self.job.summary()['counts'], {'error': 1})
 
     def test_gateway_importer_is_scoped_expiring_and_agents_cannot_migrate(self):
         server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
