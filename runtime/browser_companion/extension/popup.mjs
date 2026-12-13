@@ -1,4 +1,6 @@
 const $ = id => document.getElementById(id);
+const domainLabel = domains => domains.map(domain => domain === '@public-filtered'
+  ? 'Todos los dominios públicos HTTPS, salvo exclusiones sensibles y workspaces privados' : domain).join(', ');
 let preview = [];
 async function call(message) {
   const result = await chrome.runtime.sendMessage(message);
@@ -10,7 +12,7 @@ async function refresh() {
   $('status').textContent = 'Modo: ' + s.mode + (s.consent && s.hasKey ? ' · Consentimiento activo' : ' · Sin captura autorizada');
   $('mode').value = s.mode; $('endpoint').value = s.endpoint; $('days').value = s.days;
   $('excluded').value = s.excluded.join('\n');
-  $('domains').textContent = 'Dominios: ' + (s.domains.join(', ') || 'ninguno');
+  $('domains').textContent = 'Dominios: ' + (domainLabel(s.domains) || 'ninguno');
   $('queue').textContent = (s.queue.length + s.importTx.rows.length) + '/200 en cola · Última sincronización: ' + (s.lastSync ? new Date(s.lastSync).toLocaleString() : 'ninguna');
   const job = s.importTx.job;
   $('import-state').textContent = job ? job.status + ' · Páginas revisadas: ' + job.scanned + ' · Visitas filtradas: ' + job.filtered + ' · Preparadas: ' + job.produced + ' · ' + job.notice : 'Sin importación retrospectiva.';
@@ -43,7 +45,7 @@ async function authorizeEndpoint() {
 action('inspect', async () => {
   await authorizeEndpoint();
   const grant = await call({type: 'inspect', endpoint: $('endpoint').value, key: $('key').value.trim()});
-  $('grant').textContent = 'Dominios: ' + grant.domains.join(', ') + ' · Fuentes: ' + grant.scopes.join(', ') + ' · Caduca: ' + new Date(grant.expires * 1000).toLocaleString() + (grant.retention_days ? ' · Datos retenidos: ' + grant.retention_days + ' días desde su recepción.' : '');
+  $('grant').textContent = 'Dominios: ' + domainLabel(grant.domains) + ' · Fuentes: ' + grant.scopes.join(', ') + ' · Caduca: ' + new Date(grant.expires * 1000).toLocaleString() + (grant.retention_days ? ' · Datos retenidos: ' + grant.retention_days + ' días desde su recepción.' : '');
   $('history-window').disabled = grant.policy !== 2 || !grant.scopes.includes('history');
   $('memory').disabled = grant.policy !== 2;
   $('connect').disabled = false; $('consent').checked = false;

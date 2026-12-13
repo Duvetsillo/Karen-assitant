@@ -57,7 +57,8 @@ async function load(append = false) {
     const card = element('article', '', 'card'); card.append(element('h3', row.label || row.id),
       element('p', (row.revoked ? 'Revocado' : row.connected ? 'Sincronización reciente; no acredita presencia continua' : 'Sin señal reciente') + ' · Última: ' + date(row.last_sync)),
       element('p', 'Consentimiento: ' + Boolean(row.consent) + ' · Permisos: ' + (row.scopes || []).join(', ')),
-      element('p', 'Dominios: ' + (row.domains || []).join(', ') + ' · Caduca: ' + date(row.expires)));
+      element('p', 'Dominios: ' + (row.domains || []).map(domain => domain === '@public-filtered'
+        ? 'Públicos HTTPS filtrados; datos sensibles y workspaces privados excluidos' : domain).join(', ') + ' · Caduca: ' + date(row.expires)));
     if (!row.revoked) card.append(action('Revocar y eliminar datos de este navegador', async () => { await api('/api/revoke', {id: row.id}); await load(); }, true));
     $('devices').append(card);
   }

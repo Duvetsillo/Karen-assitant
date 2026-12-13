@@ -9,12 +9,12 @@
   <header><span class="eyebrow">MINDSPACE / CAPTURA VISIBLE</span><h1>Browser Companion</h1><p id="status" role="status">Pausado hasta tu consentimiento.</p></header>
   <section aria-labelledby="pair-title">
     <h2 id="pair-title">Conectar este navegador</h2>
-    <p>Solo dominios autorizados y metadatos. No lee páginas, formularios, cookies ni contraseñas. Navegación privada deshabilitada.</p>
+    <p>Solo dominios autorizados y metadatos. El alcance completo incluye públicos HTTPS filtrados; nunca anula exclusiones. No lee páginas, formularios, cookies ni contraseñas. Navegación privada deshabilitada.</p>
     <label>Destino local HTTPS<select id="endpoint"><option>https://127.0.0.1:8794</option><option>https://192.168.100.115:19443</option></select></label>
     <label>Clave individual del dispositivo<input id="key" type="password" autocomplete="off"></label>
     <button id="inspect">Ver alcance antes de consentir</button>
     <p id="grant">Revisa dominios, permisos y caducidad antes de activar la captura.</p>
-    <label>Historial retrospectivo que autorizas<select id="history-window" disabled><option value="none">No importar historial anterior</option><option value="7">Últimos7 días</option><option value="30">Últimos30 días</option><option value="90">Últimos90 días</option><option value="all">Todo lo disponible por la API, con límites visibles</option></select></label>
+    <label>Historial retrospectivo que autorizas<select id="history-window" disabled><option value="none">No importar historial anterior</option><option value="7">Últimos7 días</option><option value="30">Últimos30 días</option><option value="90">Últimos90 días</option><option value="all">Todo lo disponible por la API hasta iniciar, con exclusiones visibles</option></select></label>
     <label class="check"><input type="checkbox" id="memory" disabled>Permito contexto documental en Hindsight local, solo para Karen/administración. Sin extracción generativa por visita.</label>
     <label class="check"><input type="checkbox" id="consent">Autorizo este navegador para guardar y sincronizar los metadatos filtrados de los dominios indicados. Puedo pausar o revocar.</label>
     <button id="connect" disabled>Conectar con consentimiento</button>
