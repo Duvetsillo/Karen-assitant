@@ -1,5 +1,9 @@
 # Browser Companion — fase2, checkpoint de continuidad
 
+Actualización posterior: [historial completo0.3.0](BROWSER_HISTORY.md). El usuario
+autorizó todo el período disponible; dispositivo Edge preparado, aún sin activar
+permiso del navegador. Las secciones inferiores conservan checkpoints anteriores.
+
 ## Entrega parcial verificada — siguiente paso: consentimiento Edge
 
 Estado actual: backend LAN desplegado; historial personal SIN activar y paquete

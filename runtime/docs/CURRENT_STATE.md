@@ -1,5 +1,19 @@
 # Estado comprobado — 2026-11-26
 
+## Historial Edge completo disponible — 2026-12-13
+
+Usuario autorizó todo el historial disponible; no volver a pedir período.
+Backend0.3.0 actualizado: públicoHTTPS filtrado, ventanas reanudables, backoff,
+consentimiento ligado al alcance, cuota250000 y progreso reportado sin falsa
+completitud. Prueba HTTPS real con visita sintética de80 días, dedupe y exclusiones
+correctas; fixture retirado y auditoría conservada.77 Python/28 Node correctos;
+API History real y flujoMV3/TLS en perfiles desechables. Ninguna lectura personal.
+Edge individual preparado, clave privada propia, todavía SIN permiso/captura
+activa en navegador. Falta paso humano de cargar extensión y aceptar History;
+no leer bases internas ni eludir permiso. Paquete0.3.0 e instrucciones listos.
+No cambios de modelos/horarios/Pet; cambios ajenos de Mindspace preservados.
+Detalle, límites, comprobaciones y rollback: [BROWSER_HISTORY.md](BROWSER_HISTORY.md).
+
 ## Browser Companion fase2 — 2026-12-13
 
 Backend desplegado en servicios192.168.100.115:19443/browser/digital/, Guardian

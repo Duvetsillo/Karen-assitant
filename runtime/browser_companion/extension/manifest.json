@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Karen Browser Companion",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Metadatos autorizados, filtrados localmente. Sin lectura de páginas ni navegación privada.",
   "minimum_chrome_version": "120",
   "incognito": "not_allowed",
