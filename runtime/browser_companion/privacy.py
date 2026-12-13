@@ -1,5 +1,5 @@
 """Second validation boundary. Raw URLs, page content and credentials never persist."""
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import ipaddress
 import json
 from pathlib import Path
@@ -65,13 +65,16 @@ def sanitize_url(value, granted, excluded=()):
     return urlunsplit(('https', host, parsed.path or '/', '', '')), query
 
 
-def clean_record(raw, granted, excluded=(), now=None):
+def clean_record(raw, granted, excluded=(), now=None, source_since=None):
     if not isinstance(raw, dict) or set(raw) != FIELDS:
         raise ValueError('Metadata-only schema required')
     if not isinstance(raw['id'], str) or str(uuid.UUID(raw['id'])) != raw['id']:
         raise ValueError('Invalid event identifier')
     if raw['kind'] not in KINDS:
         raise ValueError('Unsupported source')
+    host = urlsplit(raw['url']).hostname or ''
+    if raw['kind'] == 'history' and any(host == item or host.endswith('.' + item) for item in POLICY.get('manual_only_domains', [])):
+        raise PermissionError('Authenticated workspaces require explicit selection, not history collection')
     url, extracted = sanitize_url(raw['url'], granted, excluded)
     for name, limit in [('title', 200), ('query', 160), ('project', 64)]:
         if not isinstance(raw[name], str) or len(raw[name]) > limit or sensitive(raw[name]) or re.search(r'[\x00-\x1f]', raw[name]):
@@ -87,7 +90,8 @@ def clean_record(raw, granted, excluded=(), now=None):
         raise ValueError('Invalid source timestamp')
     at = datetime.fromisoformat(raw['at'].replace('Z', '+00:00'))
     clock = datetime.now(timezone.utc) if now is None else now
-    if at.tzinfo is None or not -60 <= (clock - at).total_seconds() <= 30 * 86400:
+    floor = clock - timedelta(days=30) if source_since is None else datetime.fromtimestamp(source_since, timezone.utc)
+    if at.tzinfo is None or (clock - at).total_seconds() < -60 or at < floor:
         raise ValueError('Out-of-window source timestamp')
     return {**raw, 'url': url, 'query': query, 'title': raw['title'].strip(),
             'at': at.astimezone(timezone.utc).isoformat()}

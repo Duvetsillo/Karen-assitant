@@ -14,7 +14,7 @@ def category(row):
     tokens = words(row['title'] + ' ' + row['query'])
     if tokens & {'precio', 'price', 'review', 'comprar', 'comparativa', 'amazon', 'producto'}:
         return 'productos_investigados'
-    if tokens & {'tutorial', 'learn', 'learning', 'curso', 'aprender', 'documentation', 'guide', 'documentacion'}:
+    if tokens & {'tutorial', 'learn', 'learning', 'curso', 'aprender', 'guide', 'documentacion'} or re.search(r'\bdocumentation\b', row['title'], re.I):
         return 'aprendizaje'
     if tokens & {'youtube', 'music', 'musica', 'video', 'game', 'juego', 'pelicula', 'netflix'}:
         return 'entretenimiento'
@@ -76,6 +76,7 @@ def context(store, query, period, *, now=None, facts=(), devices=None):
             FROM records WHERE at>=? AND at<? AND
             (url LIKE ? ESCAPE '\\' OR title LIKE ? ESCAPE '\\' OR query LIKE ? ESCAPE '\\' OR corrected_title LIKE ? ESCAPE '\\')
             ORDER BY at DESC,id LIMIT 200''', (start, end, pattern, pattern, pattern, pattern))]
+        confirmations = [dict(row) for row in db.execute('SELECT record_id,kind,at,source FROM browser_confirmations LIMIT 1000')]
     if devices is not None:
         rows = [row for row in rows if row['device'] in devices]
     result = insights(rows, store.projects, now.timestamp() if now else None)
@@ -91,6 +92,7 @@ def context(store, query, period, *, now=None, facts=(), devices=None):
         'sources': [{**row, 'domain': urlsplit(row['url']).hostname, 'verification': 'source_reported',
                      'category': category(row)} for row in rows[:8]],
         **result, 'cross_context': related_facts(rows, facts),
+        'confirmed_purchases': [item for item in confirmations if item['record_id'] in {row['id'] for row in rows}][:20],
         'limitations': ['Metadata only; no page content or complete browsing visibility.',
                          'Frequency and interests are observations/hypotheses, never confirmed preferences.',
                          'No external messages or delegated tasks are executed by this read.']}

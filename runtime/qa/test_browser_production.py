@@ -92,6 +92,15 @@ class ProductionTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             other.handle(123, {'operation': 'consent', 'credential': 'd' * 48, 'origin': self.origin})
 
+    def test_expired_device_is_not_a_memory_or_reader_source(self):
+        self.request('consent', memory=True)
+        self.policy['devices'][self.device]['expires'] = time.time() - 1
+        self.path.write_text(json.dumps(self.policy))
+        self.assertEqual(self.authority.handle(123, {'operation': 'reader', 'credential': 'k' * 48})['devices'], [])
+        self.assertEqual(self.authority.handle(123, {'operation': 'memory-devices'})['devices'], [])
+        with self.assertRaises(PermissionError):
+            self.authority.handle(123, {'operation': 'memory-scope', 'id': self.device, 'records': [self.row()]})
+
     def test_context_has_dates_provenance_confidence_and_no_other_agent_identity(self):
         store = Store(self.root / 'data' / 'digital.sqlite', EventBus(), Audit(self.root / 'data' / 'audit.sqlite'))
         store.consent(self.device)
@@ -124,6 +133,26 @@ class ProductionTests(unittest.TestCase):
         self.assertEqual(result[0]['relationship'], 'hypothesis')
         self.assertFalse(result[0]['purchase_confirmed'])
         self.assertEqual(category(rows[0]), 'productos_investigados')
+
+    def test_retrospective_scope_is_explicit_and_retention_starts_on_receipt(self):
+        self.policy['devices'][self.device]['scopes'].append('history')
+        self.path.write_text(json.dumps(self.policy), encoding='utf-8')
+        self.request('consent', history_window='7', memory=False)
+        old = self.row(kind='history', at=(datetime.now(timezone.utc) - timedelta(days=80)).isoformat())
+        with self.assertRaises(ValueError):
+            self.request('validate', records=[old])
+        self.request('consent', history_window='90', memory=True)
+        approved = self.request('validate', records=[old])
+        store = Store(self.root / 'data' / 'digital.sqlite', EventBus(), Audit(self.root / 'data' / 'audit.sqlite'), retention_days=14)
+        store.consent(self.device); store.ingest(self.device, approved['grant'], approved['records'])
+        store.cleanup()
+        self.assertEqual(store.snapshot()['count'], 1)
+        # Two distinct real visit IDs on the same day must preserve frequency.
+        again = {**old, 'id': str(uuid.uuid4())}
+        store.ingest(self.device, approved['grant'], [again])
+        self.assertEqual(store.snapshot()['count'], 2)
+        store.ingest(self.device, approved['grant'], [{**old, 'title': 'Updated browser title'}])
+        self.assertEqual(store.snapshot()['count'], 2)
 
 
 if __name__ == '__main__':

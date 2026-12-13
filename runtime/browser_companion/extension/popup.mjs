@@ -11,7 +11,9 @@ async function refresh() {
   $('mode').value = s.mode; $('endpoint').value = s.endpoint; $('days').value = s.days;
   $('excluded').value = s.excluded.join('\n');
   $('domains').textContent = 'Dominios: ' + (s.domains.join(', ') || 'ninguno');
-  $('queue').textContent = s.queue.length + '/200 en cola · Última sincronización: ' + (s.lastSync ? new Date(s.lastSync).toLocaleString() : 'ninguna');
+  $('queue').textContent = (s.queue.length + s.importTx.rows.length) + '/200 en cola · Última sincronización: ' + (s.lastSync ? new Date(s.lastSync).toLocaleString() : 'ninguna');
+  const job = s.importTx.job;
+  $('import-state').textContent = job ? job.status + ' · Páginas revisadas: ' + job.scanned + ' · Visitas filtradas: ' + job.filtered + ' · Preparadas: ' + job.produced + ' · ' + job.notice : 'Sin importación retrospectiva.';
 }
 function action(id, task) {
   $(id).onclick = async () => {
@@ -41,12 +43,16 @@ async function authorizeEndpoint() {
 action('inspect', async () => {
   await authorizeEndpoint();
   const grant = await call({type: 'inspect', endpoint: $('endpoint').value, key: $('key').value.trim()});
-  $('grant').textContent = 'Dominios: ' + grant.domains.join(', ') + ' · Fuentes: ' + grant.scopes.join(', ') + ' · Caduca: ' + new Date(grant.expires * 1000).toLocaleString();
+  $('grant').textContent = 'Dominios: ' + grant.domains.join(', ') + ' · Fuentes: ' + grant.scopes.join(', ') + ' · Caduca: ' + new Date(grant.expires * 1000).toLocaleString() + (grant.retention_days ? ' · Datos retenidos: ' + grant.retention_days + ' días desde su recepción.' : '');
+  $('history-window').disabled = grant.policy !== 2 || !grant.scopes.includes('history');
+  $('memory').disabled = grant.policy !== 2;
   $('connect').disabled = false; $('consent').checked = false;
 });
 action('connect', async () => {
   if (!$('consent').checked) throw new Error('Marca tu consentimiento explícito.');
-  await call({type: 'connect', endpoint: $('endpoint').value, key: $('key').value.trim(), consent: true});
+  if ($('history-window').value !== 'none' && !(await chrome.permissions.request({permissions: ['history']}))) throw new Error('Permiso de historial rechazado.');
+  await call({type: 'connect', endpoint: $('endpoint').value, key: $('key').value.trim(), consent: true,
+    historyWindow: $('history-window').value, memory: $('memory').checked});
   $('key').value = ''; $('message').textContent = 'Conectado. Captura manual; no se importó historial.';
 });
 for (const id of ['key', 'endpoint']) $(id).onchange = () => {
@@ -70,6 +76,7 @@ action('save', async () => {
   show([]); $('message').textContent = result.added + ' guardados; ' + result.filtered + ' filtrados.';
 });
 action('sync', async () => { const r = await call({type: 'sync'}); $('message').textContent = r.acknowledged.length + ' confirmados por el servidor.'; });
+action('start-import', async () => { const r = await call({type: 'start-import'}); $('message').textContent = 'Importación iniciada; ' + r.acknowledged.length + ' confirmados en este lote.'; });
 action('clear', async () => { await call({type: 'clear-queue'}); $('message').textContent = 'Cola local eliminada; los registros ya sincronizados se gestionan en Actividad digital.'; });
 action('revoke', async () => { await call({type: 'revoke'}); $('message').textContent = 'Revocación remota confirmada y datos del dispositivo eliminados.'; });
 refresh().catch(() => { $('message').textContent = 'No se pudo iniciar la extensión.'; });

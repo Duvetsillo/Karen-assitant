@@ -14,6 +14,8 @@
     <label>Clave individual del dispositivo<input id="key" type="password" autocomplete="off"></label>
     <button id="inspect">Ver alcance antes de consentir</button>
     <p id="grant">Revisa dominios, permisos y caducidad antes de activar la captura.</p>
+    <label>Historial retrospectivo que autorizas<select id="history-window" disabled><option value="none">No importar historial anterior</option><option value="7">Últimos7 días</option><option value="30">Últimos30 días</option><option value="90">Últimos90 días</option><option value="all">Todo lo disponible por la API, con límites visibles</option></select></label>
+    <label class="check"><input type="checkbox" id="memory" disabled>Permito contexto documental en Hindsight local, solo para Karen/administración. Sin extracción generativa por visita.</label>
     <label class="check"><input type="checkbox" id="consent">Autorizo este navegador para guardar y sincronizar los metadatos filtrados de los dominios indicados. Puedo pausar o revocar.</label>
     <button id="connect" disabled>Conectar con consentimiento</button>
     <p id="domains"></p>
@@ -25,6 +27,11 @@
     <label>Excluir dominios, uno por línea<textarea id="excluded" rows="2"></textarea></label>
     <button id="settings">Aplicar modo y exclusiones</button>
     <p>Historial: permiso opcional, metadatos de páginas recientes cada5 minutos, sin importar visitas anteriores a la activación.</p>
+  </section>
+  <section>
+    <h2>Importación autorizada</h2><p id="import-state">Sin importación retrospectiva.</p>
+    <button id="start-import">Iniciar período autorizado</button>
+    <p>Solo la API del navegador; máximo5000 páginas y50000 visitas por trabajo. Al superar un límite se informa cobertura parcial. Pausar también detiene el escaneo.</p>
   </section>
   <section>
     <h2>Revisar antes de guardar</h2>

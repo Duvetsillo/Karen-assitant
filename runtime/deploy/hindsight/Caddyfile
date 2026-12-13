@@ -5,7 +5,7 @@
 }
 https://192.168.100.115:19443 {
     tls internal
-    @memory path /memory/* /migration/* /brain /brain/* /mcp/memory /browser/*
+    @memory path /memory/* /migration/* /brain /brain/* /mcp/memory /browser/* /browser-memory/*
     handle @memory {
         reverse_proxy gateway:8080
     }

@@ -57,6 +57,10 @@ class Handler(BaseHTTPRequestHandler):
         return self.principal
 
     def do_GET(self):
+        if self.path.startswith('/browser-memory/'):
+            from browser_companion.memory_gateway import handle
+            handle(self)
+            return
         if self.path.startswith('/browser/'):
             from browser_companion.gateway import handle
             handle(self)
@@ -73,6 +77,10 @@ class Handler(BaseHTTPRequestHandler):
         handle_migration(self)
 
     def do_POST(self):
+        if self.path.startswith('/browser-memory/'):
+            from browser_companion.memory_gateway import handle
+            handle(self)
+            return
         if self.path.startswith('/browser/'):
             from browser_companion.gateway import handle
             handle(self)
@@ -156,6 +164,7 @@ def main():
     server = ThreadingHTTPServer(('0.0.0.0', 8080), Handler)
     server.keys, server.upstream_key = config['clients'], config['upstream']
     server.importer_expires = config.get('importer_expires', 0)
+    server.browser_memory_hash = config.get('browser_memory_hash', '')
     from .brain import Activity, Backend
     server.activity = Activity()
     server.brain = Backend(server.upstream_key, server.activity)

@@ -1,8 +1,11 @@
 # Additive override, using the existing pinned Python image and internal network.
 services:
   gateway:
+    group_add: ['1111']
     volumes:
       - ./browser-code/browser_companion:/app/browser_companion:ro
+      - ./browser-code/mindspace:/app/mindspace:ro
+      - ./browser-socket:/run/browser:ro
   browser-guardian:
     image: python@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
     restart: unless-stopped
@@ -42,6 +45,7 @@ services:
       - ./browser-policy.json:/policy/config.json:ro
       - ./browser-data:/data
       - ./browser-socket:/run/browser:ro
+      - ./browser-memory.key:/run/browser-memory.key:ro
     depends_on: [browser-guardian]
     networks: [memory]
     logging:

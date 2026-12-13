@@ -6,6 +6,7 @@ import re
 import time
 import unicodedata
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
 from mindspace.storage import Database, digest
 from hindsight_memory.guard import retain_item
@@ -36,7 +37,7 @@ def insights(rows, projects, now=None):
     research, recommendations = [], []
     for topic, entries in sorted(groups.items(), key=lambda item: max(x[0]['at'] for x in item[1]), reverse=True):
         evidence = [r['id'] for r, _ in entries]
-        dates = {r['at'][:10] for r, _ in entries}
+        dates = {datetime.fromisoformat(r['at']).astimezone(ZoneInfo('America/Santo_Domingo')).date().isoformat() for r, _ in entries}
         last = max(datetime.fromisoformat(r['at']).timestamp() for r, _ in entries)
         age = now - last
         state = 'posiblemente_abandonada' if age > 14 * 86400 and len(dates) >= 2 else 'reciente' if age <= 7 * 86400 else 'sin_actividad_reciente'
@@ -70,10 +71,13 @@ class Store(Database):
             db.execute('PRAGMA secure_delete=ON')
             yield db
 
-    def __init__(self, path, bus, audit, projects=(), retention_days=30):
+    def __init__(self, path, bus, audit, projects=(), retention_days=30, max_records=5000):
         super().__init__(path)
         self.bus, self.audit = bus, audit
         self.projects, self.retention = list(projects), retention_days
+        if type(max_records) is not int or not 1 <= max_records <= 50000:
+            raise ValueError('Storage must stay within the administrative cap')
+        self.max_records = max_records
         if type(retention_days) is not int or not 1 <= retention_days <= 30:
             raise ValueError('Retention must be1–30 days')
         if len(self.projects) > 50:
@@ -93,7 +97,16 @@ class Store(Database):
                     kind TEXT NOT NULL, url TEXT NOT NULL, title TEXT NOT NULL, query TEXT NOT NULL,
                     at TEXT NOT NULL, project TEXT NOT NULL, corrected_title TEXT);
                 CREATE TABLE IF NOT EXISTS deleted (id TEXT PRIMARY KEY, until REAL NOT NULL);
+                CREATE TABLE IF NOT EXISTS browser_confirmations (
+                    record_id TEXT PRIMARY KEY REFERENCES records(id) ON DELETE CASCADE,
+                    kind TEXT NOT NULL CHECK(kind='purchase'), at TEXT NOT NULL,
+                    source TEXT NOT NULL CHECK(source='user_confirmation'));
             ''')
+            if 'received_at' not in {row[1] for row in db.execute('PRAGMA table_info(records)')}:
+                db.execute('ALTER TABLE records ADD COLUMN received_at REAL')
+                db.execute("UPDATE records SET received_at=CAST(strftime('%s',at) AS REAL) WHERE received_at IS NULL")
+            db.execute('CREATE INDEX IF NOT EXISTS records_received_at ON records(received_at)')
+            db.execute('CREATE INDEX IF NOT EXISTS records_source_at ON records(at)')
 
     def device(self, identifier):
         with self.connect() as db:
@@ -109,8 +122,8 @@ class Store(Database):
         self.audit.write('', identifier, 'browser.consent', 'permitted')
 
     def purge(self, db):
-        cutoff = datetime.fromtimestamp(time.time() - self.retention * 86400, timezone.utc).isoformat()
-        db.execute('DELETE FROM records WHERE at<?', (cutoff,))
+        # Source dates may be old in an explicitly authorized retrospective import.
+        db.execute('DELETE FROM records WHERE received_at<?', (time.time() - self.retention * 86400,))
         db.execute('DELETE FROM deleted WHERE until<?', (time.time(),))
 
     def cleanup(self):
@@ -120,11 +133,11 @@ class Store(Database):
     def ingest(self, device, grant, raw):
         if not isinstance(raw, list) or not 1 <= len(raw) <= 25:
             raise ValueError('Use batches of1–25 records')
-        items = [clean_record(row, grant['domains']) for row in raw]
+        items = [clean_record(row, grant['domains'], source_since=grant.get('history_since') if isinstance(row, dict) and row.get('kind') == 'history' else None) for row in raw]
         for row in items:
             if row['kind'] not in grant['scopes'] or row['project'] not in {'', *(p['id'] for p in self.projects)}:
                 raise PermissionError('Source or project not granted')
-            if datetime.fromisoformat(row['at']).timestamp() < time.time() - self.retention * 86400:
+            if not (row['kind'] == 'history' and grant.get('history_since') is not None) and datetime.fromisoformat(row['at']).timestamp() < time.time() - self.retention * 86400:
                 raise ValueError('Outside configured retention')
         acknowledged = []
         with self.connect() as db:
@@ -133,20 +146,22 @@ class Store(Database):
             if not row or not row['consent'] or row['revoked']:
                 raise PermissionError('Consent required')
             for item in items:
-                fingerprint = digest(item)
+                # History titles can change after a visit. Immutable visit identity/time/URL
+                # is idempotent; explicit operator corrections remain separate.
+                fingerprint = digest({k: v for k, v in item.items() if k != 'title'}) if item['kind'] == 'history' else digest(item)
                 previous = db.execute('SELECT device,fingerprint FROM records WHERE id=?', (item['id'],)).fetchone()
                 if previous:
                     if previous['device'] != device or previous['fingerprint'] != fingerprint:
                         raise ValueError('Event UUID conflict')
                 else:
-                    dedup = digest([device, item['kind'], item['url'], item['query'], item['at'][:10]])
+                    dedup = digest([device, 'history', item['id']]) if item['kind'] == 'history' else digest([device, item['kind'], item['url'], item['query'], item['at'][:10]])
                     if db.execute('SELECT 1 FROM deleted WHERE id IN (?,?)', (item['id'], dedup)).fetchone():
                         acknowledged.append(item['id'])
                         continue
-                    if db.execute('SELECT count(*) FROM records').fetchone()[0] >= 5000:
+                    if db.execute('SELECT count(*) FROM records').fetchone()[0] >= self.max_records:
                         raise ValueError('Storage cap reached; delete or wait for retention')
-                    db.execute('INSERT OR IGNORE INTO records(id,device,fingerprint,dedup,kind,url,title,query,at,project) VALUES(?,?,?,?,?,?,?,?,?,?)',
-                               (item['id'], device, fingerprint, dedup, item['kind'], item['url'], item['title'], item['query'], item['at'], item['project']))
+                    db.execute('INSERT OR IGNORE INTO records(id,device,fingerprint,dedup,kind,url,title,query,at,project,received_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+                               (item['id'], device, fingerprint, dedup, item['kind'], item['url'], item['title'], item['query'], item['at'], item['project'], time.time()))
                 acknowledged.append(item['id'])
             db.execute('UPDATE devices SET last_sync=? WHERE id=?', (time.time(), device))
         self.audit.write('', device, 'browser.sync', 'permitted')
@@ -209,3 +224,14 @@ class Store(Database):
                   'author': 'browser-metadata', 'reviewed': True}
         retain_item(record, 'karen')  # Existing provenance, secret and size boundary.
         return {**record, 'reviewed': False}  # Human must review before the existing import CLI can send.
+
+    def confirm_purchase(self, identifier, confirmed):
+        with self.connect() as db:
+            if not db.execute('SELECT 1 FROM records WHERE id=?', (identifier,)).fetchone():
+                raise ValueError('Unknown source')
+            if confirmed:
+                db.execute('INSERT OR REPLACE INTO browser_confirmations VALUES(?,?,?,?)',
+                    (identifier, 'purchase', datetime.now(timezone.utc).isoformat(), 'user_confirmation'))
+            else:
+                db.execute('DELETE FROM browser_confirmations WHERE record_id=?', (identifier,))
+        self.audit.write(identifier, '', 'browser.purchase.confirmation', 'recorded' if confirmed else 'removed')

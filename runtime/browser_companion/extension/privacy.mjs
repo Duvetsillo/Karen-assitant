@@ -4,7 +4,7 @@ export function sensitive(text, policy) {
   return policy.sensitive_words.some(word => new RegExp('(^|[^a-z0-9])' + word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z0-9]|$)', 'i').test(text));
 }
 
-export function sanitize(raw, domains, excluded, policy, now = Date.now()) {
+export function sanitize(raw, domains, excluded, policy, now = Date.now(), sourceSince = null) {
   const url = new URL(raw.url);
   if (raw.incognito || url.protocol !== 'https:' || url.username || url.password ||
       (url.port && url.port !== '443') || !domains.includes(url.hostname) ||
@@ -13,6 +13,9 @@ export function sanitize(raw, domains, excluded, policy, now = Date.now()) {
       sensitive(url.hostname, policy)) throw new Error('Dominio no autorizado.');
   if ([...policy.denied_domains, ...excluded].some(d => url.hostname === d || url.hostname.endsWith('.' + d))) {
     throw new Error('Dominio excluido.');
+  }
+  if (raw.kind === 'history' && (policy.manual_only_domains || []).some(d => url.hostname === d || url.hostname.endsWith('.' + d))) {
+    throw new Error('Este sitio puede contener espacios privados: requiere selección explícita.');
   }
   const decoded = decodeURIComponent(decodeURIComponent(url.pathname));
   if (raw.url.length > 2048 || /[\x00-\x20\\]/.test(raw.url) || decoded.length > 500 ||
@@ -31,7 +34,8 @@ export function sanitize(raw, domains, excluded, policy, now = Date.now()) {
   }
   const at = raw.at || new Date(now).toISOString();
   const age = now - Date.parse(at);
-  if (!Number.isFinite(age) || age < -60000 || age > 30 * 86400000) throw new Error('Fecha fuera de retención.');
+  const floor = raw.kind === 'history' && sourceSince !== null ? sourceSince : now - 30 * 86400000;
+  if (!Number.isFinite(age) || age < -60000 || Date.parse(at) < floor) throw new Error('Fecha fuera del alcance autorizado.');
   url.search = ''; url.hash = '';
   return {id: raw.id || crypto.randomUUID(), kind: raw.kind || 'manual', url: url.href,
     title, query, at: new Date(at).toISOString(), project};
@@ -39,5 +43,5 @@ export function sanitize(raw, domains, excluded, policy, now = Date.now()) {
 
 export function trimQueue(queue, days, now = Date.now()) {
   const cutoff = now - Math.max(1, Math.min(30, days)) * 86400000;
-  return queue.filter(row => Date.parse(row.at) > cutoff).slice(-200);
+  return queue.filter(row => (row.queued_at || Date.parse(row.at)) > cutoff).slice(-200);
 }

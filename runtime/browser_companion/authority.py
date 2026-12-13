@@ -21,6 +21,7 @@ from mindspace.note_guardian import Handler as PeerHandler
 from mindspace.storage import Database
 from .privacy import clean_record
 from .server import validate_config
+from .rpc import Client
 
 
 def fingerprint(value):
@@ -35,6 +36,10 @@ class Authority:
         self.consent_db = Database(self.state / 'consent.sqlite')
         with self.consent_db.connect() as db:
             db.execute('CREATE TABLE IF NOT EXISTS consent(id TEXT PRIMARY KEY,active INTEGER NOT NULL,revoked INTEGER NOT NULL,at REAL NOT NULL)')
+            fields = {row[1] for row in db.execute('PRAGMA table_info(consent)')}
+            for name, definition in [('source_since', 'REAL'), ('history_window', "TEXT DEFAULT 'none'"), ('memory_enabled', 'INTEGER DEFAULT 0')]:
+                if name not in fields:
+                    db.execute('ALTER TABLE consent ADD COLUMN ' + name + ' ' + definition)
 
     def policy(self):
         policy = json.loads(self.policy_path.read_text(encoding='utf-8'))
@@ -47,12 +52,14 @@ class Authority:
 
     def state_of(self, identifier):
         with self.consent_db.connect() as db:
-            row = db.execute('SELECT active,revoked FROM consent WHERE id=?', (identifier,)).fetchone()
-        return {'consent': bool(row and row[0]), 'revoked': bool(row and row[1])}
+            row = db.execute('SELECT active,revoked,source_since,history_window,memory_enabled FROM consent WHERE id=?', (identifier,)).fetchone()
+        return {'consent': bool(row and row[0]), 'revoked': bool(row and row[1]),
+                'history_since': row[2] if row else None, 'history_window': row[3] if row else 'none',
+                'memory_enabled': bool(row and row[4])}
 
     def change(self, identifier, active, revoked):
         with self.consent_db.connect() as db:
-            db.execute('INSERT INTO consent VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET active=excluded.active,revoked=excluded.revoked,at=excluded.at',
+            db.execute('INSERT INTO consent(id,active,revoked,at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET active=excluded.active,revoked=excluded.revoked,at=excluded.at',
                        (identifier, active, revoked, time.time()))
 
     def handle(self, peer_uid, request):
@@ -66,12 +73,33 @@ class Authority:
         return self.guardian.blocked() or (self.state / 'STOP').exists()
 
     def _handle(self, peer_uid, request):
-        if peer_uid != self.allowed_uid or not isinstance(request, dict):
+        memory_peer = peer_uid == 1000 and isinstance(request, dict) and request.get('operation') == 'memory-scope'
+        if (peer_uid != self.allowed_uid and not memory_peer) or not isinstance(request, dict):
             raise PermissionError('Untrusted process')
-        if set(request) - {'operation', 'credential', 'origin', 'path', 'records', 'id'}:
+        if set(request) - {'operation', 'credential', 'origin', 'path', 'records', 'id', 'history_window', 'memory'}:
             raise ValueError('Unknown security fields')
         policy = self.policy()
         operation = request.get('operation')
+        if operation == 'memory-devices':
+            return {'devices': [identifier for identifier in policy['devices'] if
+                time.time() < policy['devices'][identifier]['expires'] and
+                self.state_of(identifier)['consent'] and not self.state_of(identifier)['revoked'] and self.state_of(identifier)['memory_enabled']]}
+        if operation == 'memory-scope':
+            identifier = str(uuid.UUID(request['id']))
+            state = self.state_of(identifier)
+            if self.blocked() or not state['consent'] or state['revoked'] or not state['memory_enabled']:
+                raise PermissionError('Memory consent missing or stopped')
+            grant = policy['devices'][identifier]
+            if time.time() >= grant['expires']:
+                raise PermissionError('Memory authorization expired')
+            records = request.get('records')
+            if not isinstance(records, list) or not 1 <= len(records) <= 20:
+                raise ValueError('Bounded source sample required')
+            normalized = [clean_record(row, grant['domains'], source_since=0) for row in records]
+            if any(row['kind'] not in grant['scopes'] for row in normalized):
+                raise PermissionError('Source not granted')
+            self.guardian.audit.write('', identifier, 'browser.memory.document', 'permitted')
+            return {'records': normalized}
         if operation == 'latch':
             return {'stopped': self.blocked()}
         if operation == 'origin':
@@ -99,7 +127,8 @@ class Authority:
                 if identity == 'karen' and time.time() < reader['expires'] and hmac.compare_digest(hashed, reader['key_hash']):
                     self.guardian.audit.write('', 'karen', 'browser.context.read', 'permitted')
                     return {'identity': 'karen', 'devices': [identifier for identifier in policy['devices']
-                        if self.state_of(identifier)['consent'] and not self.state_of(identifier)['revoked']]}
+                        if time.time() < policy['devices'][identifier]['expires'] and
+                        self.state_of(identifier)['consent'] and not self.state_of(identifier)['revoked']]}
             raise PermissionError('No browser history scope')
         if operation not in {'inspect', 'consent', 'authorize', 'revoke', 'validate'}:
             raise PermissionError('Unknown operation')
@@ -115,8 +144,19 @@ class Authority:
                 elif self.blocked():
                     raise PermissionError('Stopped')
                 elif operation == 'consent':
+                    history_window = request.get('history_window', 'none')
+                    memory = request.get('memory', False)
+                    if history_window not in {'none', '7', '30', '90', 'all'} or type(memory) is not bool:
+                        raise ValueError('Explicit bounded consent required')
+                    if history_window != 'none' and 'history' not in grant['scopes']:
+                        raise PermissionError('History source not granted')
                     self.guardian.audit.write('', identifier, 'browser.consent', 'permitted')
-                    self.change(identifier, True, False)
+                    since = 0 if history_window == 'all' else time.time() - int(history_window) * 86400 if history_window != 'none' else time.time()
+                    with self.consent_db.connect() as db:
+                        db.execute('''INSERT INTO consent(id,active,revoked,at,source_since,history_window,memory_enabled)
+                            VALUES(?,1,0,?,?,?,?) ON CONFLICT(id) DO UPDATE SET active=1,revoked=0,at=excluded.at,
+                            source_since=excluded.source_since,history_window=excluded.history_window,memory_enabled=excluded.memory_enabled''',
+                                   (identifier, time.time(), since, history_window, memory))
                 elif operation in {'authorize', 'validate'} and not state['consent']:
                     raise PermissionError('Explicit consent missing')
                 result = {'id': identifier, 'grant': grant, **self.state_of(identifier)}
@@ -128,36 +168,16 @@ class Authority:
                     recent = [at for at in self.rates.get(identifier, []) if at > now - 60]
                     if len(recent) >= 6:
                         raise PermissionError('Rate limited')
-                    normalized = [clean_record(row, grant['domains']) for row in records]
+                    current = self.state_of(identifier)
+                    normalized = [clean_record(row, grant['domains'], source_since=current['history_since'] if isinstance(row, dict) and row.get('kind') == 'history' else None) for row in records]
                     if any(row['kind'] not in grant['scopes'] for row in normalized):
                         raise PermissionError('Source outside consent')
                     self.rates[identifier] = [*recent, now]
                     result['records'] = normalized
+                result['grant'] = {**grant, 'history_since': self.state_of(identifier)['history_since']}
                 self.guardian.audit.write('', identifier, 'browser.' + operation, 'permitted')
                 return result
         raise PermissionError('Unknown device')
-
-
-class Client:
-    def __init__(self, path):
-        self.path = str(path)
-
-    def request(self, operation, **fields):
-        payload = json.dumps({'operation': operation, **fields}).encode() + b'\n'
-        if len(payload) > 70000:
-            raise ValueError('Authority budget exceeded')
-        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
-            connection.settimeout(5)
-            connection.connect(self.path)
-            connection.sendall(payload)
-            with connection.makefile('rb') as stream:
-                raw = stream.readline(70001)
-        if len(raw) > 70000 or not raw.endswith(b'\n'):
-            raise PermissionError('Incomplete independent authorization')
-        value = json.loads(raw)
-        if value.get('ok') is not True:
-            raise PermissionError('Independent Guardian blocked operation')
-        return value['result']
 
 
 def main():

@@ -1,5 +1,50 @@
 # Browser Companion — fase2, checkpoint de continuidad
 
+## Retrospectiva y memoria documental — 2026-12-13
+
+Desplegado sobre la base3352fa2. Respaldo consistente:
+`/opt/karen-hindsight/backups/browser-phase2-memory-20261213T152124Z`.
+Incluye fuentes, configuración y snapshots SQLite de datos/consentimientos/auditoría.
+PostgreSQL y Hindsight conservaron exactamente sus StartedAt.
+
+Importación7/30/90/todo mediante history.search/getVisits; una identidad estable
+por visita, frecuencia real, cursor local sin URLs, lotes25 y cola200. Máximo5000
+páginas/50000 visitas; pausa visible al alcanzar límites. Retención por recepción.
+Reinicio del navegador exige reintroducir clave y consentimiento. Los períodos
+móviles pueden excluir pendientes antiguos al reconsentir; no se oculta ese rechazo.
+Workspaces potencialmente privados (GitHub/Notion/Drive, etc.) solo admiten selección
+manual; no rastreo automático. Nunca se abrió el perfil personal de Edge.
+
+Banco Hindsight `browser`, chunks documentales, observaciones/consolidación/temporal
+generativo desactivados. Muestra máxima20 recursos por dispositivo/díaUTC desde
+últimos200 registros; SQLite mantiene los metadatos completos autorizados. Una
+operación asíncrona pendiente; revisiones/generaciones durables evitan duplicados.
+Identidad de memoria separada de fundador/administrador; no abre el banco mediante
+las claves genéricas de Karen, Aqua o Rebecca. El contexto visible siempre pasa
+por los registros canónicos y consentimiento; no recupera copias obsoletas.
+
+Prueba real HTTPS con fixture sintético aislado: sincronización, reintento sin
+duplicado, URL sin parámetros, dominio no autorizado bloqueado y documento
+Hindsight confirmado retained/revisión1. Consulta normal personal devuelve0;
+consulta explícita QABrowserIntegration devuelve1 marcado test_data. No son datos
+personales ni prueba de historial real de Edge. Fixture temporal debe revocarse y
+comprobar borrado antes de entregar. No se envió WhatsApp.
+
+Pruebas locales:30 Python antes del ajuste adicional de caducidad;10 pruebas de
+producción tras él;21 Node. Chromium con perfil desechable verificó consentimiento,
+selección manual, HTTPS, pausa, recuperación, reinicio, corrección, eliminación y
+revocación, sin errores de página. Fixture31–34MiB observado, no extrapolar a carga real.
+
+Punto de continuación: broker/plugin nativo en archivos reader.py e
+integrations/openclaw-browser todavía SIN desplegar ni aceptar. Continuar con
+verificación de identidad del SDK, servicio separado, credencial dedicada y prueba
+interservidor. Luego: borrado/reinicio/falloGuardian reales, paqueteEdge inactivo,
+consentimiento explícito de período/dominios, y prueba de mensaje entrante real.
+Ejecutar desde runtime:
+`python -m unittest qa.test_browser_production qa.test_browser_memory qa.test_browser_companion`
+y `node --test qa/test_browser_history.mjs qa/test_browser_privacy.mjs`.
+`node qa/verify_browser_companion.cjs` usa exclusivamente certificados y perfil temporales.
+
 ## Base desplegada — 2026-12-13
 
 Continuación de e3e9582/d4ec253. Desarrollo aún en curso, sin push.

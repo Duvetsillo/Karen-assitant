@@ -17,7 +17,7 @@ from karen_core2.events import EventBus
 from karen_core2.event_journal import EventJournal
 from mindspace.http_support import LocalServer
 from mindspace.storage import Audit
-from .authority import Client
+from .rpc import Client
 from .server import Handler as PreviewHandler, ASSETS, validate_config
 from .store import Store
 
@@ -88,7 +88,16 @@ class Handler(PreviewHandler):
                         and row['last_sync'] and row['last_sync'] > time.time() - 600)
                 result['stopped'] = self.server.guardian.blocked()
                 result['integrations'] = {'event_bus': 'service', 'guardian': 'separate_uid_unix_peer',
-                    'hindsight': 'pending', 'universal_registry': 'descriptor_only', 'life_observatory': 'digital_panel'}
+                    'hindsight': 'document_outbox', 'universal_registry': 'descriptor_only', 'life_observatory': 'digital_panel'}
+                result['memory'] = self.server.memory.status()
+                from .interest import context
+                test_devices = set(self.server.policy().get('test_devices', []))
+                personal_devices = [identifier for identifier in grants if identifier not in test_devices]
+                analysis = context(self.server.store, '', 'all', facts=self.server.policy().get('context_facts', []), devices=personal_devices)
+                result.update({key: analysis[key] for key in ('research', 'recommendations', 'confirmed_purchases', 'cross_context')})
+                result['timeline'], result['analysis_sample'] = analysis['sources'], analysis['sample_count']
+                for row in result['records']:
+                    row['test_data'] = row['device'] in test_devices
             elif parsed.path == '/api/memory-review' and set(params) == {'id'}:
                 result = self.server.store.memory_review(str(uuid.UUID(params['id'][0])))
             else:
@@ -112,9 +121,12 @@ class Handler(PreviewHandler):
                     approved = self.authorize(operation)
                     result = {**store.device(approved['id']), **{k: approved[k] for k in ('consent', 'revoked')},
                         'domains': approved['grant']['domains'], 'scopes': approved['grant']['scopes'],
-                        'expires': approved['grant']['expires'], 'policy': 1}
-                elif self.path == '/v1/consent' and set(body) == {'consent', 'policy'} and body['consent'] is True and type(body['policy']) is int and body['policy'] == 1:
-                    approved = self.authorize(operation); store.consent(approved['id']); result = {'consent': True}
+                        'expires': approved['grant']['expires'], 'policy': 2, 'retention_days': store.retention,
+                        **{key: approved[key] for key in ('history_since', 'history_window', 'memory_enabled')}}
+                elif self.path == '/v1/consent' and set(body) == {'consent', 'policy', 'history_window', 'memory'} and body['consent'] is True and type(body['policy']) is int and body['policy'] == 2:
+                    approved = self.authorize(operation, history_window=body['history_window'], memory=body['memory'])
+                    store.consent(approved['id'])
+                    result = {key: approved[key] for key in ('consent', 'history_since', 'history_window', 'memory_enabled')}
                 elif self.path == '/v1/sync' and set(body) == {'records'}:
                     approved = self.authorize(operation, records=body['records'])
                     result = store.ingest(approved['id'], approved['grant'], approved['records'])
@@ -128,8 +140,13 @@ class Handler(PreviewHandler):
                     if set(body) != {'query', 'period'}:
                         raise ValueError('Only a bounded read query is permitted')
                     from .interest import context
-                    result = context(store, body['query'], body['period'], devices=permitted['devices'],
+                    test_devices = set(self.server.policy().get('test_devices', []))
+                    testing = body['query'].startswith('QABrowserIntegration')
+                    devices = [identifier for identifier in permitted['devices'] if (identifier in test_devices) == testing]
+                    result = context(store, body['query'], body['period'], devices=devices,
                                      facts=self.server.policy().get('context_facts', []))
+                    result['memory_documents'] = self.server.memory.references(devices)
+                    result['test_data'] = testing
                 else:
                     self.authorize('operator')
                     if self.path == '/api/delete' and set(body) == {'id'}:
@@ -142,6 +159,9 @@ class Handler(PreviewHandler):
                         store.revoke(identifier, forget=True); result = {'revoked': True}
                     elif self.path == '/api/stop' and body == {}:
                         self.authorize('stop'); result = {'stopped': True}
+                    elif self.path == '/api/confirm-purchase' and set(body) == {'id', 'confirmed'} and type(body['confirmed']) is bool:
+                        store.confirm_purchase(str(uuid.UUID(body['id'])), body['confirmed'])
+                        result = {'recorded': body['confirmed'], 'purchase_executed': False, 'source': 'user_confirmation'}
                     else:
                         raise ValueError('Unsupported operator action')
             else:
@@ -167,7 +187,11 @@ class Server(LocalServer):
         self.guardian = RemoteGuard(self.authority)
         bus = EventBus()
         self.journal = EventJournal(bus, self.data / 'events.jsonl')
-        self.store = Store(self.data / 'digital.sqlite', bus, Audit(self.data / 'app-audit.sqlite'), config['projects'], config['retention_days'])
+        self.store = Store(self.data / 'digital.sqlite', bus, Audit(self.data / 'app-audit.sqlite'), config['projects'], config['retention_days'], max_records=50000)
+        from .memory import Mirror, Transport
+        self.memory = Mirror(self.store, self.authority, Transport('/run/browser-memory.key'))
+        self.memory_thread = threading.Thread(target=self.memory.run, name='browser-document-memory', daemon=True)
+        self.memory_thread.start()
         self.last_cleanup = 0
 
     def policy(self):
@@ -194,6 +218,7 @@ def main():
     try:
         server.serve_forever(poll_interval=0.5)
     finally:
+        server.memory.stop.set(); server.memory_thread.join(timeout=16)
         server.journal.close(); server.server_close()
 
 
