@@ -1,0 +1,49 @@
+# Additive override, using the existing pinned Python image and internal network.
+services:
+  gateway:
+    volumes:
+      - ./browser-code/browser_companion:/app/browser_companion:ro
+  browser-guardian:
+    image: python@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+    restart: unless-stopped
+    command: [python, -B, -m, browser_companion.authority, --policy, /policy/config.json, --state, /state, --socket, /run/browser/guardian.sock, --latch, /control/STOP, --peer-uid, '1111']
+    working_dir: /app
+    user: '1112:1111'
+    read_only: true
+    network_mode: none
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 32
+    mem_limit: 64m
+    cpus: 0.15
+    volumes:
+      - ./browser-code:/app:ro
+      - ./browser-policy.json:/policy/config.json:ro
+      - ./browser-security:/state
+      - ./browser-socket:/run/browser
+      - ./browser-control:/control:ro
+    logging:
+      driver: json-file
+      options: {max-size: 2m, max-file: '2'}
+  browser:
+    image: python@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+    restart: unless-stopped
+    command: [python, -B, -m, browser_companion.production, --data, /data, --policy, /policy/config.json, --socket, /run/browser/guardian.sock]
+    working_dir: /app
+    user: '1111:1111'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 32
+    mem_limit: 128m
+    cpus: 0.25
+    volumes:
+      - ./browser-code:/app:ro
+      - ./browser-policy.json:/policy/config.json:ro
+      - ./browser-data:/data
+      - ./browser-socket:/run/browser:ro
+    depends_on: [browser-guardian]
+    networks: [memory]
+    logging:
+      driver: json-file
+      options: {max-size: 2m, max-file: '2'}

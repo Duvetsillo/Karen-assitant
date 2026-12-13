@@ -40,7 +40,8 @@ async function request(path, body, config) {
   if (!endpoints.has(config.endpoint)) throw new Error('Solo destinos locales autorizados con HTTPS.');
   const {key} = await chrome.storage.session.get('key');
   if (!key) throw new Error('Introduce de nuevo tu clave de dispositivo; no se guarda en disco.');
-  const response = await fetch(config.endpoint + path, {
+  const prefix = config.endpoint === 'https://192.168.100.115:19443' ? '/browser' : '';
+  const response = await fetch(config.endpoint + prefix + path, {
     method: body ? 'POST' : 'GET', credentials: 'omit', redirect: 'error', cache: 'no-store',
     headers: {Authorization: 'Bearer ' + key, 'Content-Type': 'application/json'},
     body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(10000)

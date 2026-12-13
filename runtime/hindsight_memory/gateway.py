@@ -57,6 +57,10 @@ class Handler(BaseHTTPRequestHandler):
         return self.principal
 
     def do_GET(self):
+        if self.path.startswith('/browser/'):
+            from browser_companion.gateway import handle
+            handle(self)
+            return
         if self.path.startswith('/mcp/'):
             from .mcp_readonly import handle_mcp
             handle_mcp(self)
@@ -69,6 +73,10 @@ class Handler(BaseHTTPRequestHandler):
         handle_migration(self)
 
     def do_POST(self):
+        if self.path.startswith('/browser/'):
+            from browser_companion.gateway import handle
+            handle(self)
+            return
         if self.path.startswith('/mcp/'):
             from .mcp_readonly import handle_mcp
             handle_mcp(self)
@@ -129,6 +137,13 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(error.code if error.code in {400, 409, 422, 429} else 503, {'error': 'memory_upstream_rejected'})
         except OSError:
             self.reply(503, {'error': 'memory_unavailable'})
+
+    def do_OPTIONS(self):
+        if self.path.startswith('/browser/'):
+            from browser_companion.gateway import handle
+            handle(self)
+        else:
+            self.reply(403, {'error': 'unsupported_preflight'})
 
 
 def main():

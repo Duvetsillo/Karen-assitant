@@ -1,4 +1,5 @@
 const $ = id => document.getElementById(id);
+const root = location.pathname.startsWith('/browser/') ? '/browser' : '';
 let key = '', cursor = 0, correction = '', currentQuery = '', session = 0;
 const date = value => value ? new Date(typeof value === 'number' ? value * 1000 : value).toLocaleString() : 'ninguna';
 function element(tag, text, className) {
@@ -7,7 +8,7 @@ function element(tag, text, className) {
   return value;
 }
 async function api(path, body) {
-  const response = await fetch(path, {method: body ? 'POST' : 'GET', cache: 'no-store', credentials: 'omit',
+  const response = await fetch(root + path, {method: body ? 'POST' : 'GET', cache: 'no-store', credentials: 'omit',
     headers: {Authorization: 'Bearer ' + key, 'Content-Type': 'application/json'},
     body: body ? JSON.stringify(body) : undefined});
   if (!response.ok) throw new Error(response.status === 403 ? 'Acceso no autorizado; revisa la clave de operador.' : 'Consulta bloqueada o servicio no disponible.');
