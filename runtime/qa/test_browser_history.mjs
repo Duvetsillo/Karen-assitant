@@ -74,6 +74,15 @@ test('more than fifty thousand prior visits do not terminate an all-history job'
   assert.equal(result.job.produced,50001);assert.equal(result.job.status,'complete');
 });
 
+test('all-history partition uses observed dates rather than scanning empty decades first', async () => {
+  const oldest=now-86400000;
+  const api={search:async()=>Array.from({length:MAX_PAGES+1},(_,i)=>({lastVisitTime:oldest+i})),getVisits:async()=>[]};
+  const result=await scanSlice(newJob(0,now),api,'device',filter);
+  assert.ok(result.job.window.start>=oldest);
+  assert.equal(result.job.pendingWindows[0].start,0);
+  assert.equal(result.job.status,'running');
+});
+
 test('filtered visits still consume the bounded slice budget and resume', async () => {
   const api={search:async()=>[{id:'1',url:'https://docs.python.org/3/'}],
     getVisits:async()=>Array.from({length:1001},(_,i)=>({visitId:String(i),visitTime:now-i-1}))};

@@ -27,7 +27,10 @@ export async function scanSlice(job, api, device, filter, capacity = 100) {
     if (window.end - window.start <= 2 || next.pendingWindows.length >= 64) {
       return {job: {...next, status: 'paused_limit', notice: 'Más de5000 páginas en el intervalo mínimo de la API; no se declara cobertura completa.'}, rows: []};
     }
-    const middle = Math.floor((window.start + window.end) / 2);
+    const dates = items.map(item => item.lastVisitTime).filter(value => Number.isFinite(value) &&
+      value > window.start + 1 && value < window.end - 1).sort((a,b) => a-b);
+    // Start near observed visits, avoiding repeated empty decades for "all history".
+    const middle = Math.floor(dates.length ? dates[Math.floor(dates.length / 2)] : (window.start + window.end) / 2);
     // Overlap the boundary by a millisecond: UUID dedup is safer than losing a visit.
     next.pendingWindows.push({start: window.start, end: middle + 1});
     next.window = {start: middle, end: window.end}; next.completed = []; next.resume = null;
