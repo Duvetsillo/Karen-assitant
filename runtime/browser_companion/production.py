@@ -187,7 +187,7 @@ class Server(LocalServer):
         self.guardian = RemoteGuard(self.authority)
         bus = EventBus()
         self.journal = EventJournal(bus, self.data / 'events.jsonl')
-        self.store = Store(self.data / 'digital.sqlite', bus, Audit(self.data / 'app-audit.sqlite'), config['projects'], config['retention_days'], max_records=50000)
+        self.store = Store(self.data / 'digital.sqlite', bus, Audit(self.data / 'app-audit.sqlite'), config['projects'], config['retention_days'], max_records=config.get('max_records', 50000))
         from .memory import Mirror, Transport
         self.memory = Mirror(self.store, self.authority, Transport('/run/browser-memory.key'))
         self.memory_thread = threading.Thread(target=self.memory.run, name='browser-document-memory', daemon=True)

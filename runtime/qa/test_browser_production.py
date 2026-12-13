@@ -17,6 +17,17 @@ from mindspace.storage import Audit
 
 
 class ProductionTests(unittest.TestCase):
+    def test_storage_quota_retries_do_not_consume_space_or_reject_known_duplicates(self):
+        store = Store(self.root / 'data' / 'quota.sqlite', EventBus(), Audit(self.root / 'data' / 'quota-audit.sqlite'), max_records=1)
+        store.consent(self.device); grant = self.policy['devices'][self.device]
+        first = self.row(); store.ingest(self.device, grant, [first])
+        duplicate = {**first, 'id': str(uuid.uuid4())}
+        self.assertEqual(store.ingest(self.device, grant, [duplicate])['acknowledged'], [duplicate['id']])
+        self.assertEqual(store.snapshot()['quota'], {'records': 1, 'limit': 1})
+        with self.assertRaises(ValueError):
+            store.ingest(self.device, grant, [self.row(url='https://docs.python.org/other')])
+        self.assertEqual(store.snapshot()['count'], 1)
+
     def test_grant_changes_require_new_consent_and_reconnect_preserves_floor(self):
         self.policy['devices'][self.device]['scopes'].append('history')
         self.path.write_text(json.dumps(self.policy))

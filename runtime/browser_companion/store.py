@@ -75,7 +75,7 @@ class Store(Database):
         super().__init__(path)
         self.bus, self.audit = bus, audit
         self.projects, self.retention = list(projects), retention_days
-        if type(max_records) is not int or not 1 <= max_records <= 50000:
+        if type(max_records) is not int or not 1 <= max_records <= 250000:
             raise ValueError('Storage must stay within the administrative cap')
         self.max_records = max_records
         if type(retention_days) is not int or not 1 <= retention_days <= 30:
@@ -145,6 +145,7 @@ class Store(Database):
             row = db.execute('SELECT consent,revoked FROM devices WHERE id=?', (device,)).fetchone()
             if not row or not row['consent'] or row['revoked']:
                 raise PermissionError('Consent required')
+            record_count = db.execute('SELECT count(*) FROM records').fetchone()[0]
             for item in items:
                 # History titles can change after a visit. Immutable visit identity/time/URL
                 # is idempotent; explicit operator corrections remain separate.
@@ -158,10 +159,14 @@ class Store(Database):
                     if db.execute('SELECT 1 FROM deleted WHERE id IN (?,?)', (item['id'], dedup)).fetchone():
                         acknowledged.append(item['id'])
                         continue
-                    if db.execute('SELECT count(*) FROM records').fetchone()[0] >= self.max_records:
+                    if db.execute('SELECT 1 FROM records WHERE dedup=?', (dedup,)).fetchone():
+                        acknowledged.append(item['id'])
+                        continue
+                    if record_count >= self.max_records:
                         raise ValueError('Storage cap reached; delete or wait for retention')
-                    db.execute('INSERT OR IGNORE INTO records(id,device,fingerprint,dedup,kind,url,title,query,at,project,received_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+                    inserted = db.execute('INSERT OR IGNORE INTO records(id,device,fingerprint,dedup,kind,url,title,query,at,project,received_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
                                (item['id'], device, fingerprint, dedup, item['kind'], item['url'], item['title'], item['query'], item['at'], item['project'], time.time()))
+                    record_count += inserted.rowcount
                 acknowledged.append(item['id'])
             db.execute('UPDATE devices SET last_sync=? WHERE id=?', (time.time(), device))
         self.audit.write('', device, 'browser.sync', 'permitted')
@@ -210,7 +215,7 @@ class Store(Database):
         public_rows = list(map(public, rows))
         return {'records': list(map(public, page)), 'cursor': page[-1]['seq'] if page else after,
             'has_more': len(page) == 50, 'count': total, 'analysis_sample': len(rows),
-            'retention_days': self.retention, 'devices': devices, 'projects': self.projects,
+            'retention_days': self.retention, 'quota': {'records': total, 'limit': self.max_records}, 'devices': devices, 'projects': self.projects,
             **insights(public_rows, self.projects)}
 
     def memory_review(self, identifier):
