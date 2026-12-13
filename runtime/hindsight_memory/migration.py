@@ -58,27 +58,34 @@ class Migration:
             with closing(self.connect()) as db:
                 if db.execute('SELECT 1 FROM records WHERE id=?', (identity,)).fetchone():
                     continue
-            status, reason, snapshot, operation = 'blocked', None, None, None
+            status, reason, snapshot, operation = 'blocked', 'invalid_path', None, None
             try:
                 relative_note(relative)
+                reason = 'excluded_path'
                 if SENSITIVE_PATH.search(relative):
                     raise ValueError('excluded_path')
                 path = vault.joinpath(*relative.split('/'))
+                reason = 'unavailable_or_linked_source'
                 if not path.resolve().is_relative_to(vault):
                     raise ValueError('outside_vault')
                 for part in (path, *path.parents):
                     if part.is_symlink() or getattr(part.lstat(), 'st_file_attributes', 0) & 0x400:
                         raise ValueError('linked_source')
+                reason = 'source_too_large'
                 if path.stat().st_size > 512 * 1024:
                     raise ValueError('source_too_large')
                 raw = path.read_bytes()
+                reason = 'changed_since_indexing'
                 if hashlib.sha256(raw).hexdigest() != digest:
                     raise ValueError('changed_since_indexing')
+                reason = 'invalid_encoding'
                 content = raw.decode('utf-8')
+                reason = 'sensitive_source'
                 if SENSITIVE_TEXT.search(content):
                     raise ValueError('sensitive_source')
                 record = {'path': relative, 'content': content, 'source_sha256': digest,
                           'timestamp': datetime.fromtimestamp(modified, timezone.utc).isoformat()}
+                reason = 'empty_or_secret_pattern'
                 _, operation = document_item(record)
                 snapshot = identity + '.json'
                 data = json.dumps(record, ensure_ascii=False).encode()
@@ -90,33 +97,34 @@ class Migration:
                     with target.open('xb') as stream:
                         stream.write(data)
                 target.chmod(0o600)
-                status = 'pending'
+                status, reason = 'pending', None
             except (ValueError, OSError, UnicodeError, TypeError):
                 # Never persist the rejected content or exception text (may contain secrets).
-                reason = 'source_or_secret_policy_rejected'
+                pass
             with closing(self.connect()) as db, db:
                 db.execute('INSERT OR IGNORE INTO records VALUES(?,?,?,?,?,?,?,?)',
                            (identity, relative, digest, operation, snapshot, status, reason, time.time()))
         with closing(self.connect()) as db, db:
             db.execute('INSERT OR REPLACE INTO meta VALUES(?,?)', ('prepared_at', str(started)))
             db.execute('INSERT OR REPLACE INTO meta VALUES(?,?)', ('indexed_notes', str(len(rows))))
-        return self.summary()
+        return self.summary(write=True)
 
-    def summary(self):
+    def summary(self, write=False):
         with closing(self.connect()) as db:
             counts = dict(db.execute('SELECT status,count(*) FROM records GROUP BY status'))
             meta = dict(db.execute('SELECT key,value FROM meta'))
         value = {'counts': counts, 'meta': meta, 'updated': time.time(), 'mode': 'documents_without_llm'}
-        temporary = self.state / 'progress.tmp'
-        temporary.write_text(json.dumps(value, indent=2))
-        os.replace(temporary, self.state / 'progress.json')
+        if write:
+            temporary = self.state / 'progress.tmp'
+            temporary.write_text(json.dumps(value, indent=2))
+            os.replace(temporary, self.state / 'progress.json')
         return value
 
     def update(self, identity, status, reason=None):
         with closing(self.connect()) as db, db:
             db.execute('UPDATE records SET status=?,reason=?,updated=? WHERE id=?',
                        (status, reason, time.time(), identity))
-        self.summary()
+        self.summary(write=True)
 
     def run(self, transport, poll=1):
         with closing(self.connect()) as db:
@@ -126,7 +134,7 @@ class Migration:
             with closing(self.connect()) as db:
                 row = db.execute("SELECT * FROM records WHERE status IN ('pending','submitted') ORDER BY rowid LIMIT 1").fetchone()
             if row is None:
-                return self.summary()
+                return self.summary(write=True)
             record = json.loads((self.state / 'snapshots' / row['snapshot']).read_text(encoding='utf-8'))
             item, operation = document_item(record)
             if operation != row['operation']:
@@ -144,7 +152,7 @@ class Migration:
                     raise ValueError('Migration operation failed; inspect protected status')
                 time.sleep(poll)
             if (self.state / 'STOP').exists():
-                return self.summary()
+                return self.summary(write=True)
             stored = transport.request('/migration/obsidian/documents/' + quote(item['document_id'], safe=''))
             metadata = stored.get('document_metadata') or {}
             text = stored.get('original_text')
@@ -153,7 +161,7 @@ class Migration:
                 self.update(row['id'], 'error', 'stored_document_differs')
                 raise ValueError('Stored source checksum or provenance differs')
             self.update(row['id'], 'verified')
-        return self.summary()
+        return self.summary(write=True)
 
 
 class Transport:
