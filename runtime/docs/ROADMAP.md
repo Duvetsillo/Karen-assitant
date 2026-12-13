@@ -281,8 +281,14 @@ restauración intermedia en DAILY_INTELLIGENCE.md.
 - [x] Incremento manual MV3/HTTPS con consentimiento y datos sintéticos.
 - [x] Filtros, cola, recuperación, controles y panel acoplable.
 - [ ] Aceptación real de permisos de historial/marcadores y barra activeTab.
-- [ ] Montaje productivo autorizado: Guardian aislado, Registry/Life Observatory reales.
-- [ ] Hindsight contextual con revisión, trazabilidad y eliminación coordinada.
-- [ ] Delegación/WhatsApp y piloto móvil; sin activación automática.
+- [x] Backend productivo LAN con Guardian aislado y credenciales independientes.
+- [x] Hindsight documental consentido, trazabilidad y eliminación coordinada, prueba sintética real.
+- [x] Broker de lectura Karen y plugin nativo instalados; WhatsApp health conectado.
+- [x] Retrospectiva7/30/90/todo implementada y probada con APIs sintéticas; paqueteEdge0.2.0 listo.
+- [ ] Consentimiento Edge y permisos personales, importación real y precisión con datos autorizados.
+- [ ] Consulta WhatsApp entrante auténtica; delegación aprobada a Aqua/Rebecca.
+- [ ] Contexto cruzado vivo, Registry/Life Observatory reales y piloto móvil.
 
 [BROWSER_COMPANION.md](BROWSER_COMPANION.md) conserva evidencia y continuidad.
+[BROWSER_COMPANION_PHASE2.md](BROWSER_COMPANION_PHASE2.md) contiene el estado actual,
+respaldos, mediciones y límites verificados. Sin push.

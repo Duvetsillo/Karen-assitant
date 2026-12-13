@@ -116,6 +116,19 @@ class ProductionTests(unittest.TestCase):
         self.assertEqual(context(store, '', 'recent', devices=[])['sources'], [])
         self.assertEqual(classify_question('¿Qué investigué ayer?')['period'], 'yesterday')
 
+    def test_scope_is_applied_before_retrieval_budget(self):
+        store = Store(self.root / 'data' / 'scope.sqlite', EventBus(), Audit(self.root / 'data' / 'scope-audit.sqlite'))
+        store.consent(self.device)
+        grant = self.policy['devices'][self.device]
+        store.ingest(self.device, grant, [self.row(at=(datetime.now(timezone.utc) - timedelta(hours=1)).isoformat())])
+        other = str(uuid.uuid4()); store.consent(other)
+        for offset in range(0, 201, 25):
+            store.ingest(other, grant, [self.row(url='https://docs.python.org/3/fixture/' + str(index))
+                for index in range(offset, min(offset + 25, 201))])
+        scoped = context(store, '', 'recent', devices=[self.device])
+        self.assertEqual(scoped['sample_count'], 1)
+        self.assertEqual(scoped['sources'][0]['device'], self.device)
+
     def test_periods_are_local_calendar_windows_not_host_timezone(self):
         now = datetime(2026, 12, 13, 3, tzinfo=timezone.utc)  # Still Saturday in Santo Domingo.
         start, end = window('yesterday', now)

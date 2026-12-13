@@ -1,0 +1,40 @@
+[Unit]
+Description=Karen authorized browser context read broker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=karen-browser-read
+Group=karen
+WorkingDirectory=/opt/karen-browser-read
+Environment=PYTHONPATH=/opt/karen-browser-read:/opt/karen-tools
+ExecStart=/usr/bin/python3 -B -m browser_companion.reader --policy /etc/karen-browser/policy.json --key-file %d/reader.key --ca-file /etc/karen-browser/root-ca.crt --socket /run/karen-browser/broker.sock --hint-file /var/lib/karen-browser/published/hint.json
+LoadCredential=reader.key:/etc/karen-browser/reader.key
+RuntimeDirectory=karen-browser
+RuntimeDirectoryMode=0750
+StateDirectory=karen-browser
+StateDirectoryMode=0750
+UMask=0027
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET
+IPAddressDeny=any
+IPAddressAllow=192.168.100.115/32
+MemoryMax=64M
+CPUQuota=10%
+TasksMax=16
+
+[Install]
+WantedBy=multi-user.target

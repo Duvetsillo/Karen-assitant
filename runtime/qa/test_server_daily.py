@@ -33,6 +33,16 @@ def build(data, slot='morning', now=NOW, **kwargs):
 
 
 class DailyTests(unittest.TestCase):
+    def test_browser_hint_is_optional_deduplicated_and_excluded_at_night(self):
+        hint = {'id': 'a' * 64, 'text': 'Hay varias fuentes recientes sobre memoria. ¿Quieres revisarlas?'}
+        first = build(sources(), browser_hint=hint)
+        self.assertIn('Investigación digital autorizada', first['message'])
+        self.assertEqual(first['browser_hint_id'], hint['id'])
+        repeated = build(sources(), browser_hint=hint, history=[first])
+        self.assertNotIn('Investigación digital autorizada', repeated['message'])
+        self.assertNotIn('Investigación digital autorizada', build(sources(), slot='night', browser_hint=hint)['message'])
+        self.assertIsNone(build(sources())['browser_hint_id'])
+
     def test_exact_names_start_end_and_sorting_survive_without_model(self):
         result = build(sources([event(), event('Cocinar', '10:30', '11:45', 'e2')]))
         self.assertIn('Trabajo con KAREN: 16:00–17:00', result['message'])

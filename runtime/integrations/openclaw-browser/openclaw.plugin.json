@@ -1,0 +1,1 @@
+{"id":"karen-browser-context","name":"Karen Browser Context","description":"Historial autorizado mediante broker de lectura independiente.","configSchema":{"type":"object","additionalProperties":false,"properties":{}}}

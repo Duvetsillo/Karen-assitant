@@ -70,15 +70,17 @@ def context(store, query, period, *, now=None, facts=(), devices=None):
         raise ValueError('Invalid browser query')
     start, end = window(period, now)
     pattern = '%' + query.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%'
+    scope, identifiers = '', ()
+    if devices is not None:
+        identifiers = tuple(devices)
+        scope = ' AND device IN (' + ','.join('?' for _ in identifiers) + ')' if identifiers else ' AND 0'
     with store.connect() as db:
         rows = [dict(row) for row in db.execute('''SELECT id,kind,url,
             COALESCE(corrected_title,title) AS title,query,at,project,device
             FROM records WHERE at>=? AND at<? AND
             (url LIKE ? ESCAPE '\\' OR title LIKE ? ESCAPE '\\' OR query LIKE ? ESCAPE '\\' OR corrected_title LIKE ? ESCAPE '\\')
-            ORDER BY at DESC,id LIMIT 200''', (start, end, pattern, pattern, pattern, pattern))]
+            ''' + scope + ' ORDER BY at DESC,id LIMIT 200', (start, end, pattern, pattern, pattern, pattern, *identifiers))]
         confirmations = [dict(row) for row in db.execute('SELECT record_id,kind,at,source FROM browser_confirmations LIMIT 1000')]
-    if devices is not None:
-        rows = [row for row in rows if row['device'] in devices]
     result = insights(rows, store.projects, now.timestamp() if now else None)
     for research in result['research']:
         selected = [row for row in rows if row['id'] in research['evidence']]

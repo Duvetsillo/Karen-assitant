@@ -1,5 +1,27 @@
 # Estado comprobado — 2026-11-26
 
+## Browser Companion fase2 — 2026-12-13
+
+Backend desplegado en servicios192.168.100.115:19443/browser/digital/, Guardian
+UID separado, HTTPS existente y banco Hindsight documental con consentimiento.
+Retrospectiva7/30/90/todo por visitas, dedupe y cobertura parcial explícita.
+Broker nativo de lectura en Karen192.168.100.41 y plugin main/WhatsApp instalados;
+healthok, WhatsApp conectado. Consulta LAN administrativa sintética verificada;
+mensaje entrante auténtico todavía pendiente. Resúmenes: sugerencia protegida
+opcional, sin nuevo horario ni envío de pruebas. Modelos/proxy/Pet intactos.
+69 Python y21 Node correctos; Chromium temporal y HTTPS real con datos sintéticos,
+reinicio, Guardian caído, STOP, revocación y borrado Hindsight404 verificados.
+Fixture retirado, auditoría conservada. Cero dispositivos/registro personales.
+Edge0.2.0 empaquetado, IDestable, NO instalado/activado: autorización explícita
+de período/dominios/memoria solicitada y pendiente; no asumirla por silencio.
+Snapshots SQLite incorporados al backup existente, servicio de backupsuccess.
+Consumo puntual reposo: browser21MiB, Guardian18MiB; no benchmark de historial real.
+Pendiente: permiso/aceptación Edge, consulta WhatsApp entrante, conexiones de contexto
+cruzado vivas, delegación aprobada, Registry/Life Observatory y móvil reales.
+Commits3352fa2/4523d7e y siguiente incremento verificable; sin push.
+Ejecución, fuentes, rollback selectivo, rutas de backups y siguientes pasos:
+[BROWSER_COMPANION_PHASE2.md](BROWSER_COMPANION_PHASE2.md).
+
 ## Browser Companion local — 2026-12-13
 
 Extensión MV3 y panel /digital/ aditivos, no instalados en perfiles personales.

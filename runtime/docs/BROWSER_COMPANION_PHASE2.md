@@ -1,5 +1,118 @@
 # Browser Companion — fase2, checkpoint de continuidad
 
+## Entrega parcial verificada — siguiente paso: consentimiento Edge
+
+Estado actual: backend LAN desplegado; historial personal SIN activar y paquete
+Edge0.2.0 listo. Commits3352fa2 y4523d7e, más el incremento de broker/documentación.
+No push. Las secciones inferiores son checkpoints históricos de esta misma fase.
+
+### Funcionamiento comprobado
+
+- Panel: **https://192.168.100.115:19443/browser/digital/**, clave del dashboard
+  Hindsight existente. No publica puertos nuevos ni requiere la PC para consultar
+  metadatos ya sincronizados.
+- Fuente canónica SQLite; Guardian UID independiente y política root. Fixture
+  sintético HTTPS: consentimiento previo obligatorio, reintento deduplicado,
+  URL sin parámetros, dominio ajeno bloqueado. Contexto personal no incluye QA.
+- Documento asíncrono real en Hindsight confirmado retained; tras revocar,
+  registros canónicos0 y documento404. Se retiraron únicamente credencial,
+  inventario y ledger vacíos del dispositivo desechable. Auditoría/revocación
+  conservadas. Nunca se leyó historial personal.
+- Reinicio real de browser/guardian conservó registro y referencia documental;
+  detener Guardian bloqueó consultas; STOP externo bloqueó consultas y se retiró
+  solo el latch creado por la prueba. Primer ensayo esperaba demasiado pronto
+  tras arrancar Guardian y recibió503; se repitió con comprobación de disponibilidad
+  previa y pasó. No se confundió503 transitorio con prueba del latch.
+- Servidor Karen192.168.100.41: servicio nuevo `karen-browser-read`, UID986,
+  credencial dedicada vía systemd, CA verificada,64MiB/10%CPU. Consulta real LAN
+  devolvió la fuente QA etiquetada. Prueba administrativa root, NO mensaje entrante.
+  Un proceso hijo UIDkaren con identidad falsificada fue rechazado por SO_PEERCRED.
+- Plugin nativo `/opt/karen-plugins/browser-context`: herramienta restringida al
+  contexto directo main/WhatsApp/remitente configurado; comando `/investigacion`.
+  Plugin activado; health devuelveok y WhatsApp linked/running/connectedtrue tras
+  reinicio controlado. Falta probar una consulta entrante auténtica; si el SDK no
+  transmite procedencia exigida se bloquea, nunca se sustituye por texto del modelo.
+  El Gateway y sus plugins son parte de la base de confianza; no se alteró su perfil
+  previo de herramientas full. La comprobación de PID no equivale a aislar código
+  malicioso que ya estuviera ejecutándose dentro del propio Gateway.
+- Resúmenes existentes: máximo una sugerencia técnica recurrente por tema/día,
+  solo desde hint protegido/fresco, sin títulos ni URLs; dedupe por entrega real,
+  excluida de23:30. Sin nuevo cron ni mensajes de prueba. Verificación sintética
+  y resumen real construido sin actividad autorizada: no añade contenido ficticio.
+  Parche de4 zonas con hash previo, conserva parches manuales del servidor.
+- Pruebas finales: **69 Python dirigidas y21 Node**, correctas. Incluyen memoria,
+  permisos/caducidad, presupuesto filtrado por dispositivo antes de LIMIT200,
+  broker, snapshotWAL y36 regresiones de resúmenes tras cambiar ese componente.
+  Chromium temporal con manifest0.2.0 real verificó consentimiento/manual/HTTPS,
+  pausa, desconexión, reinicios, corrección, eliminación y revocación sin erroresJS.
+  Retrospectiva probada con APIs simuladas; no historia real de Edge aún.
+
+### Consumo observado, no benchmark de carga
+
+Tras retirar fixture, contexto vacío:26,16/32,40/20,59ms en3 consultas TLS desde
+servicios. Docker: browser21,12MiB/0,01%CPU; Guardian17,59MiB/0,01%; gateway17,36MiB/
+0,01%. Broker Karen: MemoryCurrent13025280bytes, CPUUsageNSec157716000 acumulados.
+SQLite canónica61440bytes. Mediciones puntuales en reposo; no prueban rendimiento
+con historial personal ni calidad de recomendaciones sobre hábitos reales.
+
+### Edge preparado, autorización pendiente
+
+Carpeta fuente: `runtime/browser_companion/extension/`.
+Paquete local: `.private/releases/browser-companion-edge-0.2.0.zip` y carpeta igual
+sin.zip. SHA256 E0B979F5E8D87F5BE5F3FC2CC81D33117E61812B80BD06F35084751E034251B0.
+ID estable `ogaafgekcaegnpncbkgcnljaablmhfld`, derivado de clave PÚBLICA del manifest;
+no es credencial. [Pasos Edge](../browser_companion/extension/INSTALL_EDGE.md).
+No instalado en perfil habitual ni provisionado dispositivo personal. Política
+actual devicesvacío. Se solicitó período/dominios/retención/memoria explícitos;
+no interpretar ausencia de respuesta como autorización. Tras aprobar, provisionar
+clave por dispositivo/origen exacto en política root y emparejar vía popup. Nunca
+usar clave maestra de dashboard. Chrome necesita dispositivo propio. Firefox e iOS
+siguen evaluaciones documentales, no acceso global ni paquetes aceptados.
+
+### Respaldos y reversión selectiva
+
+Servicios: `/opt/karen-hindsight/backups/browser-phase2-final-20261213T153156Z`.
+Backup periódico existente ampliado con snapshots SQLite de datos/consentimiento/
+auditoría/política, rootonly, integrity_check y manifesthashes; sin modificar timer.
+Ejecutado real: backup service Resultsuccess/ExecMainStatus0; dumpPG verificado con
+pg_restore--list y snapshot `/opt/karen-hindsight/backups/20261213T153556Z.browser`.
+Copias en mismo servidor; recuperación fuera del host todavía sin comprobar.
+Cada SQLite es consistente; el conjunto PG/SQLite no es una transacción distribuida.
+
+Karen: copia de configuración previa al plugin
+`/var/backups/karen-browser/20261213T152621Z/openclaw.json`; diario previo al parche
+`/var/backups/karen-browser/20261213T153104Z/server_daily.py`. No restaurar configuración
+entera si hay cambios posteriores: retirar solo entrada/ruta de browser-context,
+restaurar solo4 zonas de daily tras comparar, y detener únicamente karen-browser-read.
+Conservar datos y credenciales privadas para recuperación administrada.
+
+Para restaurar datos de Browser, detener recolección con STOP externo y restaurar
+consentimientos/política antes de permitir consultas. Revisar revocaciones/borrados
+posteriores al backup; una copia antigua no debe reautorizar un dispositivo ni
+reintroducir recuerdos eliminados. No abrir el bancoBrowser mediante claves genéricas.
+Para retirar la capa, detener solo browser/browser-guardian, quitar rutas /browser/*
+y /browser-memory/* y sus overrides tras comparar respaldos; preservar PG/Hindsight.
+No aplicar gitreset, no copiar runtime completo ni retratos ajenos a servidores.
+
+### Pendientes reales
+
+1. Consentimiento y permisos Edge, provisión individual, historial real y calibración
+   de precisión/recurrencia; límites parciales siempre visibles. Una búsqueda aislada
+   nunca se convierte en preferencia confirmada.
+2. Consulta WhatsApp entrante auténtica y selección efectiva de herramienta por Karen.
+3. Contexto cruzado soporta hechos verificados con procedencia, pero conectores vivos
+   Gmail/calendario/WhatsApp/Obsidian/GitHub no alimentan automáticamente esa lista.
+4. Delegación aprobada a Aqua/Rebecca y recomendaciones espontáneas fuera de resúmenes:
+   no implementadas. No se les concede acceso directo al historial ni se envía nada.
+5. Life Observatory/Universal Registry no localizados en el alcance previo: panel
+   y descriptor existentes, sin fingir registro en un servicio no identificado.
+6. Restauración fuera del host, Firefox, Safari/iPhone/iPad reales pendientes.
+
+Reanudar desde aquí, Gitstatus y Obsidian; no repetir auditoría ni importar vault.
+Comando final de comprobación local desde runtime:
+`python -m unittest qa.test_browser_backup qa.test_browser_reader qa.test_browser_memory qa.test_browser_production qa.test_browser_companion qa.test_server_daily`
+y `node --test qa/test_browser_reader.mjs qa/test_browser_history.mjs qa/test_browser_privacy.mjs`.
+
 ## Retrospectiva y memoria documental — 2026-12-13
 
 Desplegado sobre la base3352fa2. Respaldo consistente:

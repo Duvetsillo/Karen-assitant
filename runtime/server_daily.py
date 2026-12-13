@@ -306,7 +306,7 @@ def cognitive(pool, advice, recent_farewells, session=None):
 
 
 def build(sources, failures, now, slot, history=(), feedback=(), recent=(), session=None,
-          memory=(), geography=None):
+          memory=(), geography=None, browser_hint=None):
     snapshot = normalize(sources, failures, now, slot)
     now = now.astimezone(TZ)
     chosen = select(snapshot, history, feedback, now, slot)
@@ -343,6 +343,13 @@ def build(sources, failures, now, slot, history=(), feedback=(), recent=(), sess
     section('⚠️ *Cruces de horario*', [left['title'] + ' (' + time_range(left) + ') / ' +
             right['title'] + ' (' + time_range(right) + ')' for left, right in chosen['conflicts']])
     section('💡 *Para tener presente*', [item['text'] for item in advice])
+    browser_hint_id = None
+    if (slot != 'night' and isinstance(browser_hint, dict) and
+            re.fullmatch('[0-9a-f]{64}', str(browser_hint.get('id', ''))) and
+            isinstance(browser_hint.get('text'), str) and 0 < len(browser_hint['text']) <= 250 and
+            browser_hint['id'] not in {row.get('browser_hint_id') for row in history}):
+        section('🔎 *Investigación digital autorizada*', [text(browser_hint['text'])])
+        browser_hint_id = browser_hint['id']
     if (not chosen['events'] and 'calendario' not in snapshot['failures']
             and not snapshot['invalid_events']):
         lines += ['', ('No veo compromisos extraordinarios en la agenda consultada para mañana.'
@@ -368,6 +375,7 @@ def build(sources, failures, now, slot, history=(), feedback=(), recent=(), sess
         if event['title'] + ': ' + time_range(event) not in message:
             raise ValueError('El resumen perdió un evento.')
     return {'message': message, 'snapshot': snapshot, 'greeting': greeting,
+            'browser_hint_id': browser_hint_id,
             'farewell': farewell if slot == 'night' else '', 'metrics': metrics,
             'recommendations': [item['id'] for item in advice],
             'communicated_events': [item['id'] for item in chosen['events']],
@@ -503,7 +511,13 @@ def scheduled(slot, secrets, store, job_id, now=None, morning=(7, 0), session=Fa
     started = time.monotonic()
     sources, failures = collect_sources(secrets, 'tomorrow' if slot == 'night' else 'today', now)
     collected = time.monotonic() - started
-    result = build(sources, failures, now, slot, history, feedback, recent, session, memory=store.contextual_memory())
+    try:
+        from browser_companion.reader import load_hint
+        browser_hint = load_hint() if slot != 'night' else None
+    except ImportError:
+        browser_hint = None  # Optional integration; existing briefings remain independent.
+    result = build(sources, failures, now, slot, history, feedback, recent, session,
+                   memory=store.contextual_memory(), browser_hint=browser_hint)
     # Expiry is rechecked after slow I/O/inference as well.
     if now + timedelta(seconds=time.monotonic() - started) > due + timedelta(minutes=45):
         return None

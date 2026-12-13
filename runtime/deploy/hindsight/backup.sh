@@ -10,5 +10,6 @@ test -s "backups/$stamp.dump.tmp"
 mv "backups/$stamp.dump.tmp" "backups/$stamp.dump"
 sha256sum "backups/$stamp.dump" > "backups/$stamp.dump.sha256"
 docker compose exec -T db pg_restore --list < "backups/$stamp.dump" > /dev/null
+python3 /opt/karen-hindsight/backup_browser.py "backups/$stamp.browser"
 # No automatic deletion. Copy verified dumps to a separately verified destination.
 printf '%s\n' "backups/$stamp.dump"

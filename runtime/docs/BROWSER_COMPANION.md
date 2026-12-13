@@ -1,5 +1,9 @@
 # Karen Browser Companion — incremento local verificado
 
+Estado actual posterior: [fase2 productiva](BROWSER_COMPANION_PHASE2.md).
+Este documento conserva la evidencia del piloto inicial; sus pendientes de
+despliegue y aislamiento se resolvieron parcialmente en la fase2 enlazada.
+
 Fecha:2026-12-13. Checkpoint inicial:e3e9582. Sin push ni despliegue.
 No instalado en perfiles personales ni activada navegación real.
 

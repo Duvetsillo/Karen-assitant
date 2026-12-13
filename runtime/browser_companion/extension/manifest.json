@@ -1,16 +1,36 @@
 {
   "manifest_version": 3,
   "name": "Karen Browser Companion",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Metadatos autorizados, filtrados localmente. Sin lectura de páginas ni navegación privada.",
   "minimum_chrome_version": "120",
   "incognito": "not_allowed",
-  "permissions": ["activeTab", "storage", "alarms"],
-  "optional_permissions": ["history", "bookmarks"],
-  "host_permissions": ["https://127.0.0.1/*"],
-  "optional_host_permissions": ["https://192.168.100.115/*"],
-  "background": {"service_worker": "worker.mjs", "type": "module"},
-  "action": {"default_popup": "popup.html", "default_title": "Karen: captura pausada hasta tu consentimiento"},
+  "permissions": [
+    "activeTab",
+    "storage",
+    "alarms"
+  ],
+  "optional_permissions": [
+    "history",
+    "bookmarks"
+  ],
+  "host_permissions": [
+    "https://127.0.0.1/*"
+  ],
+  "optional_host_permissions": [
+    "https://192.168.100.115/*"
+  ],
+  "background": {
+    "service_worker": "worker.mjs",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Karen: captura pausada hasta tu consentimiento"
+  },
   "options_page": "popup.html",
-  "content_security_policy": {"extension_pages": "script-src 'self'; object-src 'none'; connect-src https://127.0.0.1:8794 https://192.168.100.115:19443; base-uri 'none'"}
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src https://127.0.0.1:8794 https://192.168.100.115:19443; base-uri 'none'"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAppYg3ry07anDeMe5RukaNIDY3L5HuMgchmd9mDMJ+B2GM41Sv5egXVFeTN21mM9JfFLyENcKaJHdJH/NoHkC7qbENPqhYFT0f7s6cG9lvFkU8yp5nBOBOXh2zD6JrRQysjf4L9UHZhANYQawHXKPk8D5M8Z+QKF/gh881ZSSonyqBEIUIZ5vH0loIXcj1nEKYm0ti/go9CzBvT6Y73hkXKp4XNc9OmslN6Zft/BhIsRW6MyFzZquw8Z7jUXmizrLii1HZwulSZe0ksbkKKz/umoYCN2lpXIxFcxNx+LluOpWa6Q4apcnTXS8WmKT3W6SyII5yJ+qcMnV1M6X9yglEQIDAQAB"
 }
