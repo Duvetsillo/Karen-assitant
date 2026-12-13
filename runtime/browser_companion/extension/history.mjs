@@ -1,7 +1,7 @@
 // Read only through the supported History API. No raw URL or visit arrays persist.
 // A bounded scan can pause explicitly; it never claims complete coverage after a cap.
 export const MAX_PAGES = 5000;
-export const MAX_VISITS = 50000;
+export const MAX_VISITS_PER_SLICE = 1000;
 
 export async function visitUUID(device, visitId) {
   const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(device + ':visit:' + visitId)));
@@ -35,6 +35,7 @@ export async function scanSlice(job, api, device, filter, capacity = 100) {
     return {job: next, rows: []};
   }
   const completed = new Set(next.completed), rows = [];
+  let examined = 0;
   // Source IDs are local API cursors, not URLs or page content.
   const candidates = items.filter(item => !completed.has(String(item.id)));
   for (const item of candidates.slice(0, 50)) {
@@ -52,20 +53,17 @@ export async function scanSlice(job, api, device, filter, capacity = 100) {
       visit.visitTime === resume.time && visit.visitId.localeCompare(resume.visit) < 0) : visits;
     let processed = 0;
     for (const visit of remaining) {
-      if (next.produced >= MAX_VISITS) {
-        next.status = 'paused_limit'; next.notice = 'Límite50000 visitas: importación parcial, requiere revisión.'; break;
-      }
       const id = await visitUUID(device, visit.visitId);
       try { rows.push(filter({id, kind: 'history', url: item.url, title: item.title || '', at: new Date(visit.visitTime).toISOString()})); next.produced++; }
       catch { next.filtered++; }
-      processed++;
+      processed++; examined++;
       next.resume = {item: itemId, time: visit.visitTime, visit: visit.visitId};
-      if (rows.length >= capacity) break;
+      if (rows.length >= capacity || examined >= MAX_VISITS_PER_SLICE) break;
     }
     if (processed >= remaining.length) {
       completed.add(itemId); next.scanned++; next.resume = null;
     }
-    if (rows.length >= capacity || next.status !== 'running') break;
+    if (rows.length >= capacity || examined >= MAX_VISITS_PER_SLICE || next.status !== 'running') break;
   }
   next.completed = [...completed];
   if (next.status === 'running' && items.every(item => completed.has(String(item.id)))) {

@@ -65,3 +65,21 @@ test('large history splits into windows and preserves every page across boundari
   assert.equal(job.status,'complete');assert.equal(ids.size,pages.length);assert.ok(job.windowsDone>1);
   assert.equal(JSON.stringify(job).includes('https://'),false);
 });
+
+test('more than fifty thousand prior visits do not terminate an all-history job', async () => {
+  const job = newJob(0, now);job.produced=50000;
+  const api={search:async()=>[{id:'1',url:'https://docs.python.org/3/'}],
+    getVisits:async()=>[{visitId:'next',visitTime:now-10}]};
+  const result=await scanSlice(job,api,'device',filter);
+  assert.equal(result.job.produced,50001);assert.equal(result.job.status,'complete');
+});
+
+test('filtered visits still consume the bounded slice budget and resume', async () => {
+  const api={search:async()=>[{id:'1',url:'https://docs.python.org/3/'}],
+    getVisits:async()=>Array.from({length:1001},(_,i)=>({visitId:String(i),visitTime:now-i-1}))};
+  const rejectVisits = raw => {if(Date.parse(raw.at)!==now) throw Error('fixture excluded');return raw;};
+  const first=await scanSlice(newJob(0,now),api,'device',rejectVisits);
+  assert.equal(first.job.filtered,1000);assert.equal(first.job.status,'running');
+  const second=await scanSlice(first.job,api,'device',rejectVisits);
+  assert.equal(second.job.filtered,1001);assert.equal(second.job.status,'complete');
+});
