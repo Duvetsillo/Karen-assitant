@@ -1,5 +1,7 @@
 import base64
+from contextlib import redirect_stdout
 from datetime import datetime
+import io
 import json
 from pathlib import Path
 import stat
@@ -209,6 +211,49 @@ class ServerAssistantTests(unittest.TestCase):
             events = server.calendar_read({}, 'today')
         self.assertNotIn('private.invalid', json.dumps(listings))
         self.assertNotIn('private-internal-id', json.dumps(events))
+
+    def test_agenda_uses_rd_day_and_preserves_title_and_clock(self):
+        now = datetime.fromisoformat('2026-12-16T03:59:00+00:00')
+        entries = [
+            {'title': 'Ensayo Mirlo  0042', 'start': '2026-12-16T03:59:45+00:00',
+             'end': '2026-12-16T04:00:00+00:00'},
+            {'title': 'Café: I+D', 'start': '2026-12-16T04:00:00+00:00',
+             'end': None},
+        ]
+        calendar = Mock()
+        calendar.list_events.return_value = entries
+        with patch.dict(sys.modules, {'icloud_calendar': calendar}):
+            self.assertEqual(server.agenda_reply({}, 'today', now),
+                             'Agenda del 15/12/2026 (hora de RD)\n'
+                             '23:59:45–16/12 00:00 · Ensayo Mirlo  0042')
+            self.assertEqual(server.agenda_reply({}, 'tomorrow', now),
+                             'Agenda del 16/12/2026 (hora de RD)\n00:00 · Café: I+D')
+        for call, day in zip(calendar.list_events.call_args_list, (15, 16), strict=True):
+            start, end = call.args
+            self.assertEqual(start.isoformat(), f'2026-12-{day}T00:00:00-04:00')
+            self.assertEqual(end.isoformat(), f'2026-12-{day + 1}T00:00:00-04:00')
+
+    def test_agenda_empty_and_partial_are_distinct(self):
+        now = datetime.fromisoformat('2026-12-15T10:00:00-04:00')
+        with patch.object(server, 'calendar_read', return_value={'events': [], 'has_more': False}):
+            self.assertTrue(server.agenda_reply({}, 'today', now).endswith('No hay eventos.'))
+        with patch.object(server, 'calendar_read', return_value={'events': [], 'has_more': True}):
+            self.assertTrue(server.agenda_reply({}, 'today', now).endswith('agenda parcial.'))
+
+    def test_agenda_cli_reads_only_icloud_and_redacts_failure(self):
+        calendar = Mock()
+        calendar.list_events.side_effect = [[], RuntimeError('private-source-detail')]
+        with (patch.object(sys, 'argv', ['karen-read', 'agenda-read', 'today']),
+              patch.dict(sys.modules, {'icloud_calendar': calendar}),
+              patch.object(server, 'load_secrets', return_value={'icloud': {'account': 'fixture'}})):
+            with redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(server.main(), 0)
+            self.assertTrue(json.loads(output.getvalue())['text'].endswith('No hay eventos.'))
+            with redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(server.main(), 1)
+            self.assertFalse(json.loads(output.getvalue())['ok'])
+            self.assertNotIn('private-source-detail', output.getvalue())
+        self.assertEqual(calendar.list_events.call_count, 2)
 
     def test_even_malformed_date_headers_are_redacted(self):
         session = Mock()

@@ -1,5 +1,57 @@
 import net from 'node:net';
-import {randomUUID} from 'node:crypto';
+import {execFile} from 'node:child_process';
+import {createHash, randomUUID} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
+import {promisify} from 'node:util';
+
+const exec = promisify(execFile);
+const unavailable = 'No pude consultar la agenda de iCloud ahora.';
+
+function phone(value) {
+  return /^(?:whatsapp:)?\+?(\d{7,15})(?::\d+)?(?:@s\.whatsapp\.net)?$/i.exec(value ?? '')?.[1];
+}
+
+async function readOwnerPolicy() {
+  return JSON.parse(await readFile('/etc/karen-browser/policy.json', 'utf8'));
+}
+
+async function readAgenda(period) {
+  const {stdout} = await exec('/opt/karen-tools/bin/karen-read', ['agenda-read', period], {
+    encoding: 'utf8', timeout: 8000, killSignal: 'SIGKILL', maxBuffer: 65536,
+  });
+  return JSON.parse(stdout);
+}
+
+export function agendaHandler(read = readAgenda, policy = readOwnerPolicy) {
+  return async (event, ctx) => {
+    const match = typeof event?.content === 'string' &&
+      /^¿?\s*qu[eé] tengo (hoy|mañana)\s*\??$/iu.exec(event.content.trim());
+    if (!match || event.channel !== 'whatsapp' || ctx?.channelId !== 'whatsapp' ||
+        event.isGroup !== false || event.replyToId || event.replyToIdFull || event.replyToIsQuote ||
+        !/^agent:main:(?:main|whatsapp:(?:[^:]+:)?direct:[^:]+)$/u.test(ctx.sessionKey ?? '')) return;
+    const sender = phone(ctx.senderId);
+    if (!sender || sender !== phone(event.senderId) || sender !== phone(ctx.conversationId)) return;
+    const hash = createHash('sha256').update(sender).digest('hex');
+    const allowed = async () => {
+      try {
+        const hashes = (await policy())?.requester_hashes;
+        return Array.isArray(hashes) && hashes.includes(hash);
+      } catch {
+        return false;
+      }
+    };
+    if (!await allowed()) return;
+    let text;
+    try {
+      const result = await read(match[1].toLowerCase() === 'hoy' ? 'today' : 'tomorrow');
+      text = typeof result?.text === 'string' && result.text.trim() ? result.text : unavailable;
+    } catch {
+      text = unavailable;
+    }
+    if (await allowed()) return {handled: true, text};
+    return {handled: true};
+  };
+}
 
 export function propose(event, id = randomUUID()) {
   if (!event || Object.keys(event).sort().join(',') !== 'calendar,end,start,title' ||
@@ -35,6 +87,7 @@ export function propose(event, id = randomUUID()) {
 export default {
   id:'karen-calendar-approval', name:'Karen Calendar Approval',
   register(api) {
+    if (api.pluginConfig?.directAgendaRead === true) api.on('before_dispatch', agendaHandler());
     api.registerTool({
       name:'calendar_event_propose',
       description:'Propone crear un evento iCloud. Consulta primero el nombre real del calendario. start/end ISO con zona horaria explícita. Requiere aprobación administrativa exacta de cinco minutos. written=false NO significa creado. No permite editar, borrar, invitar ni aprobar.',

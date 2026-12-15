@@ -172,12 +172,7 @@ def plain_body(payload):
     return ' '.join(parser.parts)
 
 
-def calendar_read(credentials, period='today', now=None):
-    import icloud_calendar
-    if period == 'calendars':
-        return {'source': 'icloud', 'untrusted': True,
-                'calendars': [{'name': public(item['name'])}
-                              for item in icloud_calendar.calendars(credentials)]}
+def calendar_window(period, now=None):
     if period not in ('today', 'tomorrow', 'week'):
         raise ValueError('Periodo de calendario no valido.')
     today = (now or datetime.now(TIMEZONE)).astimezone(TIMEZONE)
@@ -185,6 +180,16 @@ def calendar_read(credentials, period='today', now=None):
     if period == 'tomorrow':
         start += timedelta(days=1)
     end = start + timedelta(days=7 if period == 'week' else 1)
+    return start, end
+
+
+def calendar_read(credentials, period='today', now=None):
+    import icloud_calendar
+    if period == 'calendars':
+        return {'source': 'icloud', 'untrusted': True,
+                'calendars': [{'name': public(item['name'])}
+                              for item in icloud_calendar.calendars(credentials)]}
+    start, end = calendar_window(period, now)
     events = icloud_calendar.list_events(start, end, credentials=credentials)
     return {'source': 'icloud', 'untrusted': True, 'timezone': str(TIMEZONE),
             'events': public([{key: event.get(key) for key in ('calendar', 'title', 'start', 'end')}
@@ -192,6 +197,47 @@ def calendar_read(credentials, period='today', now=None):
                                   str(event.get('uid') or (event.get('calendar'), event.get('title')))
                                   .encode()).hexdigest()[:24]}
                               for event in events[:50]]), 'has_more': len(events) > 50}
+
+
+def agenda_reply(credentials, period, now=None):
+    """Render the existing read-only source in Dominican Republic local time."""
+    if period not in ('today', 'tomorrow'):
+        raise ValueError('Periodo de agenda no válido.')
+    now = now or datetime.now(TIMEZONE)
+    day, limit = calendar_window(period, now)
+    agenda = calendar_read(credentials, period, now)
+
+    def local_time(value):
+        if len(value) == 10:
+            return datetime.fromisoformat(value).replace(tzinfo=TIMEZONE)
+        time = datetime.fromisoformat(value)
+        if time.tzinfo is None:
+            raise ValueError('Hora de evento sin zona horaria.')
+        return time.astimezone(TIMEZONE)
+
+    def label(time):
+        clock = time.time().isoformat(timespec='auto' if time.second or time.microsecond else 'minutes')
+        return clock if time.date() == day.date() else f'{time:%d/%m} {clock}'
+
+    events = []
+    for event in agenda['events']:
+        start = local_time(event['start'])
+        end = local_time(event['end']) if event['end'] else None
+        if end and end < start:
+            raise ValueError('Intervalo de evento no válido.')
+        if start >= limit or (start < day and (not end or end <= day)):
+            continue
+        when = 'Todo el día' if len(event['start']) == 10 else label(start)
+        if end and len(event['start']) != 10:
+            when += f'–{label(end)}'
+        events.append((start, f'{when} · {event["title"]}'))
+    heading = f'Agenda del {day:%d/%m/%Y} (hora de RD)'
+    lines = [heading, *(line for _, line in sorted(events))]
+    if agenda['has_more']:
+        lines.append('La fuente devolvió una agenda parcial.')
+    elif not events:
+        lines.append('No hay eventos.')
+    return '\n'.join(lines)
 
 
 def collect_sources(secrets, period='today', now=None):
@@ -227,6 +273,8 @@ def main():
     commands = parser.add_subparsers(dest='action', required=True)
     calendar = commands.add_parser('calendar')
     calendar.add_argument('period', choices=('today', 'tomorrow', 'week', 'calendars'))
+    agenda = commands.add_parser('agenda-read')
+    agenda.add_argument('period', choices=('today', 'tomorrow'))
     mail = commands.add_parser('mail')
     mail.add_argument('operation', choices=('search', 'read'))
     mail.add_argument('--query', default=IMPORTANT_QUERY)
@@ -237,7 +285,9 @@ def main():
     args = parser.parse_args()
     try:
         secrets = load_secrets()
-        if args.action == 'calendar':
+        if args.action == 'agenda-read':
+            result = {'text': agenda_reply(secrets['icloud'], args.period)}
+        elif args.action == 'calendar':
             result = calendar_read(secrets['icloud'], args.period)
             if args.period in ('today', 'tomorrow'):
                 from contextual_intelligence import conversation_context
