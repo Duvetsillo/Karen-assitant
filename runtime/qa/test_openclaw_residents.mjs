@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {allowed, command} from '../integrations/openclaw-residents/index.mjs';
@@ -37,4 +38,11 @@ test('bad, wrong-target or rejected response never impersonates a resident', asy
     assert.match(r.text, /^No pude consultar a Rebecca/);
   }
   assert.throws(() => command('other', policy));
+});
+
+test('declares both native slash aliases and activates when configured', () => {
+  const manifest = JSON.parse(readFileSync(
+    new URL('../integrations/openclaw-residents/openclaw.plugin.json', import.meta.url), 'utf8'));
+  assert.deepEqual(manifest.activation.onConfigPaths, ['plugins.entries.karen-resident-relay']);
+  assert.deepEqual(manifest.commandAliases, ['aqua', 'rebecca'].map(name => ({name, kind: 'runtime-slash'})));
 });
