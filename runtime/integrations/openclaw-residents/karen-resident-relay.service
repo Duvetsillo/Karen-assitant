@@ -1,0 +1,26 @@
+[Unit]
+Description=Private Karen resident text relay
+After=mindspace-guardian.service
+
+[Service]
+Type=simple
+DynamicUser=yes
+Group=karen
+RuntimeDirectory=karen-resident-relay
+RuntimeDirectoryMode=0750
+LoadCredential=guardian.token:/etc/mindspace/guardian.token
+ExecStart=/usr/bin/python3 /opt/karen-plugins/resident-relay/broker.py
+Restart=on-failure
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+MemoryMax=64M
+TasksMax=8
+UMask=0077
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictAddressFamilies=AF_UNIX AF_INET
+
+[Install]
+WantedBy=multi-user.target
