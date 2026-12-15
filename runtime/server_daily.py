@@ -306,7 +306,7 @@ def cognitive(pool, advice, recent_farewells, session=None):
 
 
 def build(sources, failures, now, slot, history=(), feedback=(), recent=(), session=None,
-          memory=(), geography=None, browser_hint=None):
+          memory=(), geography=None, browser_hint=None, announced=None):
     snapshot = normalize(sources, failures, now, slot)
     now = now.astimezone(TZ)
     chosen = select(snapshot, history, feedback, now, slot)
@@ -314,8 +314,9 @@ def build(sources, failures, now, slot, history=(), feedback=(), recent=(), sess
     prior_mail = [item for row in history for item in row['snapshot']['mail']]
     remembered = [*memory, *prior_mail]
     grouped = group_mail(chosen['mail'], remembered)
-    delivered = {(item.get('thread_key'), item.get('semantic_hash')) for item in prior_mail}
-    grouped = [item for item in grouped if (item['thread_key'], item['semantic_hash']) not in delivered]
+    delivered = dict(announced or {})
+    delivered.update((item.get('thread_key'), item.get('semantic_hash')) for item in prior_mail)
+    grouped = [item for item in grouped if delivered.get(item['thread_key']) != item['semantic_hash']]
     rejected = {row['item_id'] for row in feedback if row['action'] == 'reject'}
     contextual = recommendations(snapshot, grouped, now, geography if geography is not None else profile(), rejected) if slot != 'night' else []
     chosen['advice'] = (contextual + [item for item in chosen['advice'] if not item['id'].startswith('conflict:')])[:3]
@@ -334,12 +335,6 @@ def build(sources, failures, now, slot, history=(), feedback=(), recent=(), sess
     section('🔄 *Cambios desde el resumen anterior*', chosen['changes'])
     section('📧 *Correos importantes' + (' nuevos*' if history else '*'),
             [render_mail(item) for item in grouped])
-    if slot == 'morning':
-        current_threads = {item['thread_key'] for item in grouped}
-        section('📌 *Seguimientos pendientes de confirmar*', [
-            item['subject'] + ': falta tu confirmación de resolución; el estado anterior puede haber cambiado.'
-            for item in memory if item.get('status') != 'notice' and
-            item['thread_key'] not in current_threads][:3])
     section('⚠️ *Cruces de horario*', [left['title'] + ' (' + time_range(left) + ') / ' +
             right['title'] + ' (' + time_range(right) + ')' for left, right in chosen['conflicts']])
     section('💡 *Para tener presente*', [item['text'] for item in advice])
@@ -479,6 +474,20 @@ class DailyContext:
                 for result in [json.loads(row[0])] for item in result['snapshot']['mail']
                 if item['id'] in result.get('communicated_mail', [])}
 
+    def briefing_announced(self):
+        # Only confirmed sends count, including last week's briefings and alerts.
+        with self.connect() as db:
+            rows = db.execute("SELECT result_json FROM karen_daily_runs WHERE state='delivered' "
+                              "AND result_json IS NOT NULL ORDER BY started DESC LIMIT 200").fetchall()
+        latest = {}
+        for row in rows:
+            result = json.loads(row[0])
+            for item in result['snapshot']['mail']:
+                if (item['id'] in result.get('communicated_mail', ()) and
+                        item.get('thread_key') and item.get('semantic_hash')):
+                    latest.setdefault(item['thread_key'], item['semantic_hash'])
+        return latest
+
     def contextual_memory(self):
         from contextual_intelligence import recall
         with self.connect() as db:
@@ -517,7 +526,8 @@ def scheduled(slot, secrets, store, job_id, now=None, morning=(7, 0), session=Fa
     except ImportError:
         browser_hint = None  # Optional integration; existing briefings remain independent.
     result = build(sources, failures, now, slot, history, feedback, recent, session,
-                   memory=store.contextual_memory(), browser_hint=browser_hint)
+                   memory=store.contextual_memory(), browser_hint=browser_hint,
+                   announced=store.briefing_announced())
     # Expiry is rechecked after slow I/O/inference as well.
     if now + timedelta(seconds=time.monotonic() - started) > due + timedelta(minutes=45):
         return None

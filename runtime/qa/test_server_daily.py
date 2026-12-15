@@ -86,6 +86,15 @@ class DailyTests(unittest.TestCase):
         self.assertNotIn('Correo anterior', result['message'])
         self.assertIn('Nuevo correo', result['message'])
 
+    def test_announced_mail_is_suppressed_without_same_day_history(self):
+        mail = {'id': 'm1', 'subject': 'Aviso previo', 'threadId': 't1'}
+        data = sources([], [mail])
+        first = build(data)
+        item = first['snapshot']['mail'][0]
+        announced = {item['thread_key']: item['semantic_hash']}
+        self.assertNotIn('Aviso previo', build(data, announced=announced)['message'])
+        self.assertIn('Aviso previo', build(data, announced={item['thread_key']: 'old'})['message'])
+
     def test_elapsed_does_not_mean_completed_and_completion_is_explicit(self):
         data = sources([event('Examen', '09:00', '10:00')])
         result = build(data, 'midday', now=NOW.replace(hour=13))
