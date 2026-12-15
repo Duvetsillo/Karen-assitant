@@ -1,5 +1,11 @@
 # Karen — repositorio e integración del runtime
 
+## Comparación local de rutas — 2026-12-15
+
+Arnés aislado de seis tareas con datos sintéticos sobre el proxy y Ollama local.
+El [informe de rutas](runtime/docs/TASK_ROUTING_BENCHMARK.md) contiene el comando,
+las mediciones, el criterio de escalada y los límites de la prueba.
+
 ## Browser Companion local — 2026-12-13
 
 Extensión MV3 y panel /digital/ aditivos, no instalados en perfiles personales.
