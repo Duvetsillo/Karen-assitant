@@ -5,6 +5,9 @@
 Arnés aislado de seis tareas con datos sintéticos sobre el proxy y Ollama local.
 El [informe de rutas](runtime/docs/TASK_ROUTING_BENCHMARK.md) contiene el comando,
 las mediciones, el criterio de escalada y los límites de la prueba.
+Ruta directa de agenda preparada con la bandera apagada por defecto. Las
+pruebas sintéticas cubren hoy y mañana en RD, agenda vacía, fuente caída,
+medianoche y exclusión de peticiones de escritura.
 
 ## Browser Companion local — 2026-12-13
 

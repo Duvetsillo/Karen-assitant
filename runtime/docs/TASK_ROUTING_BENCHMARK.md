@@ -97,3 +97,30 @@ actual. La recomendación se limita a este caso y el arnés no instala la ruta.
 En el ensayo tardó 0,167 ms, frente a 12,51 s de la referencia 4B. El modelo
 conservó la hora, pero cambió «Ensayo Mirlo» por «un ensayo con Mirlo». Por
 reglas se conservó el título exacto en ambas pasadas.
+
+## Ruta de agenda preparada
+
+`plugins.entries.karen-calendar-approval.config.directAgendaRead` es una
+bandera booleana apagada por defecto. En OpenClaw con el hook
+[`before_dispatch`](https://docs.openclaw.ai/plugins/hooks/messages), la
+ruta reconoce «¿qué tengo hoy?» y «¿qué tengo mañana?» como consultas
+completas en el chat privado autorizado de Karen. Conserva la política
+vigente de propietarios. Las peticiones mixtas, citadas o de escritura
+continúan por el recorrido habitual.
+
+El hook llama una vez a `karen-read agenda-read` con `today` o `tomorrow`
+y devuelve el texto del lector sin inferencia. La lectura usa iCloud en
+modo de solo lectura. La fecha y horas se calculan en
+`America/Santo_Domingo`. Los títulos conservan su texto después del
+filtro de secretos existente. La respuesta distingue agenda vacía, agenda
+parcial y fuente caída.
+
+Verificación local con fixtures desde `runtime/`:
+
+```powershell
+python -B -m unittest qa.test_server_assistant qa.test_calendar_guardian qa.test_calendar_create
+node --test qa/test_openclaw_agenda.mjs qa/test_openclaw_residents.mjs
+```
+
+El cambio queda sin desplegar. La entrega por el Gateway instalado y la
+consulta a iCloud real están pendientes de aceptación en servidor.
