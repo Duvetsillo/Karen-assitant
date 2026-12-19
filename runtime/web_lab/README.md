@@ -1,6 +1,6 @@
 # Búsqueda local de Karen · 19 de diciembre de 2026
 
-Experimento aislado, sin registro en OpenClaw ni cambios del proxy. El punto de entrada es
+La cascada vigente y sus pruebas están en [ROUTER.md](ROUTER.md). El adaptador web aislado es
 `web_lab.route.local_turn(message)`. Sin `KAREN_WEB_LAB=1` devuelve None. El llamador
 conserva el flujo anterior para None y debe tratar Result.text como respuesta terminal de
 texto plano, sin volver a procesarla como instrucciones, comandos o memoria.
@@ -11,11 +11,9 @@ texto plano, sin volver a procesarla como instrucciones, comandos o memoria.
   en 127.0.0.1:18888, secreto efímero, logs Docker desactivados, ajustes y caché en tmpfs.
   Otros procesos locales pueden usar ese puerto. Las consultas públicas llegan a terceros
   que pueden registrar IP y términos. El laboratorio no impone una ACL a todo el equipo.
-- La ruta reconstruye la consulta desde un vocabulario cerrado en route.py. Acepta por
-  ejemplo «investiga Linux», «noticias NASA», «precio del oro hoy» y «horario del metro en RD».
-  No se pasan metadatos, remitente, historial ni texto libre. Los temas desconocidos se
-  rechazan en peticiones explícitas. Las conversaciones privadas conservan su ruta.
-  Ampliar TOPICS y PLACES requiere revisión. No es un detector universal de datos personales.
+- La consulta proviene del turno actual tras filtros de privacidad en policy.py.
+  El clasificador de router.py decide la ruta. El banco web simula memoria sin fuentes.
+  No usar local_turn como un segundo hook. Los filtros por patrones tienen límites.
 - Hasta cinco resultados únicos. Se conservan menos de tres si son los únicos útiles.
   Si ninguno alcanza 20 tokens se intenta una página, hasta dos redirecciones, 512 KiB
   de HTML, solo párrafos y 180 tokens por defecto (page_tokens de 0 a 240).
@@ -25,7 +23,7 @@ texto plano, sin volver a procesarla como instrucciones, comandos o memoria.
   los 32 s. Solo se reintenta una vez el transporte del buscador. Un motor bloqueado
   no impide usar los otros. Sin resultados útiles se indica el fallo o la ausencia
   de evidencia. No se intenta otra instancia pública.
-- El presupuesto de 900 tokens incluye instrucciones, consulta reconstruida, hora de
+- El presupuesto de 900 tokens incluye instrucciones, consulta filtrada, hora de
   America/Santo_Domingo, títulos, URLs y fragmentos. Se cuentan con el vocabulario
   verificado de Qwen3.5-4B. No se envían páginas completas. Hay 100 tokens de margen.
 - local_turn usa un selector extractivo de índices JSON en un futuro Ollama de laboratorio
@@ -85,7 +83,7 @@ distribución con `wsl --unregister KarenSearxLab19`. Este comando borra su cont
 Cerrar la terminal para retirar las variables locales. El directorio temporal contiene
 dependencias y métricas, sin cuerpos web. No hay migraciones ni servicios de arranque.
 
-## Evidencia local
+## Evidencia histórica de d9b8171, previa al router
 
 18 pruebas con vocabulario. Sin él se ejecutan 8 de transporte y se omiten 10.
 Docker 29.10.2, Compose 5.8.1. Se verificó el listener de Windows y el mapeo de Docker.
