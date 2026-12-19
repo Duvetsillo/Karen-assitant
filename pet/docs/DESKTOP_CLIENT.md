@@ -42,3 +42,22 @@ por separado conserva sus procesos y modelos. El worker heredado descarga su
 modelo mediante su propia caducidad. Verificar en la PC la liberación de
 VRAM, la ausencia de procesos huérfanos y el comportamiento tras iniciar sesión
 requiere la versión aprobada instalada.
+
+## Worker RTX para Windows
+
+`gpu-bridge/worker.py` y `windows_activity.py` son una actualización del worker
+local del supervisor existente. Conservan `127.0.0.1:11437`, bearer, `/health`,
+`/chat` y los marcadores `paused` y `stop`. La actualización se prepara aquí;
+arranque, túnel y credenciales del equipo siguen administrados por su instalación.
+
+La política del worker lee `policy.json` junto a sus scripts. Valores por defecto:
+90 s sin entrada, 18 % máximo de GPU, 3 900 MiB de VRAM y 2 048 MiB de RAM
+disponibles, y hasta 5 s de gracia al recibir `stop`. Windows reporta el uso del
+modo Direct3D de pantalla completa; también se aplica el rectángulo de pantalla
+completa, que puede incluir ventanas sin bordes. Si hay entrada o pantalla
+completa durante la generación, el worker corta la solicitud local.
+
+Hay una solicitud breve a la vez. Se admite Ollama cuando no tiene modelos
+residentes, y se solicita `keep_alive: 0` para la generación atribuida al worker.
+La prueba con simulación cubre autenticación, límites y rechazo. La recuperación
+real de recursos en Ollama tras romper una solicitud queda pendiente.
