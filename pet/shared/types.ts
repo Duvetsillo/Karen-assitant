@@ -85,6 +85,7 @@ export interface Settings extends IntroPreferences, MusicPreferences {
   ttsEngine: "system" | "local" | "fast" | "edge";
   voiceStyle: VoiceStyle;
   wakeWordEnabled: boolean;
+  bargeInEnabled: boolean;
   inputDevice: string;
   outputDevice: string;
   volume: number;

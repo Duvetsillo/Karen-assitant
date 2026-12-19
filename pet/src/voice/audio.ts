@@ -8,6 +8,8 @@ import { pcm16 } from './pcm';
 import { speechAudio } from './pipeline';
 import { expressionForReply } from '../../shared/expression';
 import { effectiveSettings } from '../../shared/settings';
+import { DictationPreview, turnSilence } from './dictation';
+import { stopVoiceCommand } from '../../shared/local-turn';
 
 export interface TtsEngine {
   synthesize(text: string, signal: AbortSignal): Promise<ArrayBuffer>;
@@ -40,6 +42,7 @@ export class AudioDirector {
   private stopRecording = false;
   private speechSeen = false;
   private silenceAt = 0;
+  private preview?: DictationPreview;
   private active = false;
   private kind: "microphone" | "system" | "voice" = "microphone";
   private status(phase: CaptureStatus["phase"]) {
@@ -67,6 +70,13 @@ export class AudioDirector {
     this.detector?.stop();
     this.detector = detector;
     await detector.start((command) => {
+      if (this.audio) {
+        if (useStore.getState().settings.bargeInEnabled && stopVoiceCommand(command)) {
+          this.cancel();
+          void bridge.abort().catch(report);
+        } else if (useStore.getState().settings.bargeInEnabled) detector.resume();
+        return;
+      }
       if (!this.audio && !this.recording && !this.processing) {
         this.detector?.pause();
         useStore.getState().transition("HAPPY", "Palabra clave detectada");
@@ -120,7 +130,7 @@ export class AudioDirector {
           if (raw > (this.kind === "system" ? 0.004 : 0.008)) {
             this.speechSeen = true;
             this.silenceAt = now;
-          } else if (this.kind === "microphone" && this.speechSeen && now - this.silenceAt > 1200)
+          } else if (this.kind === "microphone" && this.speechSeen && now - this.silenceAt > turnSilence(this.preview?.text ?? ''))
             this.recorder?.stop();
         }
       }
@@ -151,6 +161,8 @@ export class AudioDirector {
     // resumeWake rearms it; a stale rejection cannot turn off the new listener.
     this.detector?.pause();
     this.generation++;
+    this.preview?.cancel();
+    this.preview = undefined;
     this.speechController?.abort();
     this.speechController = undefined;
     this.stopRecording = true;
@@ -170,7 +182,8 @@ export class AudioDirector {
     if (!settings.voiceEnabled) { this.resumeWake(); return; }
     // Local cloning has a substantial per-clip cost. Use complete sentences and
     // the existing one-clip prefetch, instead of buffering a whole long reply.
-    const phrases = prerecorded ? [text] : settings.ttsEngine === 'local' ? speechPhrases(text, 240, 70, 40) : speechPhrases(text);
+    const phrases = prerecorded ? [text] : settings.ttsEngine === 'local' || settings.ttsEngine === 'fast'
+      ? speechPhrases(text, 240, 70, 40) : speechPhrases(text);
     if (!phrases.length) { this.resumeWake(); return; }
     useStore.setState({ expression: expressionForReply(text) });
     this.kind = "voice";
@@ -181,6 +194,8 @@ export class AudioDirector {
     try {
       useStore.getState().transition("THINKING", settings.ttsEngine==='local'?"Preparando voz original":"Preparando voz");
       this.status("preparing");
+      const requestedAt = performance.now();
+      let first = true;
       for await (const bytes of speechAudio(phrases, (phrase, signal) => prerecorded ? Promise.resolve(prerecorded.bytes) : this.tts.synthesize(phrase, signal), controller.signal)) {
         if (generation !== this.generation) return;
         this.context = new AudioContext();
@@ -215,11 +230,18 @@ export class AudioDirector {
         if (generation !== this.generation) return;
         await this.audio.play();
         if (generation !== this.generation) return;
+        if (first) {
+          performance.measure('karen:tts-first-audio', {start: requestedAt});
+          first = false;
+        }
         useStore.getState().transition("SPEAKING");
         this.status("speaking");
+        if (!prerecorded && settings.bargeInEnabled && settings.inputDevice && settings.outputDevice)
+          this.detector?.resume();
         this.meter();
         await playback;
         if (generation !== this.generation) return;
+        this.detector?.pause();
         // Keep ownership between phrases so another reply cannot overtake us.
         this.cleanup(false);
         useStore.getState().transition("THINKING", "Preparando voz original");
@@ -284,6 +306,9 @@ export class AudioDirector {
       this.analyser.fftSize = 512;
       this.context.createMediaStreamSource(stream).connect(this.analyser);
       const chunks: Blob[] = [];
+      const preview = new DictationPreview();
+      this.preview = preview;
+      const startedAt = performance.now();
       this.speechSeen = false;
       this.silenceAt = performance.now();
       this.recorder = new MediaRecorder(new MediaStream(stream.getAudioTracks()));
@@ -291,11 +316,21 @@ export class AudioDirector {
       this.recording = true;
       this.recorder.ondataavailable = (e) => {
         if (e.data.size) chunks.push(e.data);
+        if (recorder.state !== 'recording' || !this.speechSeen || generation !== this.generation) return;
+        preview.update(performance.now() - startedAt,
+          async signal => {
+            const audio = await pcm16(new Blob(chunks, {type: recorder.mimeType}));
+            signal.throwIfAborted();
+            return this.stt.transcribe(audio, signal);
+          },
+          partial => {
+            if (generation === this.generation && this.recording) useStore.getState().transition('LISTENING', partial);
+          });
       };
       this.recorder.onstop = () => {
-        void this.finishCapture(generation, new Blob(chunks, { type: recorder.mimeType || "audio/webm" }));
+        void this.finishCapture(generation, new Blob(chunks, { type: recorder.mimeType || "audio/webm" }), preview);
       };
-      this.recorder.start();
+      this.recorder.start(800);
       useStore.getState().transition("LISTENING");
       this.status("recording");
       stream.getAudioTracks().forEach(track => { track.onended = () => {
@@ -317,7 +352,7 @@ export class AudioDirector {
       useStore.getState().transition("ERROR");
     }
   }
-  private async finishCapture(generation: number, blob: Blob) {
+  private async finishCapture(generation: number, blob: Blob, preview = new DictationPreview()) {
     if (this.stopRecording || generation !== this.generation) return;
     this.recording = false;
     this.cleanup();
@@ -326,16 +361,25 @@ export class AudioDirector {
     this.status("transcribing");
     useStore.getState().transition("THINKING", "Transcribiendo en este equipo");
     try {
+      const stoppedAt = performance.now();
+      if (this.speechSeen) performance.measure('karen:vad-end', {start: this.silenceAt, end: stoppedAt});
+      await preview.stop(() => bridge.cancelTranscription?.() ?? Promise.resolve());
+      if (generation !== this.generation) return;
+      this.preview = undefined;
+      const startedAt = performance.now();
       const text = await this.stt.transcribe(
         await pcm16(blob),
         new AbortController().signal,
       );
       if (generation !== this.generation) return;
+      performance.measure('karen:stt-final', {start: startedAt});
       if (!text) {
         useStore.getState().transition("CONFUSED", "No se detectó voz");
         return;
       }
+      const sentAt = performance.now();
       await bridge.send(text);
+      performance.measure('karen:dispatch', {start: sentAt});
     } catch (e) {
       if (generation === this.generation) {
         report(e);

@@ -12,7 +12,7 @@ import {
   dialog,
   clipboard,
 } from "electron";
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Storage } from "./storage.js";
@@ -46,6 +46,7 @@ import type { ScreenActionProposal } from '../shared/types.js';
 import { performApprovedScreenAction } from './windows-actions.js';
 import { LoopbackRecorder } from "./loopback.js";
 import { DesktopControl, drainTurn, shutdownGrace } from './desktop-control.js';
+import { localTurn } from '../shared/local-turn.js';
 import {
   PET_STATES,
   type DesktopEvent,
@@ -59,7 +60,9 @@ import {
 
 const here = dirname(fileURLToPath(import.meta.url));
 const qa = process.argv.includes("--qa");
+const desktopClient = process.argv.includes('--desktop-client');
 if (qa) app.setPath("userData", resolve(process.env.KAREN_QA_PROFILE || ".qa-profile"));
+else if (desktopClient) app.setPath('userData', join(app.getPath('userData'), 'desktop-client'));
 const desktopControl = new DesktopControl(
   app.getPath('userData'),
   !qa && process.platform === 'win32' && process.env.LOCALAPPDATA
@@ -543,7 +546,7 @@ function updateSettings(patch: Partial<Settings>, fromCore = false) {
   pet?.setAlwaysOnTop(effectiveSettings(saved).alwaysOnTop, "floating");
   pet?.setOpacity(1);
   resizePet();
-  if (before.autoStart !== saved.autoStart && !qa)
+  if (before.autoStart !== saved.autoStart && !qa && !desktopClient)
     app.setLoginItemSettings({
       openAtLogin: saved.autoStart,
       path: app.getPath("exe"),
@@ -597,7 +600,9 @@ function handle(name: string, callback: (...args: unknown[]) => unknown) {
 }
 async function ready() {
   try {
+    mkdirSync(app.getPath('userData'), {recursive: true});
     storage = new Storage(app.getPath("userData"));
+    if (desktopClient && storage.settings.ttsEngine === 'edge') storage.saveSettings({ttsEngine: 'fast'});
   } catch {
     app.quit();
     throw new Error(
@@ -606,7 +611,7 @@ async function ready() {
   }
   try { await desktopControl.listen(closeDesktop); }
   catch { log('warn', 'Control local', 'No se pudo iniciar el comando local de cierre.'); }
-  try {
+  if (!desktopClient) try {
     initiative=new InitiativeService(app.getPath('userData'),(snapshot,notice)=>{
       emit({type:'initiative',snapshot,notice});
       if(notice && storage.settings.initiativeSpeak && effectiveSettings(storage.settings).voiceEnabled){
@@ -641,13 +646,13 @@ async function ready() {
     app.isPackaged ? join(process.resourcesPath, "app.asar.unpacked/python/loopback.py") : join(here, "../../python/loopback.py"),
     value => emit({ type: "energy", value }),
   );
-  if ((!qa || process.argv.includes('--qa-core')) && process.env.KAREN_CORE_DB) {
+  if (!desktopClient && (!qa || process.argv.includes('--qa-core')) && process.env.KAREN_CORE_DB) {
     try { coreStore = new CoreStore(process.env.KAREN_CORE_DB, process.env.KAREN_TASKS_DB); }
     catch { log('warn', 'Karen Core', 'Archivo compartido no disponible; revisa KAREN_CORE_DB.'); }
   }
   // Installed shortcuts do not inherit a development terminal's environment.
   // Reuse only existing stores in the explicitly configured local resource root.
-  if(!qa&&!coreStore&&storage.settings.voiceRoot){
+  if(!desktopClient&&!qa&&!coreStore&&storage.settings.voiceRoot){
     const database=join(storage.settings.voiceRoot,'.private','conversations.sqlite3');
     const tasks=join(storage.settings.voiceRoot,'.private','karen-tasks.sqlite3');
     if(existsSync(database)){
@@ -669,9 +674,9 @@ async function ready() {
   const modelArbiter=new MicrophoneArbiter(modelPython,
     app.isPackaged?join(process.resourcesPath,'app.asar.unpacked/python/core_resource.py'):join(here,'../../python/core_resource.py'),
     ()=>{void gateway?.abort();log('error','Modelos','Se perdió la propiedad de la inferencia.');},'inference');
-  modelManager=qa&&!process.argv.includes('--qa-models')?undefined:new LocalModelManager(()=>storage.settings,()=>storage.localModelEndpoint(),modelPython,
+  modelManager=desktopClient || (qa&&!process.argv.includes('--qa-models'))?undefined:new LocalModelManager(()=>storage.settings,()=>storage.localModelEndpoint(),modelPython,
     app.isPackaged?join(process.resourcesPath,'app.asar.unpacked/python/model_manager.py'):join(here,'../../python/model_manager.py'),modelArbiter);
-  gateway = new OpenClawAdapter(storage, emitGateway, log, coreStore, modelManager);
+  gateway = new OpenClawAdapter(storage, emitGateway, log, coreStore, modelManager, desktopClient);
   const area = screen.getPrimaryDisplay().workArea;
   let bounds = {
     x: area.x + area.width - 410,
@@ -893,6 +898,13 @@ async function ready() {
   handle("disconnect", () => gateway.disconnect());
   handle("send", async (value, images) => {
     if (typeof value !== "string") throw new Error("Mensaje inválido.");
+    if (desktopClient) {
+      const answer = localTurn(value);
+      if (answer === null) { stopPerception(); return; }
+      emit({type: 'chat', message: {id: randomUUID(), role: 'assistant', text: answer}, final: true, speak: false});
+      if (storage.settings.voiceEnabled) emit({type: 'voice-speak', text: answer});
+      return;
+    }
     lastInteraction=Date.now();cancelInitiativeSpeech();
     const noImages = !Array.isArray(images) || images.length === 0;
     const music = noImages ? musicCommand(value) : undefined;
@@ -1126,7 +1138,7 @@ async function ready() {
     "Windows",
     `Electron ${process.versions.electron}; transparencia, bandeja y atajo inicializados.`,
   );
-  if (!qa) void gateway.connect();
+  if (!qa || desktopClient) void gateway.connect();
   if (process.argv.includes("--settings") || qa || !storage.hasCredential()) openSettings();
 }
 if (desktopControl.closed || !app.requestSingleInstanceLock()) app.quit();

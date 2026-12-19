@@ -61,3 +61,35 @@ Hay una solicitud breve a la vez. Se admite Ollama cuando no tiene modelos
 residentes, y se solicita `keep_alive: 0` para la generación atribuida al worker.
 La prueba con simulación cubre autenticación, límites y rechazo. La recuperación
 real de recursos en Ollama tras romper una solicitud queda pendiente.
+
+## Perfil temporal y voz
+
+Inicia Electron con `--desktop-client` para usar un perfil separado,
+`desktop-client` dentro del perfil de Karen. Desde el código compilado:
+
+```powershell
+$env:KAREN_PROJECT_ROOT = 'C:\karen'
+npm exec -- electron . --desktop-client --settings
+node scripts/desktop-control.cjs shutdown "$env:APPDATA/karen-desktop-pet/desktop-client"
+```
+
+El adaptador de ese perfil no abre el Gateway de OpenClaw, archivos SQLite del
+Core ni inferencia local de chat. La hora y la interrupción se resuelven en la
+PC. Otras preguntas reciben un estado explícito hasta disponer del contrato
+sin persistencia. Las preferencias de voz y el perfil histórico permanecen
+separados. Configura el FIFINE y los audífonos en Ajustes → Voz.
+
+La transcripción muestra hipótesis parciales en dictados largos y envía solo
+la transcripción final. La espera de silencio usa puntuación y conectores como
+señales limitadas. Los motores locales preparan una frase a la vez en paralelo
+con la reproducción anterior. El interruptor de interrupción acepta
+«Karen, para» durante TTS con entrada y salida explícitas. La efectividad de
+AEC y la escucha durante reproducción se validan con el equipo físico.
+
+La línea base sintética reutilizó los modelos ya instalados. Kokoro CPU produjo
+WAV neutro de 4,51 s en 5 432 ms en frío y WAV sereno de 4,79 s en 1 954 ms con
+el worker caliente. Faster-Whisper Small CPU transcribió el WAV sereno en
+6 042 ms en frío y 2 320 ms en caliente. Son tiempos de respuesta del worker.
+La memoria del launcher no representa la del proceso hijo de inferencia.
+El renderer mide fin de actividad, STT final, despacho y primer audio en
+Performance. Cola, primer token y generación dependerán de telemetría del Core.
