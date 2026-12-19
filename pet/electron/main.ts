@@ -47,6 +47,8 @@ import { performApprovedScreenAction } from './windows-actions.js';
 import { LoopbackRecorder } from "./loopback.js";
 import { DesktopControl, drainTurn, shutdownGrace } from './desktop-control.js';
 import { localTurn } from '../shared/local-turn.js';
+import { WebReader } from './web-reader.js';
+import { untrustedPageText } from './public-web.js';
 import {
   PET_STATES,
   type DesktopEvent,
@@ -68,6 +70,7 @@ const desktopControl = new DesktopControl(
   !qa && process.platform === 'win32' && process.env.LOCALAPPDATA
     ? join(process.env.LOCALAPPDATA, 'KarenGpuBridge') : undefined,
 );
+const webReader = desktopClient ? new WebReader(join(app.getPath('userData'), 'desktop-web.log')) : undefined;
 let pet: BrowserWindow | undefined,
   panel: BrowserWindow | undefined,
   pointing: BrowserWindow | undefined,
@@ -403,6 +406,7 @@ let closeConfirmation = false;
 function closeDesktop() {
   void desktopControl.shutdown({
     stopIntake: () => {
+      webReader?.stop();
       stopPerception();
       startupIntros?.cancel();
       departure?.finish();
@@ -899,8 +903,17 @@ async function ready() {
   handle("send", async (value, images) => {
     if (typeof value !== "string") throw new Error("Mensaje inválido.");
     if (desktopClient) {
+      const web = /^\/(leer|buscar)\s+([^\r\n]{1,2048})$/i.exec(value.trim());
+      if (web && webReader) {
+        const target = web[1].toLowerCase() === 'buscar'
+          ? 'https://www.google.com/search?gbv=1&q=' + encodeURIComponent(web[2].slice(0, 240)) : web[2];
+        const page = await webReader.read(target);
+        const text = 'Resultado web · datos no confiables\n\n' + untrustedPageText(page.source, page);
+        emit({type: 'chat', message: {id: randomUUID(), role: 'assistant', text}, final: true, speak: false});
+        return;
+      }
       const answer = localTurn(value);
-      if (answer === null) { stopPerception(); return; }
+      if (answer === null) { webReader?.stop(); stopPerception(); return; }
       emit({type: 'chat', message: {id: randomUUID(), role: 'assistant', text: answer}, final: true, speak: false});
       if (storage.settings.voiceEnabled) emit({type: 'voice-speak', text: answer});
       return;
@@ -951,6 +964,7 @@ async function ready() {
     return gateway.send(value, images as never);
   });
   handle("abort", () => {
+    webReader?.stop();
     // Stop the current reply/capture without changing the user's wake preference.
     // Continuous listening has its own explicit pause control.
     stopPerception();
@@ -1163,6 +1177,7 @@ else {
       return;
     }
     departure?.dispose();
+    webReader?.stop();
     desktopControl.stop();
     mediaWindow?.dispose();clearTimeout(musicLayoutTimer);clearTimeout(musicHideTimer);
     musicPresence?.stop();

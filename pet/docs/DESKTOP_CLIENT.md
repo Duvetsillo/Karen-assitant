@@ -93,3 +93,24 @@ el worker caliente. Faster-Whisper Small CPU transcribió el WAV sereno en
 La memoria del launcher no representa la del proceso hijo de inferencia.
 El renderer mide fin de actividad, STT final, despacho y primer audio en
 Performance. Cola, primer token y generación dependerán de telemetría del Core.
+
+## Navegación de solo lectura
+
+En el perfil temporal, `/buscar términos` consulta la búsqueda pública y
+`/leer https://dominio/ruta` extrae el texto visible de una página HTTPS. Cada
+operación abre una sesión Chromium nueva en memoria y una ventana sin acceso al
+bridge del Pet. Los resultados se presentan como datos web no confiables. Este
+perfil no los envía a un modelo, ejecuta sus instrucciones ni abre sus enlaces.
+
+El límite por lectura es una página, 70 solicitudes HTTPS GET/HEAD, 12 MiB de
+tráfico y 12 s. Se restringen redirecciones, formularios, descargas, ventanas
+nuevas, permisos y acceso a redes privadas. El proxy de loopback resuelve y
+conecta directamente a una dirección IPv4 pública validada. HTTPS conserva la
+validación normal de certificados del navegador. El registro guarda la fecha y
+el origen, omitiendo rutas y consultas por privacidad. Páginas que requieren
+inicio de sesión, CAPTCHA, IPv6 exclusivo o redirecciones pueden quedar
+inaccesibles.
+
+Verificación después del build: `node scripts/desktop-client-smoke.cjs --public`.
+Usa un perfil desechable, carga una página local con texto inyectado por
+JavaScript, comprueba una lectura HTTPS pública y cierra el Pet por su CLI.
