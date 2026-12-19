@@ -1,6 +1,6 @@
 const { _electron: electron } = require('@playwright/test');
 const assert = require('node:assert/strict');
-const {spawnSync} = require('node:child_process');
+const {spawn, spawnSync} = require('node:child_process');
 const {mkdtempSync, readFileSync, existsSync, rmSync, writeFileSync} = require('node:fs');
 const {tmpdir} = require('node:os');
 const {join, resolve} = require('node:path');
@@ -18,13 +18,18 @@ async function smoke() {
   const env = {...process.env, KAREN_QA_PROFILE: profile, KAREN_CORE_DB: join(profile, 'protected.sqlite')};
   delete env.ELECTRON_RUN_AS_NODE;
   writeFileSync(join(profile, 'settings.json'), JSON.stringify({introEnabled: false, voiceEnabled: false}));
-  const app = await electron.launch({args: [resolve(__dirname, '..'), '--qa', '--desktop-client'], env});
+  const args = [resolve(__dirname, '..'), '--qa', '--desktop-client'];
+  if (process.env.KAREN_TEST_VOICE_ROOT) args.push('--voice-root=' + process.env.KAREN_TEST_VOICE_ROOT);
+  const app = await electron.launch({args, env});
   const child = app.process();
+  const executable = child.spawnfile;
   try {
     const window = await app.firstWindow();
     await window.waitForFunction(() => typeof window.karen?.snapshot === 'function');
     const snapshot = await window.evaluate(() => window.karen.snapshot());
     assert.equal(snapshot.connection.state, 'disconnected');
+    if (process.env.KAREN_TEST_VOICE_ROOT)
+      assert.equal(resolve(snapshot.settings.voiceRoot), resolve(process.env.KAREN_TEST_VOICE_ROOT));
     assert.equal(existsSync(env.KAREN_CORE_DB), false);
     await app.evaluate(({dialog}) => {
       dialog.showMessageBox = async (...args) => {
@@ -56,6 +61,16 @@ async function smoke() {
       await window.evaluate(url => window.karen.send('/leer ' + url), target);
       const audit = readFileSync(join(profile, 'desktop-web.log'), 'utf8').trim().split('\n').map(JSON.parse);
       assert(audit.some(row => row.origin === new URL(target).origin));
+      const found = await window.evaluate(async () => {
+        let text;
+        const off = window.karen.event(event => { if (event.type === 'chat') text = event.message.text; });
+        try {
+          await window.karen.send('/buscar CesiumJS');
+          return text;
+        } finally { off(); }
+      });
+      assert.match(found, /(?:wikipedia\.org\/wiki\/CesiumJS|cesium\.com|CesiumGS)/i);
+      console.log('Búsqueda pública verificada con un resultado de CesiumJS.');
     }
     if (process.argv.includes('--globe')) {
       console.log('GPU total antes del globo:', gpu());
@@ -90,6 +105,17 @@ async function smoke() {
     const repeated = spawnSync(process.execPath, [join(__dirname, 'desktop-control.cjs'), 'shutdown', profile],
       {encoding: 'utf8', env});
     assert.equal(repeated.status, 0, repeated.stderr);
+    const relaunch = spawn(executable, args, {env, windowsHide: true, stdio: 'ignore'});
+    const stopped = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        relaunch.kill();
+        reject(new Error('El marcador no bloqueó el arranque del Pet.'));
+      }, 6000);
+      relaunch.once('error', error => { clearTimeout(timer); reject(error); });
+      relaunch.once('exit', status => { clearTimeout(timer); resolve(status); });
+    });
+    assert.equal(stopped, 0);
+    assert.equal(existsSync(join(profile, 'desktop-control.json')), false);
     if (process.argv.includes('--globe')) {
       const listening = () => new Promise(resolve => {
         const socket = connect(4173, '127.0.0.1', () => { socket.destroy(); resolve(true); });

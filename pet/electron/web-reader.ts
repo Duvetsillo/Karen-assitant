@@ -76,6 +76,26 @@ export class WebReader {
 
   stop() { this.controller?.abort(); }
 
+  async search(query: string) {
+    const term = encodeURIComponent(query.trim().slice(0, 240));
+    const general = await this.read('https://www.google.com/search?gbv=1&q=' + term);
+    if (general.text.trim() && !/unusual traffic|captcha|enable javascript|enable JavaScript/i.test(general.text))
+      return general;
+    const fallback = await this.read('https://en.wikipedia.org/w/api.php?action=opensearch&format=json&limit=5&search=' + term);
+    const rows: unknown = JSON.parse(fallback.text);
+    if (!Array.isArray(rows) || !Array.isArray(rows[1]) || !Array.isArray(rows[3]))
+      throw new Error('La búsqueda pública no devolvió resultados utilizables.');
+    const titles: unknown[] = rows[1];
+    const links: unknown[] = rows[3];
+    const text = titles.slice(0, 5).flatMap((title, index) => {
+      const link = links[index];
+      if (typeof title !== 'string' || typeof link !== 'string' || !link.startsWith('https://en.wikipedia.org/wiki/'))
+        return [];
+      return ['- ' + title.slice(0, 120) + ' · ' + link.slice(0, 400)];
+    }).join('\n');
+    return {source: fallback.source, title: 'Búsqueda alternativa en Wikipedia', text: text || 'Sin resultados.'};
+  }
+
   async read(input: string) {
     if (this.controller) throw new Error('El lector ya está ocupado.');
     const url = publicUrl(input);

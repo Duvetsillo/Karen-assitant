@@ -76,6 +76,11 @@ npm exec -- electron . --desktop-client --settings
 node scripts/desktop-control.cjs shutdown "$env:APPDATA/karen-desktop-pet/desktop-client"
 ```
 
+El acceso directo manual **Karen - Perfil temporal** se crea con
+`.\scripts\create-desktop-shortcut.ps1 -VoiceRoot C:\karen` después del build.
+Apunta al perfil temporal y ofrece su carpeta de voz existente. El inicio de
+sesión de Windows y el acceso directo histórico conservan su configuración.
+
 El adaptador de ese perfil no abre el Gateway de OpenClaw, archivos SQLite del
 Core ni inferencia local de chat. La hora y la interrupción se resuelven en la
 PC. Otras preguntas reciben un estado explícito hasta disponer del contrato
@@ -97,6 +102,20 @@ La memoria del launcher no representa la del proceso hijo de inferencia.
 El renderer mide fin de actividad, STT final, despacho y primer audio en
 Performance. Cola, primer token y generación dependerán de telemetría del Core.
 
+### Motores evaluados como candidatos
+
+| Motor | Soporte documentado | Evidencia en esta PC |
+| --- | --- | --- |
+| Kokoro ONNX | Ejecución local con ONNX. Motor MIT. Modelo Kokoro-82M publicado con Apache-2.0. [Motor](https://github.com/thewh1teagle/kokoro-onnx) · [Modelo](https://huggingface.co/hexgrad/Kokoro-82M) | CPU, voz española original de esta configuración y dos muestras sintéticas. Acento y naturalidad pendientes de valoración auditiva. |
+| Piper actual | Motor local GPL-3.0. La voz y el acento dependen del modelo y su licencia. [Motor](https://github.com/OHF-Voice/piper1-gpl) | No disponible en el entorno de voz; latencia y memoria sin medir. |
+| MeloTTS | MIT, español y ruta CPU documentada. [Proyecto](https://github.com/myshell-ai/MeloTTS) | Sin medición local. |
+| Chatterbox Multilingual | MIT en el repositorio. Publica un modelo para español latino. [Proyecto](https://github.com/resemble-ai/chatterbox) | Sin medición local de CPU, GPU ni licencia del artefacto que se elegiría. |
+| OpenVoice V2 | MIT y soporte nativo de español. Incluye conversión de timbre. [Proyecto](https://github.com/myshell-ai/OpenVoice) | Sin medición local. La referencia y su consentimiento serían parte de la selección si se elige. |
+
+Windows SAPI solo expuso David y Zira, ambos `en-US`, durante el inventario.
+Los candidatos restantes se compararán con las mismas frases cuando sus
+modelos estén disponibles. La evaluación usa timbres propios o autorizados.
+
 ## Navegación de solo lectura
 
 En el perfil temporal, `/buscar términos` consulta la búsqueda pública y
@@ -105,8 +124,9 @@ operación abre una sesión Chromium nueva en memoria y una ventana sin acceso a
 bridge del Pet. Los resultados se presentan como datos web no confiables. Este
 perfil no los envía a un modelo, ejecuta sus instrucciones ni abre sus enlaces.
 
-El límite por lectura es una página, 70 solicitudes HTTPS GET/HEAD, 12 MiB de
-tráfico y 12 s. Se restringen redirecciones, formularios, descargas, ventanas
+El límite por página es 70 solicitudes HTTPS GET/HEAD, 12 MiB de tráfico y
+12 s. La búsqueda general recurre al índice de Wikipedia cuando no recibe
+resultados legibles. Se restringen redirecciones, formularios, descargas, ventanas
 nuevas, permisos y acceso a redes privadas. El proxy de loopback resuelve y
 conecta directamente a una dirección IPv4 pública validada. HTTPS conserva la
 validación normal de certificados del navegador. El registro guarda la fecha y

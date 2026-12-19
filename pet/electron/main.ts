@@ -13,7 +13,7 @@ import {
   clipboard,
 } from "electron";
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Storage } from "./storage.js";
 import { OpenClawAdapter } from "./gateway.js";
@@ -65,6 +65,7 @@ import {
 const here = dirname(fileURLToPath(import.meta.url));
 const qa = process.argv.includes("--qa");
 const desktopClient = process.argv.includes('--desktop-client');
+const desktopVoiceRoot = process.argv.find(argument => argument.startsWith('--voice-root='))?.slice('--voice-root='.length);
 if (qa) app.setPath("userData", resolve(process.env.KAREN_QA_PROFILE || ".qa-profile"));
 else if (desktopClient) app.setPath('userData', join(app.getPath('userData'), 'desktop-client'));
 const desktopControl = new DesktopControl(
@@ -613,6 +614,9 @@ async function ready() {
     mkdirSync(app.getPath('userData'), {recursive: true});
     storage = new Storage(app.getPath("userData"));
     if (desktopClient && storage.settings.ttsEngine === 'edge') storage.saveSettings({ttsEngine: 'fast'});
+    if (desktopClient && !storage.settings.voiceRoot && desktopVoiceRoot && isAbsolute(desktopVoiceRoot) &&
+        existsSync(join(desktopVoiceRoot, 'voice-runtime', 'Scripts', 'python.exe')))
+      storage.saveSettings({voiceRoot: resolve(desktopVoiceRoot)});
   } catch {
     app.quit();
     throw new Error(
@@ -920,9 +924,7 @@ async function ready() {
       }
       const web = /^\/(leer|buscar)\s+([^\r\n]{1,2048})$/i.exec(value.trim());
       if (web && webReader) {
-        const target = web[1].toLowerCase() === 'buscar'
-          ? 'https://www.google.com/search?gbv=1&q=' + encodeURIComponent(web[2].slice(0, 240)) : web[2];
-        const page = await webReader.read(target);
+        const page = web[1].toLowerCase() === 'buscar' ? await webReader.search(web[2]) : await webReader.read(web[2]);
         const text = 'Resultado web · datos no confiables\n\n' + untrustedPageText(page.source, page);
         emit({type: 'chat', message: {id: randomUUID(), role: 'assistant', text}, final: true, speak: false});
         return;
