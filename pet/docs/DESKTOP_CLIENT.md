@@ -7,7 +7,8 @@ general y el Core clásico quedan fuera de esa configuración.
 
 ## Cierre completo
 
-En el menú contextual del Pet o de la bandeja, usa **Cerrar Karen por completo**.
+En Ajustes → Presencia, el menú contextual del Pet o la bandeja, usa **Cerrar
+Karen por completo**.
 El diálogo enfoca **Cancelar** y Escape también cancela. El menú separado
 **Salir de Karen** mantiene la despedida y el cierre habitual del Pet.
 
@@ -35,6 +36,8 @@ de control escucha en un puerto efímero de loopback y usa una credencial
 aleatoria por instancia. El archivo de control queda en el perfil de Windows;
 no se comparte ni se usa un perfil de red. El comando puede recibir un perfil
 explícito como segundo argumento para pruebas.
+Si el Pet ya está cerrado, la CLI registra el mismo marcador y solicita la
+parada del puente instalado. Ejecuta la CLI desde el árbol ya compilado.
 
 Esta primera entrega se verifica en un perfil temporal. El puente instalado
 puede tardar hasta su intervalo de sondeo en consumir `stop`. Ollama instalado
@@ -114,3 +117,31 @@ inaccesibles.
 Verificación después del build: `node scripts/desktop-client-smoke.cjs --public`.
 Usa un perfil desechable, carga una página local con texto inyectado por
 JavaScript, comprueba una lectura HTTPS pública y cierra el Pet por su CLI.
+
+## God’s Eye View
+
+Instalación auxiliar con Node 24, fijada al commit
+`10c6918f1e6e2d5b3bb99e9d59ab9e58b9ab0351`. Ubicación predeterminada en
+Windows: `%LOCALAPPDATA%\KarenDesktopApps\gods-eye-view`. El Pet comprueba
+el hash y que el código versionado no tenga cambios. Desde el checkout fijado:
+
+```powershell
+$env:PUPPETEER_SKIP_DOWNLOAD = 'true'
+npm ci
+npm run doctor
+```
+
+El globo usa Chromium de Electron. El Pet inicia Vite en `127.0.0.1:4173` y
+ejecuta el MCP por stdio. Usa **Abre el globo**, **Llévame a Santo Domingo**,
+**Activa la capa de sismos** o **Próximo pase de ISS sobre Santo Domingo**.
+El mapa se abre en una ventana propia. El perfil bloquea el micrófono y las
+rutas integradas de OpenAI, Gemini y Realtime. Los resultados de pases se
+leen con el motor de voz del Pet si está habilitado. La fase fue probada
+con el mapa y los datos públicos sin claves. Las licencias de las capas se
+mantienen según los proveedores. Véase el
+[inventario de fuentes](https://github.com/bilawalsidhu/gods-eye-view/blob/10c6918f1e6e2d5b3bb99e9d59ab9e58b9ab0351/DATA_SOURCES.md).
+
+La prueba nativa con WebGL 2 abrió Santo Domingo, aplicó la capa y obtuvo un
+pase de ISS con hora y elevación. El cierre por CLI liberó el puerto 4173.
+Muestreo de VRAM total: 1 650 MiB antes, 1 692 MiB con la vista y 1 558 MiB
+después. Los valores incluyen los procesos ajenos a Karen.

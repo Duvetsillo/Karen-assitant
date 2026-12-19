@@ -49,6 +49,8 @@ import { DesktopControl, drainTurn, shutdownGrace } from './desktop-control.js';
 import { localTurn } from '../shared/local-turn.js';
 import { WebReader } from './web-reader.js';
 import { untrustedPageText } from './public-web.js';
+import { DesktopGlobe } from './globe.js';
+import { globeCommand } from '../shared/globe-command.js';
 import {
   PET_STATES,
   type DesktopEvent,
@@ -71,6 +73,9 @@ const desktopControl = new DesktopControl(
     ? join(process.env.LOCALAPPDATA, 'KarenGpuBridge') : undefined,
 );
 const webReader = desktopClient ? new WebReader(join(app.getPath('userData'), 'desktop-web.log')) : undefined;
+const globeRoot = process.env.KAREN_GLOBE_ROOT ||
+  (process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, 'KarenDesktopApps', 'gods-eye-view') : undefined);
+const globe = desktopClient && globeRoot ? new DesktopGlobe(globeRoot, app.getPath('userData')) : undefined;
 let pet: BrowserWindow | undefined,
   panel: BrowserWindow | undefined,
   pointing: BrowserWindow | undefined,
@@ -407,6 +412,7 @@ function closeDesktop() {
   void desktopControl.shutdown({
     stopIntake: () => {
       webReader?.stop();
+      globe?.stop();
       stopPerception();
       startupIntros?.cancel();
       departure?.finish();
@@ -615,6 +621,7 @@ async function ready() {
   }
   try { await desktopControl.listen(closeDesktop); }
   catch { log('warn', 'Control local', 'No se pudo iniciar el comando local de cierre.'); }
+  if (desktopControl.closed) { closeDesktop(); return; }
   if (!desktopClient) try {
     initiative=new InitiativeService(app.getPath('userData'),(snapshot,notice)=>{
       emit({type:'initiative',snapshot,notice});
@@ -903,6 +910,14 @@ async function ready() {
   handle("send", async (value, images) => {
     if (typeof value !== "string") throw new Error("Mensaje inválido.");
     if (desktopClient) {
+      const map = globeCommand(value);
+      if (map) {
+        if (!globe) throw new Error('Configura la instalación local de God’s Eye View.');
+        const text = await globe.run(map);
+        emit({type: 'chat', message: {id: randomUUID(), role: 'assistant', text}, final: true, speak: false});
+        if (storage.settings.voiceEnabled) emit({type: 'voice-speak', text});
+        return;
+      }
       const web = /^\/(leer|buscar)\s+([^\r\n]{1,2048})$/i.exec(value.trim());
       if (web && webReader) {
         const target = web[1].toLowerCase() === 'buscar'
@@ -1089,6 +1104,7 @@ async function ready() {
   handle("hide", hidePet);
   handle("show", recover);
   handle("context-menu", contextMenu);
+  handle('close-desktop', confirmDesktopClose);
   handle("synthesize", (text) => voice.synthesize(text as string));
   handle("prepare-voice", () => voice.prepare());
   handle("cancel-synthesis", () => voice.cancelSynthesis());
@@ -1178,6 +1194,7 @@ else {
     }
     departure?.dispose();
     webReader?.stop();
+    globe?.stop();
     desktopControl.stop();
     mediaWindow?.dispose();clearTimeout(musicLayoutTimer);clearTimeout(musicHideTimer);
     musicPresence?.stop();

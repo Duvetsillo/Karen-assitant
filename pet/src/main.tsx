@@ -1032,6 +1032,9 @@ function System() {
             <EyeOff size={16} />
             Ocultar en la bandeja
           </button>
+          {bridge.closeDesktop && <button onClick={() => void action(() => bridge.closeDesktop!())}>
+            Cerrar Karen por completo
+          </button>}
         </div>
         <p className="info-note">
           Clic derecho sobre Karen: menú de escritorio. Doble clic: ajustes. Los
