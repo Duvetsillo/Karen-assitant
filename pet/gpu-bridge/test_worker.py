@@ -1,6 +1,8 @@
 import json
+import base64
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -59,4 +61,52 @@ class WorkerTest(unittest.TestCase):
                             self.assertEqual(json.load(response), result)
                 finally:
                     server.shutdown()
+                    worker.join()
+
+    def test_chat_reclaims_background_slot(self):
+        class Background:
+            def run(self, _, available):
+                started.set()
+                until = time.monotonic() + 2
+                while available() and time.monotonic() < until:
+                    time.sleep(0.01)
+                if not available():
+                    yielded.set()
+                return None
+
+        started = threading.Event()
+        yielded = threading.Event()
+        with tempfile.TemporaryDirectory() as directory:
+            admission = Admission(Path(directory), read_policy(Path(directory)))
+            token = b"temporary-test-credential-not-a-secret"
+            with ThreadingHTTPServer(("127.0.0.1", 0), handler(admission, token, transcription=Background())) as server:
+                worker = threading.Thread(target=server.serve_forever, daemon=True)
+                worker.start()
+                url = f"http://127.0.0.1:{server.server_port}"
+                headers = {"Authorization": "Bearer " + token.decode()}
+                job = Request(url + "/v1/jobs/transcribe", json.dumps({
+                    "id": "a" * 32, "pcm16": base64.b64encode(bytes(3200)).decode()
+                }).encode(), headers)
+
+                def submit():
+                    try:
+                        with urlopen(job, timeout=3):
+                            pass
+                    except HTTPError:
+                        pass
+
+                background = threading.Thread(target=submit, daemon=True)
+                try:
+                    with patch.object(admission, "ready", return_value=True), patch.object(admission, "available", return_value=True):
+                        background.start()
+                        self.assertTrue(started.wait(2))
+                        chat = Request(url + "/chat", b"{}", headers)
+                        with self.assertRaises(HTTPError) as busy:
+                            urlopen(chat, timeout=2)
+                        self.assertEqual(busy.exception.code, 503)
+                        self.assertTrue(yielded.wait(2))
+                finally:
+                    server.shutdown()
+                    if background.ident is not None:
+                        background.join()
                     worker.join()

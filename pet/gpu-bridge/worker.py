@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.request import urlopen
 
 from windows_activity import fullscreen, idle_seconds
+from transcription import JobConflict, MAX_BODY, TranscriptionJobs
 
 MODEL = "qwen3.5:4b"
 BASE = Path(__file__).resolve().parent
@@ -138,8 +139,10 @@ def inference(request, admission):
         connection.close()
 
 
-def handler(admission, token, run=inference):
+def handler(admission, token, run=inference, transcription=None):
     lock = threading.Lock()
+    background = threading.Event()
+    foreground = threading.Event()
 
     class Handler(BaseHTTPRequestHandler):
         timeout = 3
@@ -172,9 +175,15 @@ def handler(admission, token, run=inference):
             self.reply(200 if ready else 503, {"ready": ready})
 
         def do_POST(self):
-            if self.path != "/chat" or not self.authorized():
+            if not self.authorized():
+                return self.reply(403, {})
+            if self.path == "/v1/jobs/transcribe" and transcription is not None:
+                return self.transcribe()
+            if self.path != "/chat":
                 return self.reply(403, {})
             if not lock.acquire(False):
+                if background.is_set():
+                    foreground.set()
                 return self.reply(503, {})
             try:
                 length = int(self.headers.get("Content-Length", "0"))
@@ -190,6 +199,30 @@ def handler(admission, token, run=inference):
             finally:
                 lock.release()
 
+        def transcribe(self):
+            if not lock.acquire(False):
+                return self.reply(503, {})
+            background.set()
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 1 <= length <= MAX_BODY or self.headers.get("Transfer-Encoding"):
+                    return self.reply(400, {})
+                if not admission.ready():
+                    return self.reply(503, {})
+                result = transcription.run(json.loads(self.rfile.read(length)), lambda:
+                    not foreground.is_set() and not (admission.directory / "stop").exists() and admission.available())
+                return self.reply(200 if result is not None else 503, result or {})
+            except JobConflict:
+                return self.reply(409, {})
+            except (ValueError, TypeError, AttributeError, KeyError):
+                return self.reply(400, {})
+            except (OSError, subprocess.SubprocessError):
+                return self.reply(503, {})
+            finally:
+                background.clear()
+                foreground.clear()
+                lock.release()
+
     return Handler
 
 
@@ -198,7 +231,8 @@ def main():
     if not 32 <= len(token) <= 256:
         raise ValueError("invalid_local_credential")
     admission = Admission(BASE, read_policy(BASE))
-    with ThreadingHTTPServer(("127.0.0.1", 11437), handler(admission, token)) as server:
+    transcription = TranscriptionJobs.from_local_config(BASE)
+    with ThreadingHTTPServer(("127.0.0.1", 11437), handler(admission, token, transcription=transcription)) as server:
         server.serve_forever()
 
 
