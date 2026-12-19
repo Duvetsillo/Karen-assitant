@@ -1,5 +1,27 @@
 # Karen — repositorio e integración del runtime
 
+## Escritorio Windows — 2026-12-19
+
+Ramas de escritorio publicadas para cierre, voz temporal, lectura web,
+globo y préstamo. El Globe 0.4.0 quedó instalado en su carpeta local con
+el commit fijado y `doctor` correcto. Una sesión temporal de Electron
+probó el globo sin claves, WebGL 2, pases de ISS y cierre del puerto
+4173. El worker de desarrollo probó una solicitud local breve en Ollama y
+transcripción sintética con repetición idempotente.
+
+El Pet instalado conserva su configuración. El perfil temporal de la nueva
+compilación no abre el Gateway ni la base clásica. El puente heredado sigue
+administrado por su propia instalación. CT101 conserva todos sus servicios.
+Quedan pendientes la validación física de voz y cierre del puente instalado,
+la comparación con CPU de CT101 y las decisiones sobre opciones extra.
+La memoria unificada sigue bloqueada hasta estabilidad y backup externo
+verificado.
+
+- [Operación del cliente temporal](pet/docs/DESKTOP_CLIENT.md).
+- [Trabajo de fondo del puente](pet/docs/DESKTOP_BRIDGE_JOBS.md).
+- [Contrato propuesto con el Core](pet/docs/DESKTOP_CORE_CONTRACT.md).
+- [Opciones que requieren aprobación](pet/docs/DESKTOP_EXTRAS.md).
+
 ## Comparación local de rutas — 2026-12-15
 
 Arnés aislado de seis tareas con datos sintéticos sobre el proxy y Ollama local.

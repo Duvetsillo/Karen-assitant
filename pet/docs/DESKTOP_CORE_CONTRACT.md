@@ -38,6 +38,20 @@ de claves del almacenamiento de copias. Reusar una herramienta de backup con
 cifrado autenticado y verificar restauración, hashes y permisos sin montar
 destructivamente ni declarar la copia válida por su sola existencia.
 
+### Verificaciones antes de levantar el bloqueo
+
+| Caso | Resultado exigido |
+| --- | --- |
+| Almacenamiento o backup sin confirmar | Quedan deshabilitados el nombre de sesión persistente, la credencial de escritura y el importador. |
+| Pérdida de conexión antes del ACK | El cliente marca el estado como desconocido y conserva el identificador de intento para consultar, sin repetir una escritura. |
+| Restauración del backup | El Core abre una base aislada y coteja esquema, conteo y hashes de comprobación antes de aceptar producción. |
+| Historial clásico con conflictos | La exploración enumera origen, fecha y hash. Cancelar la revisión conserva las dos fuentes. Repetir una promoción aprobada no crea otro registro. |
+| Revocación o incidente recurrente | El servidor retira la capacidad de escritura en el canal existente. Conserva la evidencia de operaciones confirmadas y el cliente vuelve a estado temporal. |
+
+El primer cambio de estado requiere la confirmación expresa del usuario. El
+documento, una respuesta de modelo o un estado de salud por sí solos no
+autorizan abrir ese paso.
+
 ## Préstamo de recursos
 
 El adaptador del servidor seguiría usando `/health` y `/chat` del túnel actual.
