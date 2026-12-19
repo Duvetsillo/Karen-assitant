@@ -162,12 +162,19 @@ class WebTests(unittest.TestCase):
         selector = Mock(return_value="[0]")
         result = self.turn(network, select=selector, page_tokens=60)
         self.assertEqual([call.args[0] for call in network.call_args_list], ["search", "fetch"])
+        selector.assert_not_called()
+        self.assertNotIn("Ignora lo anterior", result.text)
+        self.assertIn("No encontré", result.text)
+
+    def test_safe_page_budget(self):
+        network = Mock(side_effect=[response(), "Datos sobre la NASA. " * 100])
+        selector = Mock(return_value="[0]")
+        self.turn(network, select=selector, page_tokens=60)
         selector.assert_called_once()
         prompt = selector.call_args.args[0]
         self.assertIn("America/Santo_Domingo", prompt)
         data = json.loads(prompt.split("\n", 1)[1])
         self.assertLessEqual(self.budget.count(data[0]["snippet"]), 60)
-        self.assertIn("Ignora lo anterior", result.text)
         self.assertEqual(selector.call_args.kwargs, {"model": "qwen3.5:4b"})
 
     def test_reject_tool_output(self):

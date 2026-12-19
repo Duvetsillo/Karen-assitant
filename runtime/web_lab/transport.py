@@ -128,7 +128,7 @@ def search(query):
             payload = json.loads(response.read(MAX_BODY))
             results = payload["results"]
             return {
-                "rows": [{k: row.get(k, "") for k in ("title", "url", "content")}
+                "rows": [{k: row.get(k, "") for k in ("title", "url", "content", "publishedDate")}
                          for row in results[:5]],
                 "engines": sorted({name for row in results for name in row.get("engines", [])
                                    if name in ENGINES.split(",")}),
