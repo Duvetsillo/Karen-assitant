@@ -74,6 +74,28 @@ class TransportTests(unittest.TestCase):
             self.assertEqual(run.call_args.kwargs["timeout"], deadline)
 
 
+    @patch("web_lab.transport.http.client.HTTPConnection")
+    def test_model_request_is_terminal(self, connect):
+        from unittest.mock import MagicMock
+        response_context = MagicMock()
+        connect.return_value.getresponse.return_value = response_context
+        reply = response_context.__enter__.return_value
+        reply.status = 200
+        reply.read.return_value = b'{"done":true,"response":"[0]"}'
+        self.assertEqual(transport.select_indices("datos"), "[0]")
+        connect.assert_called_once_with("127.0.0.1", 18989, timeout=30)
+        method, path, body, headers = connect.return_value.request.call_args.args
+        self.assertEqual((method, path), ("POST", "/api/generate"))
+        payload = json.loads(body)
+        self.assertNotIn("tools", payload)
+        self.assertNotIn("messages", payload)
+        self.assertEqual(payload["options"]["num_gpu"], 0)
+        reply.read.return_value = b'{"done":true,"tool_calls":[{}]}'
+        with self.assertRaises(ValueError):
+            transport.select_indices("datos")
+
+
+@unittest.skipUnless(os.environ.get("KAREN_VOCAB"), "Falta el tokenizador opcional del laboratorio")
 class WebTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
