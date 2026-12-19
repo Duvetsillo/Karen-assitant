@@ -1,0 +1,65 @@
+{
+  "retrieved": "2026-12-19T14:06:11-04:00",
+  "samples": [
+    {
+      "query": "qué es Python lenguaje programación",
+      "rows": [
+        {
+          "title": "Python - Wikipedia, la enciclopedia libre",
+          "url": "https://es.wikipedia.org/wiki/Python",
+          "content": "Python es un lenguaje de programación multiparadigma. Esto significa que más que forzar a los programadores a adoptar un estilo particular de programación, permite varios estilos: programación orientada a objetos, programación imperativa"
+        },
+        {
+          "title": "Python: Qué es, características y para qué sirve - Economipedia",
+          "url": "https://economipedia.com/definiciones/python.html",
+          "content": "Python es un lenguaje de programación de código abierto, con un enfoque imperativo, orientado a objetos y de alto nivel. No fue creado para un uso concreto, sino como un lenguaje de"
+        },
+        {
+          "title": "¿Qué es Python? | Oracle España",
+          "url": "https://www.oracle.com/es/developer/what-is-python-for-developers/",
+          "content": "¿Qué es Python? Python es un lenguaje de programación orientado a objetos, de alto nivel y fácil de interpretar, con una sintaxis fácil de leer. Ideal para la creación de prototipos y"
+        }
+      ]
+    },
+    {
+      "query": "noticias NASA Artemis",
+      "rows": [
+        {
+          "title": "Programa Artemis en EL PAÍS",
+          "url": "https://elpais.com/noticias/artemis/",
+          "content": "Todas las noticias sobre Programa Artemis publicadas en EL PAÍS. Información, novedades y última hora sobre Programa Artemis."
+        },
+        {
+          "title": "Noticias e información de Artemis, cobertura completa - La FM",
+          "url": "https://www.lafm.com.co/noticias/artemis",
+          "content": "Siga toda la actualidad del Programa Artemis de la NASA . Noticias de última hora. Fotos, videos y el análisis de la misión."
+        },
+        {
+          "title": "NASA actualiza el estado de Artemis III y da buenas noticias",
+          "url": "https://hipertextual.com/ciencia/nasa-confirma-artemis-iii-sigue-camino-2027/",
+          "content": "Jared Isaacman, administrador de la NASA, confirmó que la misión Artemis III sigue en carpeta para su concreción en 2027. El rotundo éxito de Artemis II ha revitalizado el interés por la..."
+        }
+      ]
+    },
+    {
+      "query": "precio del oro hoy",
+      "rows": [
+        {
+          "title": "Gráfico del precio del oro en tiempo real EUR | BullionVault",
+          "url": "https://oro.bullionvault.es/Precio-del-oro.do",
+          "content": "Precio del oro hoy en euros (€). El gráfico del precio del oro en tiempo real de BullionVault muestra el precio actual del oro en euros (EUR) en Londres, el centro del"
+        },
+        {
+          "title": "Precio del Oro en euros (€) - Vea el precio del oro en ... - Inversoro",
+          "url": "https://www.inversoro.es/precio-del-oro/",
+          "content": "Proporcionamos con precisión todas las fluctuaciones y movimientos en tiempo real en el precio del oro, actualizados cada 5 segundos. Ya sea que estés buscando seguir el precio en vivo, ver el"
+        },
+        {
+          "title": "Precio del Oro hoy | Cotización del Oro - Investing.com",
+          "url": "https://es.investing.com/commodities/gold",
+          "content": "¿Cuál es el precio actual del Oro? El precio del Oro hoy es 3.675,10. ¿Es recomendable invertir en Oro? Invertir en oro, al igual que en otras materias primas, conlleva dificultades para"
+        }
+      ]
+    }
+  ]
+}
