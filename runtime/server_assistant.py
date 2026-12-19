@@ -190,6 +190,13 @@ def calendar_read(credentials, period='today', now=None):
                 'calendars': [{'name': public(item['name'])}
                               for item in icloud_calendar.calendars(credentials)]}
     start, end = calendar_window(period, now)
+    return calendar_range(credentials, start, end)
+
+
+def calendar_range(credentials, start, end):
+    import icloud_calendar
+    if not start.tzinfo or not end.tzinfo or not timedelta(0) < end - start <= timedelta(days=7):
+        raise ValueError('Rango de calendario no válido.')
     events = icloud_calendar.list_events(start, end, credentials=credentials)
     return {'source': 'icloud', 'untrusted': True, 'timezone': str(TIMEZONE),
             'events': public([{key: event.get(key) for key in ('calendar', 'title', 'start', 'end')}
@@ -207,6 +214,10 @@ def agenda_reply(credentials, period, now=None):
     day, limit = calendar_window(period, now)
     agenda = calendar_read(credentials, period, now)
 
+    return render_agenda(agenda, day, limit)
+
+
+def render_agenda(agenda, day, limit):
     def local_time(value):
         if len(value) == 10:
             return datetime.fromisoformat(value).replace(tzinfo=TIMEZONE)
@@ -230,8 +241,12 @@ def agenda_reply(credentials, period, now=None):
         when = 'Todo el día' if len(event['start']) == 10 else label(start)
         if end and len(event['start']) != 10:
             when += f'–{label(end)}'
+        if limit - day > timedelta(days=1):
+            when = f'{start:%d/%m} {when}'
         events.append((start, f'{when} · {event["title"]}'))
     heading = f'Agenda del {day:%d/%m/%Y} (hora de RD)'
+    if limit - day > timedelta(days=1):
+        heading = f'Agenda del {day:%d/%m/%Y} al {limit - timedelta(days=1):%d/%m/%Y} (hora de RD)'
     lines = [heading, *(line for _, line in sorted(events))]
     if agenda['has_more']:
         lines.append('La fuente devolvió una agenda parcial.')

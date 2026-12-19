@@ -23,10 +23,17 @@ async function readAgenda(period) {
 }
 
 export function agendaHandler(read = readAgenda, policy = readOwnerPolicy) {
+  return ownerReadHandler(async content => {
+    const match = /^¿?\s*qu[eé] tengo (hoy|mañana)\s*\??$/iu.exec(content.trim());
+    if (!match) return;
+    return (await read(match[1].toLowerCase() === 'hoy' ? 'today' : 'tomorrow')) ?? {text: unavailable};
+  }, policy, () => unavailable);
+}
+
+// Reuse the same live sender checks for a single terminal read hook.
+export function ownerReadHandler(resolve, policy, failure) {
   return async (event, ctx) => {
-    const match = typeof event?.content === 'string' &&
-      /^¿?\s*qu[eé] tengo (hoy|mañana)\s*\??$/iu.exec(event.content.trim());
-    if (!match || event.channel !== 'whatsapp' || ctx?.channelId !== 'whatsapp' ||
+    if (typeof event?.content !== 'string' || event.channel !== 'whatsapp' || ctx?.channelId !== 'whatsapp' ||
         event.isGroup !== false || event.replyToId || event.replyToIdFull || event.replyToIsQuote ||
         !/^agent:main:(?:main|whatsapp:(?:[^:]+:)?direct:[^:]+)$/u.test(ctx.sessionKey ?? '')) return;
     const sender = phone(ctx.senderId);
@@ -43,10 +50,11 @@ export function agendaHandler(read = readAgenda, policy = readOwnerPolicy) {
     if (!await allowed()) return;
     let text;
     try {
-      const result = await read(match[1].toLowerCase() === 'hoy' ? 'today' : 'tomorrow');
-      text = typeof result?.text === 'string' && result.text.trim() ? result.text : unavailable;
+      const result = await resolve(event.content);
+      if (result === undefined) return await allowed() ? undefined : {handled: true};
+      text = typeof result?.text === 'string' && result.text.trim() ? result.text : failure();
     } catch {
-      text = unavailable;
+      text = failure();
     }
     if (await allowed()) return {handled: true, text};
     return {handled: true};
