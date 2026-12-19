@@ -1,0 +1,22 @@
+use_default_settings:
+  engines:
+    keep_only:
+      - duckduckgo
+      - bing
+      - google
+      - wikipedia
+general:
+  debug: false
+  enable_metrics: false
+server:
+  limiter: false
+  public_instance: false
+  image_proxy: false
+  method: POST
+search:
+  formats: [json, html]
+  autocomplete: ""
+outgoing:
+  request_timeout: 3.0
+  max_request_timeout: 4.0
+  retries: 0

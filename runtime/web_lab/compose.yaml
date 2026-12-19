@@ -1,0 +1,22 @@
+services:
+  search:
+    image: searxng/searxng@sha256:fef6fc765bbf465797b1aa22373b0f034ed2b92943f39ded6d91ab6a7704b84d
+    ports:
+      - "127.0.0.1:18888:8080"
+    logging:
+      driver: none
+    tmpfs:
+      - /etc/searxng
+      - /var/cache/searxng
+    volumes:
+      - ./settings.yml:/lab-settings.yml:ro
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        cp /lab-settings.yml /etc/searxng/settings.yml
+        export SEARXNG_SECRET="$$(head -c 32 /dev/urandom | base64)"
+        exec /usr/local/searxng/entrypoint.sh
+    environment:
+      GRANIAN_LOG_LEVEL: error
+    restart: "no"
