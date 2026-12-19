@@ -606,6 +606,8 @@ export class OpenClawAdapter {
         task.steps.map(step => `\n${step.ordinal + 1}. ${step.tool}: ${step.status}`).join('');
     } catch { return 'No pude leer el registro local de tareas. Revisa KAREN_TASKS_DB y vuelve a consultar.'; }
   }
+  get hasActiveTurn() { return this.pending || this.routing; }
+
   async abort() {
     this.routingGeneration++;
     this.emit({ type: "voice-cancel" });

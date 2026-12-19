@@ -45,6 +45,7 @@ import { screenActionIntent, parseScreenActionPoint } from '../shared/screen-act
 import type { ScreenActionProposal } from '../shared/types.js';
 import { performApprovedScreenAction } from './windows-actions.js';
 import { LoopbackRecorder } from "./loopback.js";
+import { DesktopControl, drainTurn, shutdownGrace } from './desktop-control.js';
 import {
   PET_STATES,
   type DesktopEvent,
@@ -59,6 +60,11 @@ import {
 const here = dirname(fileURLToPath(import.meta.url));
 const qa = process.argv.includes("--qa");
 if (qa) app.setPath("userData", resolve(process.env.KAREN_QA_PROFILE || ".qa-profile"));
+const desktopControl = new DesktopControl(
+  app.getPath('userData'),
+  !qa && process.platform === 'win32' && process.env.LOCALAPPDATA
+    ? join(process.env.LOCALAPPDATA, 'KarenGpuBridge') : undefined,
+);
 let pet: BrowserWindow | undefined,
   panel: BrowserWindow | undefined,
   pointing: BrowserWindow | undefined,
@@ -390,6 +396,44 @@ function showMusicWindow() {
   w.on('moved',()=>{if(!w.isDestroyed())writeFileSync(join(app.getPath('userData'),'music-window.json'),JSON.stringify({x:w.getBounds().x,y:w.getBounds().y}));});
   void loadWindow(w,'music');
 }
+let closeConfirmation = false;
+function closeDesktop() {
+  void desktopControl.shutdown({
+    stopIntake: () => {
+      stopPerception();
+      startupIntros?.cancel();
+      departure?.finish();
+      if (initiativeTimer) clearInterval(initiativeTimer);
+      if (coreStyleTimer) clearInterval(coreStyleTimer);
+    },
+    drain: () => drainTurn(() => gateway?.hasActiveTurn ?? false, async () => { await gateway?.abort(); },
+      shutdownGrace(process.env.KAREN_SHUTDOWN_GRACE_MS)),
+    finish: () => { quitting = true; app.quit(); },
+  });
+}
+
+async function confirmDesktopClose() {
+  if (closeConfirmation || desktopControl.closing) return;
+  closeConfirmation = true;
+  try {
+    const options = {
+      type: 'warning' as const,
+      title: 'Cerrar Karen por completo',
+      message: '¿Cerrar Karen por completo?',
+      detail: 'Se cerrarán el Pet, la voz y el puente GPU. Podrás volver a abrir el Pet manualmente.',
+      buttons: ['Cancelar', 'Cerrar Karen por completo'],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+    };
+    const parent = BrowserWindow.getFocusedWindow();
+    const {response} = await (parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options));
+    if (response === 1) closeDesktop();
+  } catch {
+    dialog.showErrorBox('Karen', 'No se pudo registrar el cierre completo.');
+  } finally { closeConfirmation = false; }
+}
+
 function contextMenu() {
   Menu.buildFromTemplate([
     { label: "Conversar y ajustar Karen", click: openSettings },
@@ -434,11 +478,22 @@ function contextMenu() {
     { label: "Ocultar en la bandeja", click: hidePet },
     { type: "separator" },
     {
+      label: 'No prestar GPU',
+      type: 'checkbox',
+      checked: desktopControl.gpuPaused,
+      enabled: desktopControl.bridgeInstalled && !desktopControl.closing,
+      click: (item) => {
+        try { desktopControl.setGpuPaused(item.checked); }
+        catch { dialog.showErrorBox('Karen', 'No se pudo cambiar la pausa del puente GPU.'); }
+      },
+    },
+    {
       label: "Salir de Karen",
       click: () => {
         app.quit();
       },
     },
+    { label: 'Cerrar Karen por completo', click: () => { void confirmDesktopClose(); } },
   ]).popup();
 }
 function protect(w: BrowserWindow) {
@@ -536,6 +591,7 @@ function handle(name: string, callback: (...args: unknown[]) => unknown) {
       event.senderFrame !== event.sender.mainFrame
     )
       throw new Error("Origen no autorizado.");
+    if (desktopControl.closing) throw new Error('Karen se está cerrando.');
     return callback(...args);
   });
 }
@@ -548,6 +604,8 @@ async function ready() {
       "No se pudieron abrir los ajustes o el almacén seguro de Karen.",
     );
   }
+  try { await desktopControl.listen(closeDesktop); }
+  catch { log('warn', 'Control local', 'No se pudo iniciar el comando local de cierre.'); }
   try {
     initiative=new InitiativeService(app.getPath('userData'),(snapshot,notice)=>{
       emit({type:'initiative',snapshot,notice});
@@ -1071,9 +1129,10 @@ async function ready() {
   if (!qa) void gateway.connect();
   if (process.argv.includes("--settings") || qa || !storage.hasCredential()) openSettings();
 }
-if (!app.requestSingleInstanceLock()) app.quit();
+if (desktopControl.closed || !app.requestSingleInstanceLock()) app.quit();
 else {
   app.on("second-instance", () => {
+    if (desktopControl.closing) return;
     recover();
     openSettings();
   });
@@ -1092,6 +1151,7 @@ else {
       return;
     }
     departure?.dispose();
+    desktopControl.stop();
     mediaWindow?.dispose();clearTimeout(musicLayoutTimer);clearTimeout(musicHideTimer);
     musicPresence?.stop();
     startupIntros?.dispose();
