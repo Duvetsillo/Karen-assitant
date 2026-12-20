@@ -5,8 +5,7 @@ import os
 from pathlib import Path
 import sqlite3
 
-from karen_core2.obsidian import ObsidianManager
-
+from .storage import Database, identifier
 
 class ObsidianIndex:
     """Reuse an existing index only when its original scope configuration matches."""
@@ -14,6 +13,8 @@ class ObsidianIndex:
         self.config, self.index = Path(config), Path(index)
 
     def policy(self):
+        from karen_core2.obsidian import ObsidianManager
+
         for path in (self.config, self.index):
             if str(path).startswith(('\\\\', '//')):
                 raise PermissionError('Local integration required')
@@ -44,6 +45,8 @@ class ObsidianIndex:
         return connection
 
     def allowed(self, name, policy):
+        from karen_core2.obsidian import ObsidianManager
+
         vault, scopes = policy
         name = ObsidianManager._relative(name)
         if not name.lower().endswith('.md') or not any(name.startswith(s + '/') for s in scopes):
@@ -89,14 +92,12 @@ class ObsidianIndex:
 
 class LibraryCatalog:
     def __init__(self, *, obsidian=None, archive=None):
-        # No producer of saved project/decision/proposal records exists in World.
-        # A trusted existing source may be supplied; never reinterpret chat/audit as records.
         self.sources = {'obsidian': obsidian, 'archive': archive}
 
     @classmethod
-    def from_environment(cls):
+    def from_environment(cls, archive=None):
         index, config = os.getenv('MINDSPACE_OBSIDIAN_INDEX'), os.getenv('KAREN_OBSIDIAN_CONFIG')
-        return cls(obsidian=ObsidianIndex(config, index) if config and index else None)
+        return cls(obsidian=ObsidianIndex(config, index) if config and index else None, archive=archive)
 
     def search(self, source, query='', offset=0):
         if source not in self.sources or not isinstance(query, str) or len(query) > 120 or type(offset) is not int or not 0 <= offset <= 100000:
@@ -119,3 +120,44 @@ class LibraryCatalog:
             return self.sources[source].preview(identifier)
         except (OSError, ValueError, sqlite3.Error, KeyError, TypeError) as exc:
             raise PermissionError('Preview not authorized') from exc
+
+
+class ProjectArchive(Database):
+    """Read-only projection of completed project outputs for the Core operator."""
+
+    def search(self, query, offset):
+        pattern = '%' + ObsidianIndex.escape(query) + '%'
+        with self.connect() as db:
+            rows = db.execute("""
+                SELECT t.project,t.id,p.objective,json_extract(t.spec,'$.context') AS title,
+                       CASE WHEN json_valid(t.result) THEN json_extract(t.result,'$.coverage') END AS coverage
+                FROM work_tasks t JOIN work_projects p ON p.id=t.project
+                WHERE t.state='complete' AND (
+                    p.objective LIKE ? ESCAPE '\\' OR json_extract(t.spec,'$.context') LIKE ? ESCAPE '\\'
+                )
+                ORDER BY t.rowid DESC LIMIT 21 OFFSET ?
+            """, (pattern, pattern, offset)).fetchall()
+        items = [{'id': row['project'] + '/' + row['id'], 'title': row['title'], 'path': row['objective'],
+                  'provenance': 'Ensayo sintético' if row['coverage'] == 'synthetic_partial'
+                  else 'Resultado confirmado del proyecto'} for row in rows[:20]]
+        return {'state': 'connected', 'items': items, 'next': offset + 20 if len(rows) > 20 else None}
+
+    def preview(self, key):
+        project, task = map(identifier, key.split('/'))
+        with self.connect() as db:
+            row = db.execute("""
+                SELECT t.result,p.objective FROM work_tasks t JOIN work_projects p ON p.id=t.project
+                WHERE t.project=? AND t.id=? AND t.state='complete'
+            """, (project, task)).fetchone()
+        if row is None:
+            raise PermissionError('Project output unavailable')
+        text, provenance = row['result'], 'Resultado confirmado del proyecto'
+        try:
+            result = json.loads(text)
+        except ValueError:
+            result = None
+        if isinstance(result, dict) and result.get('coverage') == 'synthetic_partial':
+            provenance = 'Ensayo sintético'
+            if isinstance(result.get('report'), str):
+                text = result['report']
+        return {'text': text, 'path': row['objective'], 'provenance': provenance}

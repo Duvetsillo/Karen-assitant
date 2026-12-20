@@ -6,8 +6,6 @@ import sqlite3
 from uuid import UUID, uuid5
 from zoneinfo import ZoneInfo
 
-from finance_preview import FixtureBank, fixture_ledger
-
 from .projects import ProjectConflict
 from .storage import canonical, identifier
 
@@ -25,7 +23,7 @@ def plan(project):
 
 
 def synthetic_task(project):
-    if project['coordinator'] != 'karen' or len(project['tasks']) != len(AGENTS):
+    if project['coordinator'] != 'karen' or project.get('meeting') or len(project['tasks']) != len(AGENTS):
         return False
     return all(
         all(task.get(key) == value for key, value in spec.items())
@@ -39,6 +37,7 @@ def project_view(project):
 
 def reconcile(created):
     from cryptography.fernet import Fernet
+    from finance_preview import FixtureBank, fixture_ledger
 
     day = datetime.fromtimestamp(created, ZoneInfo('America/Santo_Domingo')).date()
     months = [(day.replace(day=1) - timedelta(days=1)).isoformat()[:7], day.isoformat()[:7]]

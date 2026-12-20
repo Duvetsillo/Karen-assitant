@@ -16,23 +16,35 @@ def validate_command(command):
     common = {'id', 'project', 'action', 'actor', 'recipient'}
     extra = {
         'create': {'objective', 'tasks'},
+        'meeting_record': {'summary', 'decisions', 'actions'},
         'claim': {'task'},
+        'release': {'task', 'claim'},
         'finish': {'task', 'claim', 'result'},
         'cancel': {'task'},
     }.get(action)
+    if action == 'create' and 'meeting' in command:
+        extra = extra | {'meeting'}
     if extra is None or set(command) != common | extra:
         raise ValueError('Invalid project command')
     identifier(command['id'])
     identifier(command['project'])
     if command['actor'] not in FOUNDERS or command['recipient'] not in FOUNDERS:
         raise ValueError('Unknown founder')
-    if action != 'create':
+    if action not in {'create', 'meeting_record'}:
         identifier(command['task'])
-    if action in {'claim', 'finish'} and command['actor'] != command['recipient']:
-        raise ValueError('Only the assigned founder can claim or finish')
-    if action == 'finish':
+    if action in {'claim', 'finish', 'release'} and command['actor'] != command['recipient']:
+        raise ValueError('Only the assigned founder can operate the claim')
+    if action in {'release', 'finish'}:
         identifier(command['claim'])
+    if action == 'finish':
         bounded_text(command['result'], 4000)
+    if action == 'meeting_record':
+        bounded_text(command['summary'], 1000)
+        for collection in (command['decisions'], command['actions']):
+            if not isinstance(collection, list) or len(collection) > 6:
+                raise ValueError('Invalid meeting record')
+            for item in collection:
+                bounded_text(item, 250)
     if action != 'create':
         return
     if command['actor'] != command['recipient']:
@@ -59,6 +71,18 @@ def validate_command(command):
         bounded_text(task['context'], 1000)
         bounded_text(task['expected'], 500)
         seen.add(task_id)
+    if 'meeting' in command:
+        meeting = command['meeting']
+        participants = {task['agent'] for task in tasks}
+        if (not isinstance(meeting, dict) or set(meeting) != {'agenda', 'seconds'} or
+                not isinstance(meeting['agenda'], list) or not 1 <= len(meeting['agenda']) <= 6 or
+                type(meeting['seconds']) is not int or not 30 <= meeting['seconds'] <= 600 or
+                not 2 <= len(tasks) <= 3 or len(participants) != len(tasks) or
+                any(task['depends_on'] != ([tasks[index - 1]['id']] if index else [])
+                    for index, task in enumerate(tasks))):
+            raise ValueError('Invalid bounded meeting')
+        for item in meeting['agenda']:
+            bounded_text(item, 120)
 
 
 class ProjectConflict(ValueError):
@@ -83,6 +107,9 @@ class Projects(Database):
                     actor TEXT NOT NULL, recipient TEXT NOT NULL, action TEXT NOT NULL,
                     fingerprint TEXT NOT NULL, at REAL NOT NULL);
                 CREATE INDEX IF NOT EXISTS work_events_project ON work_events(project, sequence);
+                CREATE TABLE IF NOT EXISTS work_meetings (
+                    project TEXT PRIMARY KEY REFERENCES work_projects(id), agenda TEXT NOT NULL,
+                    seconds INTEGER NOT NULL, started REAL, record TEXT);
             ''')
 
     def apply(self, command):
@@ -104,6 +131,12 @@ class Projects(Database):
                 db.execute('INSERT INTO work_projects VALUES (?,?,?)', (project, actor, command['objective']))
                 db.executemany('INSERT INTO work_tasks(project,id,spec) VALUES (?,?,?)',
                                [(project, task['id'], canonical(task)) for task in command['tasks']])
+                if 'meeting' in command:
+                    meeting = command['meeting']
+                    db.execute('INSERT INTO work_meetings(project,agenda,seconds) VALUES (?,?,?)',
+                               (project, canonical(meeting['agenda']), meeting['seconds']))
+            elif action == 'meeting_record':
+                self.record_meeting(db, command)
             else:
                 self.transition(db, command, now)
             db.execute('INSERT INTO work_events VALUES (NULL,?,?,?,?,?,?,?,?)',
@@ -122,21 +155,36 @@ class Projects(Database):
             raise ProjectConflict('Assignee mismatch')
         state = task['state']
         live = state == 'running' and now < task['expires']
+        meeting = db.execute('SELECT started,seconds FROM work_meetings WHERE project=?', (project,)).fetchone()
         if action == 'claim':
-            if state not in {'queued', 'running'} or live or task['attempt'] >= 3:
+            if state not in {'queued', 'running'} or live or task['attempt'] >= (1 if meeting else 3):
                 raise ProjectConflict('Task is unavailable')
             if any(tasks[parent]['state'] != 'complete' for parent in spec['depends_on']):
                 raise ProjectConflict('Task dependencies are incomplete')
+            expires = now + spec['seconds']
+            if meeting:
+                start = meeting['started']
+                if start is None:
+                    start = now
+                    db.execute('UPDATE work_meetings SET started=? WHERE project=?', (start, project))
+                expires = min(expires, start + meeting['seconds'])
+                if expires <= now:
+                    raise ProjectConflict('Meeting time budget elapsed')
             db.execute("UPDATE work_tasks SET state='running', attempt=attempt+1, claim=?, expires=? "
-                       'WHERE project=? AND id=?', (command['id'], now + spec['seconds'], project, task_id))
-        elif action == 'finish':
+                       'WHERE project=? AND id=?', (command['id'], expires, project, task_id))
+        elif action in {'finish', 'release'}:
             if not live or task['claim'] != command['claim']:
                 raise ProjectConflict('Expired or superseded claim')
-            db.execute("UPDATE work_tasks SET state='complete', result=?, expires=NULL WHERE project=? AND id=?",
-                       (command['result'], project, task_id))
+            if action == 'finish':
+                db.execute("UPDATE work_tasks SET state='complete', result=?, expires=NULL WHERE project=? AND id=?",
+                           (command['result'], project, task_id))
+            else:
+                state = 'queued' if task['attempt'] < (1 if meeting else 3) else 'exhausted'
+                db.execute('UPDATE work_tasks SET state=?, expires=NULL WHERE project=? AND id=?',
+                           (state, project, task_id))
         else:
             coordinator = db.execute('SELECT coordinator FROM work_projects WHERE id=?', (project,)).fetchone()[0]
-            if command['actor'] not in {spec['agent'], coordinator} or state not in {'queued', 'running'}:
+            if command['actor'] not in {spec['agent'], coordinator} or state not in {'queued', 'running', 'exhausted'}:
                 raise ProjectConflict('Cancellation is unavailable')
             cancelled = {task_id}
             for row in tasks.values():
@@ -144,6 +192,20 @@ class Projects(Database):
                     cancelled.add(row['id'])
             db.executemany("UPDATE work_tasks SET state='cancelled', expires=NULL WHERE project=? AND id=?",
                            [(project, item) for item in sorted(cancelled)])
+
+    def record_meeting(self, db, command):
+        project = command['project']
+        owner = db.execute('''
+            SELECT p.coordinator,m.record FROM work_projects p JOIN work_meetings m ON m.project=p.id
+            WHERE p.id=?
+        ''', (project,)).fetchone()
+        if (owner is None or owner['record'] is not None or
+                command['actor'] != owner['coordinator'] or command['recipient'] != owner['coordinator']):
+            raise ProjectConflict('Meeting record is unavailable')
+        if db.execute("SELECT 1 FROM work_tasks WHERE project=? AND state!='complete'", (project,)).fetchone():
+            raise ProjectConflict('Meeting review is incomplete')
+        record = {field: command[field] for field in ('summary', 'decisions', 'actions')}
+        db.execute('UPDATE work_meetings SET record=? WHERE project=?', (canonical(record), project))
 
     def read(self, project):
         identifier(project)
@@ -153,17 +215,24 @@ class Projects(Database):
             if entry is None:
                 return None
             now = time.time()
+            meeting = db.execute('SELECT * FROM work_meetings WHERE project=?', (project,)).fetchone()
             tasks = []
             for row in db.execute('SELECT * FROM work_tasks WHERE project=? ORDER BY rowid', (project,)):
                 state = row['state']
                 if state == 'running' and row['expires'] <= now:
-                    state = 'interrupted' if row['attempt'] < 3 else 'exhausted'
+                    state = 'interrupted' if row['attempt'] < (1 if meeting else 3) else 'exhausted'
                 tasks.append({**json.loads(row['spec']), 'state': state, 'attempt': row['attempt'],
                               'expires': row['expires'], 'result': row['result']})
             events = [dict(row) for row in db.execute(
                 'SELECT sequence,id,task,actor,recipient,action,at FROM work_events WHERE project=? ORDER BY sequence',
                 (project,))]
-            return {**dict(entry), 'tasks': tasks, 'events': events}
+            result = {**dict(entry), 'tasks': tasks, 'events': events}
+            if meeting:
+                elapsed = meeting['started'] is not None and now >= meeting['started'] + meeting['seconds']
+                result['meeting'] = {'agenda': json.loads(meeting['agenda']), 'seconds': meeting['seconds'],
+                                     'started': meeting['started'], 'elapsed': elapsed, 'tokens': 256 * len(tasks),
+                                     'record': json.loads(meeting['record']) if meeting['record'] else None}
+            return result
 
     def recent(self):
         with self.connect() as db:
@@ -174,3 +243,17 @@ class Projects(Database):
                 JOIN work_tasks t ON t.project=p.id
                 GROUP BY p.id ORDER BY p.rowid DESC
             ''')]
+
+    def counts(self):
+        with self.connect() as db:
+            projects = db.execute('SELECT count(*) FROM work_projects').fetchone()[0]
+            tasks = dict(db.execute('SELECT state,count(*) FROM work_tasks GROUP BY state'))
+        return {'projects': projects, 'pending': tasks.get('queued', 0), 'completed': tasks.get('complete', 0)}
+
+    def claim_live(self, project, task, claim):
+        with self.connect() as db:
+            row = db.execute("""
+                SELECT 1 FROM work_tasks WHERE project=? AND id=? AND claim=?
+                 AND state='running' AND expires>?
+            """, (project, task, claim, time.time())).fetchone()
+        return row is not None

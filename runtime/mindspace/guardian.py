@@ -93,7 +93,7 @@ class Guardian:
         participants = {command['actor'], command['recipient']}
         if command['action'] == 'create':
             participants.update(task['agent'] for task in command['tasks'])
-        allowed = command['action'] == 'cancel' or not any(self.blocked(agent) for agent in participants)
+        allowed = command['action'] in {'cancel', 'release'} or not any(self.blocked(agent) for agent in participants)
         self.audit.write(command['id'], command['actor'], 'project.' + command['action'],
                          'permitted' if allowed else 'denied', digest(command))
         if not allowed:

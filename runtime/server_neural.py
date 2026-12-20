@@ -4,6 +4,8 @@ from collections import deque
 import json
 import os
 from pathlib import Path
+import re
+from http.client import HTTPConnection, HTTPException
 import socket
 import threading
 import time
@@ -47,8 +49,9 @@ class Resources:
 
 
 class Sampler:
-    def __init__(self, token, url='http://127.0.0.1:11435'):
+    def __init__(self, token, url='http://127.0.0.1:11435', *, execution_observer=None):
         self.token, self.url = token, url
+        self.execution_observer = execution_observer
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         self.resources = Resources()
         self.lock = threading.Lock()
@@ -69,6 +72,34 @@ class Sampler:
                 raise ValueError('Telemetry too large')
             return json.loads(body)
 
+    def read_execution(self):
+        port, credential = self.execution_observer
+        connection = HTTPConnection('127.0.0.1', port, timeout=1)
+        try:
+            connection.request('GET', '/api/execution/telemetry', headers={'Authorization': 'Bearer ' + credential})
+            with connection.getresponse() as response:
+                if response.status != 200:
+                    raise ValueError('Execution observer unavailable')
+                content = response.read(4097)
+                if len(content) > 4096:
+                    raise ValueError('Execution telemetry too large')
+                value = json.loads(content)
+        finally:
+            connection.close()
+        if not isinstance(value, dict) or value.get('schema') != 1:
+            raise ValueError('Unsupported execution contract')
+        count_keys = ('projects', 'pending', 'completed')
+        if any(type(value.get(key)) is not int or value[key] < 0 for key in count_keys):
+            raise ValueError('Invalid execution counts')
+        active, node = value.get('active'), value.get('node')
+        if (not isinstance(active, list) or any(agent not in ('karen', 'aqua', 'rebecca') for agent in active) or
+                (node is not None and (not isinstance(node, str) or not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,39}', node)))):
+            raise ValueError('Invalid execution attribution')
+        # This stream is LAN read-only. Drop extra fields even if upstream adds them.
+        return {'schema': 1, **{key: value[key] for key in count_keys}, 'node': node,
+                'revoked': value.get('revoked') is True, 'guardian': value.get('guardian') is True,
+                'active': sorted(set(active)) if node and value.get('guardian') is True and not value.get('revoked') else []}
+
     def poll(self):
         now = time.monotonic()
         if now >= self.slow_at:
@@ -85,6 +116,11 @@ class Sampler:
                     self.slow['gateway'] = 'reachable'
             except OSError:
                 self.slow['gateway'] = 'disconnected'
+            if self.execution_observer is not None:
+                try:
+                    self.slow['execution'] = self.read_execution()
+                except (OSError, ValueError, TypeError, HTTPException):
+                    self.slow['execution'] = None
         try:
             value = self.read('/neural/snapshot?after=' + str(self.cursor))
             if value.get('schema') != 1:
@@ -223,7 +259,15 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     address = os.environ.get('KAREN_NEURAL_BIND', '127.0.0.1')
     ipaddress.ip_address(address)
-    sampler = Sampler(os.environ['KAREN_INFERENCE_TOKEN'])
+    observer = None
+    credential_file = os.getenv('KAREN_EXECUTION_OBSERVER_FILE')
+    if credential_file:
+        port = int(os.getenv('KAREN_EXECUTION_OBSERVER_PORT', '8780'))
+        credential = Path(credential_file).read_text().strip()
+        if not 1 <= port <= 65535 or not credential.isascii() or not 32 <= len(credential) <= 256:
+            raise ValueError('Invalid execution observer configuration')
+        observer = (port, credential)
+    sampler = Sampler(os.environ['KAREN_INFERENCE_TOKEN'], execution_observer=observer)
     server = NeuralServer((address, int(os.environ.get('KAREN_NEURAL_PORT', '8766'))), sampler)
     thread = threading.Thread(target=sampler.run, daemon=True, name='neural-sampler')
     thread.start()

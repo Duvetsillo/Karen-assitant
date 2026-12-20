@@ -166,3 +166,45 @@ class ProjectTests(unittest.TestCase):
             code, body, _ = http(service, '/api/projects', self.token)
             self.assertEqual(code, 200)
             self.assertEqual(json.loads(body)['projects'][0]['completed'], 3)
+
+    def test_meeting_orders_participants_and_persists_an_explicit_record(self):
+        request = {'id': uid(), 'project': self.project, 'objective': 'Revisar capacidad',
+                   'participants': ['rebecca', 'karen'], 'agenda': ['Comparar evidencia'], 'seconds': 35}
+        with self.server() as service, patch('mindspace.projects.time.time', return_value=2_000_000_000) as now:
+            code, body, _ = http(service, '/api/meeting', self.token, request)
+            self.assertEqual(code, 200)
+            meeting = json.loads(body)
+            self.assertEqual(meeting['meeting']['tokens'], 512)
+            commands = [{'project': self.project, 'task': task['id'], 'actor': task['agent'], 'recipient': task['agent']}
+                        for task in meeting['tasks']]
+            self.assertEqual(self.post(service, commands[1] | {'id': uid(), 'action': 'claim'}), 409)
+            for command in commands:
+                claim = uid()
+                self.assertEqual(self.post(service, command | {'id': claim, 'action': 'claim'}), 201)
+                now.return_value += 10
+                self.assertEqual(self.post(service, command | {'id': uid(), 'action': 'finish',
+                                                               'claim': claim, 'result': 'Aporte de prueba'}), 201)
+            record = {'id': uid(), 'project': self.project, 'actor': 'karen', 'recipient': 'karen',
+                      'action': 'meeting_record', 'summary': 'Tipo de prueba documentado',
+                      'decisions': ['Mantener el piloto'], 'actions': ['Verificar disco']}
+            self.assertEqual(self.post(service, record), 201)
+            self.assertEqual(self.post(service, record | {'id': uid()}), 409)
+        with self.server() as service:
+            saved = self.read(service)['meeting']
+            self.assertEqual(saved['agenda'], request['agenda'])
+            self.assertEqual(saved['record']['actions'], ['Verificar disco'])
+
+    def test_meeting_does_not_retry_or_schedule_after_deadline(self):
+        request = {'id': uid(), 'project': self.project, 'objective': 'Revisar límite',
+                   'participants': ['rebecca', 'karen'], 'agenda': ['Probar caducidad'], 'seconds': 30}
+        with self.server() as service, patch('mindspace.projects.time.time', return_value=2_000_000_000) as now:
+            code, body, _ = http(service, '/api/meeting', self.token, request)
+            self.assertEqual(code, 200)
+            task = json.loads(body)['tasks'][0]
+            command = {'project': self.project, 'task': task['id'], 'actor': task['agent'],
+                       'recipient': task['agent'], 'action': 'claim'}
+            self.assertEqual(self.post(service, command | {'id': uid()}), 201)
+            now.return_value += 31
+            self.assertTrue(self.read(service)['meeting']['elapsed'])
+            self.assertEqual(self.read(service)['tasks'][0]['state'], 'exhausted')
+            self.assertEqual(self.post(service, command | {'id': uid()}), 409)

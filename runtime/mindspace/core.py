@@ -5,6 +5,7 @@ executed. Only an authenticated operator can request one agent's text inference.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import hmac
 import http.client
 import json
 from pathlib import Path
@@ -13,8 +14,10 @@ import threading
 import time
 from urllib.parse import parse_qs, urlsplit
 
+from .executor import ServerExecutor
 from .finance_demo import project_view, run_demo
 from .http_support import LocalHandler, LocalServer
+from .meetings import create_meeting
 from .projects import ProjectConflict, Projects, validate_command
 from .registry import load_registry
 from .storage import World
@@ -54,15 +57,16 @@ class GuardianClient:
 
 
 class Core:
-    def __init__(self, data, guardian, library=None):
-        from mindspace.library import LibraryCatalog
-        self.library = library if library is not None else LibraryCatalog.from_environment()
+    def __init__(self, data, guardian, library=None, executor_node=None):
+        from mindspace.library import LibraryCatalog, ProjectArchive
         self.world = World(data)
         self.projects = Projects(data)
+        self.library = library if library is not None else LibraryCatalog.from_environment(archive=ProjectArchive(data))
         self.guardian = guardian
         self.registry = load_registry()
         self.workers = ThreadPoolExecutor(max_workers=8, thread_name_prefix='mindspace-chat')
         self.lock = threading.Lock()
+        self.executor = ServerExecutor(self, executor_node) if executor_node else None
 
     def snapshot(self):
         try:
@@ -83,11 +87,27 @@ class Core:
             agents.append(agent)
         live = set(status['active']) if status['online'] and not status['stopped'] else set()
         active_jobs = [job for job in self.world.active_jobs() if job['id'] in live]
+        execution = None
+        if self.executor is not None:
+            execution = self.executor.status()
+            if execution['online'] and not execution['revoked']:
+                active_jobs.extend(self.executor.active(live))
         return {'schema': 1, 'agents': agents, 'rooms': self.registry['rooms'], 'guardian': status,
-                'active_jobs': active_jobs,
+                'active_jobs': active_jobs, 'execution': execution,
                 'events': self.world.events(), 'autonomy_enabled': False,
                 'integration_notice': 'Puente de texto limitado. Memorias operativas, voces y herramientas '
                                       'continúan en sus aplicaciones originales.'}
+
+    def execution_telemetry(self):
+        snapshot = self.snapshot()
+        executor = snapshot['execution']
+        return {
+            'schema': 1, **self.projects.counts(),
+            'node': executor['node'] if executor and executor['online'] else None,
+            'revoked': bool(executor and executor['revoked']),
+            'guardian': snapshot['guardian']['online'] and not snapshot['guardian']['stopped'],
+            'active': sorted({job['agent'] for job in snapshot['active_jobs'] if job.get('activity') == 'resident.text'}),
+        }
 
     def submit(self, data):
         if set(data) != {'id', 'agent', 'text'}:
@@ -131,6 +151,8 @@ class Core:
             self.world.update(request_id, 'failed', answer, {'error': 'guardian_or_adapter_unavailable'})
 
     def close(self):
+        if self.executor is not None:
+            self.executor.close()
         self.workers.shutdown(wait=True)
 
 
@@ -159,6 +181,19 @@ class Handler(LocalHandler):
             if self.boundary(authenticated=False):
                 name, mime = static[path.path]
                 self.respond(200, (Path(__file__).parent / 'web' / name).read_bytes(), mime)
+            return
+        if path.path == '/api/execution/telemetry' and not path.query:
+            if not self.boundary(authenticated=False):
+                return
+            expected = getattr(self.server, 'observer_token', None)
+            supplied = self.headers.get('Authorization', '').encode()
+            if expected is None or not hmac.compare_digest(supplied, b'Bearer ' + expected):
+                self.respond(401, {'error': 'authentication_required'})
+                return
+            try:
+                self.respond(200, self.server.core.execution_telemetry())
+            except (OSError, ValueError, sqlite3.Error):
+                self.respond(503, {'error': 'execution_telemetry_unavailable'})
             return
         if not self.boundary():
             return
@@ -194,7 +229,10 @@ class Handler(LocalHandler):
                 if project is None:
                     self.respond(404, {'error': 'unknown_project'})
                 else:
-                    self.respond(200, project_view(project))
+                    result = project_view(project)
+                    if self.server.core.executor is not None:
+                        result['executions'] = self.server.core.executor.runs(project['id'])
+                    self.respond(200, result)
             elif path.path == '/api/history':
                 query = parse_qs(path.query, strict_parsing=True)
                 if set(query) != {'agent'} or len(query['agent']) != 1:
@@ -235,10 +273,20 @@ class Handler(LocalHandler):
                 created = core.world.publish(data)
                 self.respond(201 if created else 200, {'recorded': True, 'delivered': False})
             elif self.path == '/api/project':
+                if data.get('action') == 'release':
+                    raise PermissionError('Only the executor can release an execution claim')
                 created = core.apply_project(data)
                 self.respond(201 if created else 200, {'recorded': True})
             elif self.path == '/api/workspace/demo':
                 self.respond(200, run_demo(core, data))
+            elif self.path == '/api/meeting':
+                self.respond(200, create_meeting(core, data))
+            elif self.path == '/api/execution' and core.executor is not None:
+                created = core.executor.enqueue(data)
+                self.respond(202 if created else 200, {'queued': True})
+            elif self.path == '/api/execution/revoke' and core.executor is not None and data == {}:
+                core.executor.revoke()
+                self.respond(200, {'revoked': True})
             else:
                 self.respond(403, {'error': 'operation_denied'})
         except ProjectConflict:
@@ -253,11 +301,15 @@ class Handler(LocalHandler):
             self.respond(503, {'error': 'guardian_or_storage_unavailable'})
 
 
-def serve(core, token, port=8780):
+def serve(core, token, port=8780, observer_token=None):
     if token == core.guardian.token:
         raise ValueError('Operator and internal credentials must be different')
+    if observer_token is not None and (not isinstance(observer_token, str) or len(observer_token) < 32 or
+                                       observer_token in {token, core.guardian.token}):
+        raise ValueError('Observer requires its own credential')
     server = LocalServer(('127.0.0.1', port), Handler, token)
     server.core = core
+    server.observer_token = observer_token.encode() if observer_token else None
     return server
 
 
@@ -268,10 +320,13 @@ def main():
     parser.add_argument('--guardian-token-file', type=Path, required=True)
     parser.add_argument('--guardian-port', type=int, default=8781)
     parser.add_argument('--port', type=int, default=8780)
+    parser.add_argument('--executor-node', help='Opt-in local Guardian-backed text executor')
+    parser.add_argument('--observer-token-file', type=Path)
     args = parser.parse_args()
     core = Core(args.data / 'world.sqlite', GuardianClient(args.guardian_token_file.read_text().strip(),
-                                                        args.guardian_port))
-    server = serve(core, args.token_file.read_text().strip(), args.port)
+                                                        args.guardian_port), executor_node=args.executor_node)
+    observer = args.observer_token_file.read_text().strip() if args.observer_token_file else None
+    server = serve(core, args.token_file.read_text().strip(), args.port, observer)
     try:
         server.serve_forever(poll_interval=.1)
     finally:
