@@ -21,6 +21,7 @@ OLLAMA_PORT = 11434
 MAX_INPUT = 12000
 MAX_RESULT = 100000
 CHAT_DEADLINE_SECONDS = 20
+MAX_VIDEO_ENGINE_PERCENT = 5
 STATUS_TTL_SECONDS = 10
 STREAM_PROCESSES = {"sunshine.exe", "moonlight.exe"}
 GAMES = frozenset(name + ".exe" for name in (
@@ -111,7 +112,7 @@ class Admission:
         return not (self.directory / "paused").exists() and self.desktop_status()[1] is None
 
     def resource_block(self, metrics):
-        if metrics["encoder_percent"] or metrics["decoder_percent"]:
+        if max(metrics["encoder_percent"], metrics["decoder_percent"]) > MAX_VIDEO_ENGINE_PERCENT:
             return "video_engine_busy"
         if (metrics["vram_free_mib"] < self.policy["min_vram_mib"]
                 or metrics["gpu_percent"] > self.policy["max_gpu_percent"]

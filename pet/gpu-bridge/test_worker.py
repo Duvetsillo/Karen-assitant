@@ -176,3 +176,13 @@ class WorkerTest(unittest.TestCase):
                     if background.ident is not None:
                         background.join()
                     worker.join()
+
+
+class VideoBudgetTests(unittest.TestCase):
+    def test_small_video_load_is_allowed_but_above_threshold_is_blocked(self):
+        admission = Admission(Path('.'), read_policy(Path('.')))
+        metrics = {'encoder_percent': 5, 'decoder_percent': 0, 'vram_free_mib': 5000,
+                   'gpu_percent': 0, 'ram_free_mib': 4000}
+        self.assertIsNone(admission.resource_block(metrics))
+        self.assertEqual(admission.resource_block(metrics | {'encoder_percent': 6}), 'video_engine_busy')
+        self.assertEqual(admission.resource_block(metrics | {'decoder_percent': 6}), 'video_engine_busy')

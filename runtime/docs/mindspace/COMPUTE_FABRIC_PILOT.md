@@ -63,3 +63,28 @@ Pendientes: confirmar la causa de `shell_busy`, verificar apagado y encendido
 físicos con recuperación remota comprobada, y autorizar por separado la
 activación persistente en Windows y CT101. La NIC Ethernet no figuró entre
 los dispositivos habilitados para despertar Windows en la consulta realizada.
+
+## Activación controlada de producción
+
+Se habilitó el ejecutor `ct101` en Mindspace Core con Guardian y las tres
+identidades configuradas. Se actualizó el paquete del Core con respaldo de
+código y copia SQLite consistente en `/var/backups/karen-core-gtrlwfdy`.
+El primer intento restauró el servicio por incompatibilidad de versión.
+Tras actualizar el paquete se reinició Guardian para cargar sus rutas actuales.
+Ambos servicios quedaron activos. El ejecutor es `server_only`.
+
+Una investigación de RAM y almacenamiento iniciada por `/api/personal/turn`
+terminó en producción con Aqua, Rebecca y Karen. Las tres reservas registraron
+`ct101`, con duraciones de 10,08, 20,99 y 28,43 s. El resultado quedó en Core.
+La prueba aislada de reunión también completó tres turnos.
+
+El acceso RTX conserva el túnel SSH existente, inicio de Windows mediante
+Karen GPU Bridge y el umbral de vídeo de 5 %. El proxy instalado admite turnos
+canónicos elegibles y mantiene la ruta CPU. La comprobación posterior de GPU
+no completó una inferencia por `ollama_busy`, `resource_budget` y un modelo
+Gemma residente. Se preservaron esos controles. El piloto anterior sí midió
+inferencia física. Quedan pendientes la validación automática del proxy de
+producción con GPU, reinicio físico de Windows y verificación de accesos directos,
+proyecciones y WhatsApp instalados. El canal WhatsApp no se habilitó sin un
+adaptador verificado. Para rollback, restaurar el paquete respaldado y retirar
+el override `50-karen-executor.conf` mediante systemd tras revisar trabajos activos.
