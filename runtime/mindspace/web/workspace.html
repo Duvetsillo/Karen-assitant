@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sala de trabajo · Karen</title>
+  <link rel="stylesheet" href="/workspace.css">
+  <script type="module" src="/workspace.mjs"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand"><span class="brand-icon" aria-hidden="true">K</span><span>Karen</span></div>
+    <nav aria-label="Vistas"><a href="/workspace" aria-current="page">Sala de trabajo</a><a href="/v4">Mindspace V4</a></nav>
+    <span id="connection" class="connection">Conectando</span>
+    <button id="emergency-stop" class="quiet stop" hidden>Detener</button>
+  </header>
+  <main>
+    <section class="hero">
+      <div>
+        <h1>Sala de<br>trabajo</h1>
+        <p>Proyectos, entregas y actividad de Karen, Aqua y Rebecca.</p>
+      </div>
+      <div class="residence">
+        <div class="residence-head"><h2>Puestos de trabajo</h2><a href="/v4">Abrir residencia <span aria-hidden="true">↗</span></a></div>
+        <ul class="map" aria-label="Esquema de espacios">
+          <li class="room room-karen"><strong>Biblioteca</strong><span>Libros</span><span class="resident"><i aria-hidden="true"></i>Karen</span></li>
+          <li class="room room-aqua"><strong>Laboratorio</strong><span>Estaciones</span><span class="resident"><i aria-hidden="true"></i>Aqua</span></li>
+          <li class="room room-rebecca"><strong>Oficina</strong><span>Documentos</span><span class="resident"><i aria-hidden="true"></i>Rebecca</span></li>
+          <li class="room room-meeting"><strong>Sala de reuniones</strong><span>Mesa</span><span id="meeting-label" class="resident">Sin reunión activa</span></li>
+        </ul>
+      </div>
+    </section>
+    <p id="feedback" role="status" class="feedback" hidden></p>
+    <form id="sign-in" class="login" hidden>
+      <label for="operator">Clave de operador de Mindspace</label>
+      <input type="password" id="operator" autocomplete="off" required minlength="32">
+      <button class="primary">Conectar</button>
+    </form>
+    <div id="workspace" class="workspace" hidden>
+      <aside class="rail">
+        <h2>Equipo</h2>
+        <ul id="team" class="team"></ul>
+        <div class="rail-heading"><h2>Proyectos</h2><button id="new-project" class="quiet">Nuevo</button></div>
+        <ul id="projects" class="projects"></ul>
+        <button class="quiet demo" id="start-demo">Crear ensayo financiero</button>
+      </aside>
+      <section class="desk" aria-label="Proyecto">
+        <div id="empty" class="empty">
+          <h2>Elige un proyecto</h2>
+          <p>Crea una tarea o ejecuta el ensayo de gastos con avisos sintéticos.</p>
+        </div>
+        <div id="selection" hidden>
+          <div class="project-header">
+            <div><p id="project-kind" class="project-kind"></p><h2 id="project-title"></h2></div>
+            <button id="step" class="primary" hidden>Ejecutar siguiente etapa</button>
+          </div>
+          <ul id="tasks" class="tasks"></ul>
+          <section id="report" class="report" hidden aria-labelledby="report-title">
+            <h3 id="report-title">Informe</h3>
+            <p id="report-text"></p>
+            <div id="chart" class="chart" aria-label="Totales netos por mes en DOP"></div>
+            <div class="actions">
+              <button id="download" class="quiet">Descargar informe</button>
+              <button id="listen" class="quiet" hidden>Leer con voz local</button>
+            </div>
+          </section>
+          <details class="history" open><summary>Historial del proyecto</summary><ol id="events"></ol></details>
+        </div>
+      </section>
+    </div>
+  </main>
+  <dialog id="project-dialog">
+    <form id="project-form">
+      <h2>Nueva tarea</h2>
+      <label for="objective">Objetivo del proyecto</label><input id="objective" maxlength="1000" required>
+      <label for="assignee">Asignada a</label>
+      <select id="assignee"><option value="karen">Karen</option><option value="aqua">Aqua</option><option value="rebecca">Rebecca</option></select>
+      <label for="task-context">Tarea</label><textarea id="task-context" maxlength="1000" required></textarea>
+      <label for="expected">Resultado esperado</label><input id="expected" maxlength="500" required>
+      <div class="actions"><button type="button" id="close-project" class="quiet">Volver</button><button class="primary">Guardar tarea</button></div>
+    </form>
+  </dialog>
+  <dialog id="result-dialog">
+    <form id="result-form">
+      <h2>Registrar resultado</h2>
+      <label for="result-text">Resultado de la tarea</label><textarea id="result-text" maxlength="4000" required></textarea>
+      <div class="actions"><button type="button" id="close-result" class="quiet">Volver</button><button class="primary">Guardar resultado</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

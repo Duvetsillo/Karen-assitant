@@ -1,6 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 let accessToken = '', selected = 'karen', room = 'central', snapshot, activeId, refreshing = false;
+let connected = false;
 let epoch = 0;
 let residentKey = '', roomsKey = '';
 const stateNames = {disconnected:'Desconectada', configured:'Puente configurado', suspended:'Suspendida'};
@@ -16,7 +17,7 @@ function announce(message) { $('feedback').textContent = message; }
 async function api(path, body) {
   const response = await fetch(path, {
     method:body === undefined ? 'GET':'POST', cache:'no-store', credentials:'omit',
-    headers:{Authorization:'Bearer '+accessToken, 'Content-Type':'application/json'},
+    headers:{...(accessToken ? {Authorization:'Bearer '+accessToken} : {}), 'Content-Type':'application/json'},
     body:body === undefined ? undefined:JSON.stringify(body)
   });
   if (!response.ok) {
@@ -83,7 +84,7 @@ function paintSnapshot() {
 async function refreshHistory() {
   const agent = selected, version = epoch;
   const rows = await api('/api/history?agent='+agent);
-  if (agent !== selected || version !== epoch || !accessToken) return;
+  if (agent !== selected || version !== epoch || !connected) return;
   const history = $('history');
   const atBottom = history.scrollHeight - history.scrollTop - history.clientHeight < 80;
   const children = [];
@@ -116,28 +117,39 @@ async function refreshHistory() {
   paintSnapshot();
 }
 async function refresh() {
-  if (!accessToken || document.hidden || refreshing) return;
+  if (!connected || document.hidden || refreshing) return;
   refreshing = true;
   const version = epoch;
   try {
     const next = await api('/api/snapshot');
-    if (version !== epoch || !accessToken) return;
+    if (version !== epoch || !connected) return;
     snapshot = next;
     paintSnapshot();
     await refreshHistory();
   } catch (error) { if (version === epoch) announce(error.message); }
   finally { refreshing = false; }
 }
-$('login').onsubmit = async event => {
-  event.preventDefault();
-  accessToken = $('token').value; epoch++;
+async function login(silent = false) {
+  const version = ++epoch;
   try {
-    snapshot = await api('/api/snapshot');
+    const next = await api('/api/snapshot');
+    if (version !== epoch) return;
+    snapshot = next; connected = true;
     $('token').value = ''; $('access').hidden = true; $('workspace').hidden = false;
     $('stop').hidden = false; $('logout').hidden = false;
     announce(''); paintSnapshot(); await refreshHistory();
-  } catch (error) { accessToken = ''; announce(error.message); }
+  } catch (error) {
+    if (version !== epoch) return;
+    accessToken = ''; connected = false;
+    if (!silent) announce(error.message);
+  }
+}
+$('login').onsubmit = event => {
+  event.preventDefault();
+  accessToken = $('token').value;
+  login();
 };
+login(true);
 $('chat').onsubmit = async event => {
   event.preventDefault();
   const text = $('message').value.trim();
@@ -162,7 +174,7 @@ $('stop').onclick = async () => {
 };
 $('logout').onclick = () => {
   window.dispatchEvent(new Event('mindspace:logout'));
-  accessToken = ''; snapshot = undefined; activeId = undefined; epoch++;
+  accessToken = ''; connected = false; snapshot = undefined; activeId = undefined; epoch++;
   residentKey = ''; roomsKey = '';
   $('history').replaceChildren(); $('activity').replaceChildren(); $('message').value = '';
   $('metrics').textContent = ''; $('residents').replaceChildren(); $('rooms').replaceChildren();

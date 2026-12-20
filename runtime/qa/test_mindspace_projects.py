@@ -142,3 +142,27 @@ class ProjectTests(unittest.TestCase):
             with self.server() as service:
                 self.assertEqual(self.read(service)['tasks'][0]['state'], 'exhausted')
                 self.assertEqual(self.post(service, self.command('claim', 0)), 409)
+
+    @unittest.skipUnless(Fernet, 'cryptography optional for encrypted preview')
+    def test_product_finance_demo_executes_once_per_command_and_reopens(self):
+        def demo(service, action, request_id=None):
+            response, body, _ = http(service, '/api/workspace/demo', self.token,
+                                     {'id': request_id or uid(), 'project': self.project, 'action': action})
+            self.assertEqual(response, 200)
+            return json.loads(body)
+
+        with self.server() as service:
+            self.assertEqual(http(service, '/api/projects')[0], 401)
+            initial = demo(service, 'create')
+            self.assertTrue(initial['synthetic_finance'])
+            first = uid()
+            progressed = demo(service, 'step', first)
+            self.assertEqual(progressed, demo(service, 'step', first))
+            self.assertEqual(progressed['tasks'][0]['state'], 'complete')
+        with self.server() as service:
+            demo(service, 'step')
+            final = demo(service, 'step')
+            self.assertEqual(json.loads(final['tasks'][-1]['result'])['delta'], '25.00')
+            code, body, _ = http(service, '/api/projects', self.token)
+            self.assertEqual(code, 200)
+            self.assertEqual(json.loads(body)['projects'][0]['completed'], 3)

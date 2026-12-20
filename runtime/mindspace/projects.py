@@ -164,3 +164,13 @@ class Projects(Database):
                 'SELECT sequence,id,task,actor,recipient,action,at FROM work_events WHERE project=? ORDER BY sequence',
                 (project,))]
             return {**dict(entry), 'tasks': tasks, 'events': events}
+
+    def recent(self):
+        with self.connect() as db:
+            return [dict(row) for row in db.execute('''
+                SELECT p.id, p.objective,
+                       sum(t.state='complete') AS completed, count(*) AS total
+                FROM (SELECT id, objective, rowid FROM work_projects ORDER BY rowid DESC LIMIT 30) p
+                JOIN work_tasks t ON t.project=p.id
+                GROUP BY p.id ORDER BY p.rowid DESC
+            ''')]

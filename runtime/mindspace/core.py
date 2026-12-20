@@ -13,6 +13,7 @@ import threading
 import time
 from urllib.parse import parse_qs, urlsplit
 
+from .finance_demo import project_view, run_demo
 from .http_support import LocalHandler, LocalServer
 from .projects import ProjectConflict, Projects, validate_command
 from .registry import load_registry
@@ -139,6 +140,9 @@ class Handler(LocalHandler):
         static = {'/': ('index.html', 'text/html; charset=utf-8'),
                   '/v4': ('v4.html', 'text/html; charset=utf-8'),
                   '/v4.html': ('v4.html', 'text/html; charset=utf-8'),
+                  '/workspace': ('workspace.html', 'text/html; charset=utf-8'),
+                  '/workspace.css': ('workspace.css', 'text/css; charset=utf-8'),
+                  '/workspace.mjs': ('workspace.mjs', 'text/javascript; charset=utf-8'),
                   '/v4.css': ('v4.css', 'text/css; charset=utf-8'),
                   '/v4.mjs': ('v4.mjs', 'text/javascript; charset=utf-8'),
                   '/v4-library-art.mjs': ('v4-library-art.mjs', 'text/javascript; charset=utf-8'),
@@ -180,6 +184,8 @@ class Handler(LocalHandler):
                     self.respond(200, page)
             elif path.path == '/api/snapshot':
                 self.respond(200, self.server.core.snapshot())
+            elif path.path == '/api/projects' and not path.query:
+                self.respond(200, {'projects': self.server.core.projects.recent()})
             elif path.path == '/api/project':
                 query = parse_qs(path.query, strict_parsing=True)
                 if set(query) != {'id'} or len(query['id']) != 1:
@@ -188,7 +194,7 @@ class Handler(LocalHandler):
                 if project is None:
                     self.respond(404, {'error': 'unknown_project'})
                 else:
-                    self.respond(200, project)
+                    self.respond(200, project_view(project))
             elif path.path == '/api/history':
                 query = parse_qs(path.query, strict_parsing=True)
                 if set(query) != {'agent'} or len(query['agent']) != 1:
@@ -231,6 +237,8 @@ class Handler(LocalHandler):
             elif self.path == '/api/project':
                 created = core.apply_project(data)
                 self.respond(201 if created else 200, {'recorded': True})
+            elif self.path == '/api/workspace/demo':
+                self.respond(200, run_demo(core, data))
             else:
                 self.respond(403, {'error': 'operation_denied'})
         except ProjectConflict:
