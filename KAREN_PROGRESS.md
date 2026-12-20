@@ -1,5 +1,12 @@
 # Karen — repositorio e integración del runtime
 
+## JARVIS IV · PET e inventario de dispositivos
+
+[Evidencia y puesta en marcha aislada](runtime/docs/mindspace/PERSONAL_INTEGRATION.md).
+Verificados el chat nativo de PET, el inventario autorizado de CT101 y una
+investigación real mediante el contrato de conversación. Despliegue,
+WhatsApp y liberación física de VRAM continúan pendientes.
+
 ## JARVIS III · experiencia personal
 
 [Contratos, métricas y pendientes](runtime/docs/mindspace/PERSONAL_INTELLIGENCE.md).

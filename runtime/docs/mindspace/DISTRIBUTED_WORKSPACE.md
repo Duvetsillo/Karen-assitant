@@ -1,5 +1,9 @@
 # Project JARVIS · trabajo distribuido y Living Mindspace
 
+[Incremento IV](PERSONAL_INTEGRATION.md) conecta el chat de PET al Core
+privado, añade consulta y cancelación, e incorpora inventario Proxmox de
+solo lectura. Se conserva el orden A–K y el piloto RTX queda abierto.
+
 [Incremento III](PERSONAL_INTELLIGENCE.md) incorpora planificación adaptativa,
 inventario de nodo, exportaciones sintéticas y una proyección optativa de la RTX.
 La cadena adaptativa en CT101 se verificó en aislamiento. El enlace multinodo

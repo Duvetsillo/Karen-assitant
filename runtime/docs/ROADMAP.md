@@ -1,5 +1,12 @@
 # Roadmap por fases
 
+## JARVIS IV · PET y Ambient Intelligence
+
+[Contratos, capturas y evidencia](mindspace/PERSONAL_INTEGRATION.md). PET
+puede iniciar y seguir trabajos con el Core privado configurado. Se
+verificaron una orden real en CT101 y su inventario LXC autorizado.
+Faltan la integración de producción y los pilotos físicos y personales.
+
 ## JARVIS III · experiencia personal
 
 [Evidencia y alcance](mindspace/PERSONAL_INTELLIGENCE.md). Se completaron dos
