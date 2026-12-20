@@ -1,6 +1,7 @@
 """Authenticated loopback Ollama facade. No outbound tools or channel delivery."""
 import hmac
 import http.client
+from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -117,6 +118,15 @@ class Proxy(ThreadingHTTPServer):
         self.threads = int(os.environ.get('KAREN_INFERENCE_THREADS', '4'))
         if self.threads not in {4, 6, 8}:
             raise ValueError('Unreviewed CPU thread count')
+        self.windows_compute = None
+        if os.environ.get('KAREN_WINDOWS_COMPUTE') == '1':
+            from windows_compute import WindowsCompute
+
+            try:
+                self.windows_compute = WindowsCompute.configured()
+            except (OSError, ValueError, KeyError):
+                print(json.dumps({'kind': 'optional_gpu', 'backend': 'cpu', 'reason': 'worker_credential_unavailable'}),
+                      flush=True)
         self.neural = NeuralEvents()
         self.vault = None
         self.vault_stop = threading.Event()
@@ -362,6 +372,32 @@ class Handler(BaseHTTPRequestHandler):
                                        keep_alive=self.server.manager.keep_alive(decision.model, available_memory()))
                         compact['options'] = {**payload.get('options', {}), 'num_ctx': decision.context,
                             'num_thread': self.server.threads, 'num_gpu': 0, 'num_predict': decision.output}
+                        if rows is None and self.server.windows_compute is not None and not client_cancelled.is_set():
+                            windows_done = threading.Event()
+                            try:
+                                with trace.stage('upstream'):
+                                    candidate = self.server.windows_compute.evaluated(compact, profile, payload,
+                                        valid_light_reply, (self.server.opener, self.connection, windows_done,
+                                                            client_cancelled))
+                            finally:
+                                windows_done.set()
+                            if client_cancelled.is_set():
+                                raise ConnectionResetError('Client cancelled inference')
+                            if candidate is not None:
+                                trace.calls += 1
+                                trace.prompt_chars = sum(len(m['content']) for m in compact['messages'])
+                                final = candidate
+                                decision = replace(decision, model=final['model'], tier=2,
+                                    reason='windows_' + profile, context=min(4096, decision.context),
+                                    output=min(160, decision.output))
+                                trace.model_ttft_ms = final.get('worker_ttft_ms')
+                                self.server.neural.emit(trace.request_id, 'generating', decision.model)
+                                print(json.dumps({'kind': 'optional_gpu', 'request_id': trace.request_id,
+                                                  'backend': 'windows'}), flush=True)
+                                ttft = round((time.monotonic() - trace.started) * 1000, 3)
+                                with trace.stage('send'):
+                                    self.respond(200, final)
+                                return
                         trace.calls += 1
                         trace.prompt_chars = sum(len(m.get('content', '')) for m in compact['messages'])
                         request = urllib.request.Request('http://127.0.0.1:11434/api/chat',

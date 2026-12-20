@@ -85,3 +85,4 @@ obsidian-forge/
 !/qa/verify_foundations_live.py
 !/qa/verify_metadata_interop.py
 !/qa/verify_personality_remote.py
+!/qa/verify_compute_fabric.py
