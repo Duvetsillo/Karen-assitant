@@ -85,6 +85,7 @@ export interface Settings extends IntroPreferences, MusicPreferences {
   ttsEngine: "system" | "local" | "fast" | "edge";
   voiceStyle: VoiceStyle;
   wakeWordEnabled: boolean;
+  bargeInEnabled: boolean;
   inputDevice: string;
   outputDevice: string;
   volume: number;
@@ -204,6 +205,7 @@ export interface DesktopBridge {
   hide(): Promise<void>;
   show(): Promise<void>;
   contextMenu(): Promise<void>;
+  closeDesktop?(): Promise<void>;
   hitTest(interactive: boolean): void;
   drag(action: "start" | "end"): void;
   synthesize(text: string): Promise<ArrayBuffer>;

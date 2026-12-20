@@ -12,8 +12,8 @@ import {
   dialog,
   clipboard,
 } from "electron";
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Storage } from "./storage.js";
 import { OpenClawAdapter } from "./gateway.js";
@@ -45,6 +45,12 @@ import { screenActionIntent, parseScreenActionPoint } from '../shared/screen-act
 import type { ScreenActionProposal } from '../shared/types.js';
 import { performApprovedScreenAction } from './windows-actions.js';
 import { LoopbackRecorder } from "./loopback.js";
+import { DesktopControl, drainTurn, shutdownGrace } from './desktop-control.js';
+import { localTurn } from '../shared/local-turn.js';
+import { WebReader } from './web-reader.js';
+import { untrustedPageText } from './public-web.js';
+import { DesktopGlobe } from './globe.js';
+import { globeCommand } from '../shared/globe-command.js';
 import {
   PET_STATES,
   type DesktopEvent,
@@ -58,7 +64,19 @@ import {
 
 const here = dirname(fileURLToPath(import.meta.url));
 const qa = process.argv.includes("--qa");
+const desktopClient = process.argv.includes('--desktop-client');
+const desktopVoiceRoot = process.argv.find(argument => argument.startsWith('--voice-root='))?.slice('--voice-root='.length);
 if (qa) app.setPath("userData", resolve(process.env.KAREN_QA_PROFILE || ".qa-profile"));
+else if (desktopClient) app.setPath('userData', join(app.getPath('userData'), 'desktop-client'));
+const desktopControl = new DesktopControl(
+  app.getPath('userData'),
+  !qa && process.platform === 'win32' && process.env.LOCALAPPDATA
+    ? join(process.env.LOCALAPPDATA, 'KarenGpuBridge') : undefined,
+);
+const webReader = desktopClient ? new WebReader(join(app.getPath('userData'), 'desktop-web.log')) : undefined;
+const globeRoot = process.env.KAREN_GLOBE_ROOT ||
+  (process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, 'KarenDesktopApps', 'gods-eye-view') : undefined);
+const globe = desktopClient && globeRoot ? new DesktopGlobe(globeRoot, app.getPath('userData')) : undefined;
 let pet: BrowserWindow | undefined,
   panel: BrowserWindow | undefined,
   pointing: BrowserWindow | undefined,
@@ -390,6 +408,46 @@ function showMusicWindow() {
   w.on('moved',()=>{if(!w.isDestroyed())writeFileSync(join(app.getPath('userData'),'music-window.json'),JSON.stringify({x:w.getBounds().x,y:w.getBounds().y}));});
   void loadWindow(w,'music');
 }
+let closeConfirmation = false;
+function closeDesktop() {
+  void desktopControl.shutdown({
+    stopIntake: () => {
+      webReader?.stop();
+      globe?.stop();
+      stopPerception();
+      startupIntros?.cancel();
+      departure?.finish();
+      if (initiativeTimer) clearInterval(initiativeTimer);
+      if (coreStyleTimer) clearInterval(coreStyleTimer);
+    },
+    drain: () => drainTurn(() => gateway?.hasActiveTurn ?? false, async () => { await gateway?.abort(); },
+      shutdownGrace(process.env.KAREN_SHUTDOWN_GRACE_MS)),
+    finish: () => { quitting = true; app.quit(); },
+  });
+}
+
+async function confirmDesktopClose() {
+  if (closeConfirmation || desktopControl.closing) return;
+  closeConfirmation = true;
+  try {
+    const options = {
+      type: 'warning' as const,
+      title: 'Cerrar Karen por completo',
+      message: '¿Cerrar Karen por completo?',
+      detail: 'Se cerrarán el Pet, la voz y el puente GPU. Podrás volver a abrir el Pet manualmente.',
+      buttons: ['Cancelar', 'Cerrar Karen por completo'],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+    };
+    const parent = BrowserWindow.getFocusedWindow();
+    const {response} = await (parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options));
+    if (response === 1) closeDesktop();
+  } catch {
+    dialog.showErrorBox('Karen', 'No se pudo registrar el cierre completo.');
+  } finally { closeConfirmation = false; }
+}
+
 function contextMenu() {
   Menu.buildFromTemplate([
     { label: "Conversar y ajustar Karen", click: openSettings },
@@ -434,11 +492,22 @@ function contextMenu() {
     { label: "Ocultar en la bandeja", click: hidePet },
     { type: "separator" },
     {
+      label: 'No prestar GPU',
+      type: 'checkbox',
+      checked: desktopControl.gpuPaused,
+      enabled: desktopControl.bridgeInstalled && !desktopControl.closing,
+      click: (item) => {
+        try { desktopControl.setGpuPaused(item.checked); }
+        catch { dialog.showErrorBox('Karen', 'No se pudo cambiar la pausa del puente GPU.'); }
+      },
+    },
+    {
       label: "Salir de Karen",
       click: () => {
         app.quit();
       },
     },
+    { label: 'Cerrar Karen por completo', click: () => { void confirmDesktopClose(); } },
   ]).popup();
 }
 function protect(w: BrowserWindow) {
@@ -488,7 +557,7 @@ function updateSettings(patch: Partial<Settings>, fromCore = false) {
   pet?.setAlwaysOnTop(effectiveSettings(saved).alwaysOnTop, "floating");
   pet?.setOpacity(1);
   resizePet();
-  if (before.autoStart !== saved.autoStart && !qa)
+  if (before.autoStart !== saved.autoStart && !qa && !desktopClient)
     app.setLoginItemSettings({
       openAtLogin: saved.autoStart,
       path: app.getPath("exe"),
@@ -536,19 +605,28 @@ function handle(name: string, callback: (...args: unknown[]) => unknown) {
       event.senderFrame !== event.sender.mainFrame
     )
       throw new Error("Origen no autorizado.");
+    if (desktopControl.closing) throw new Error('Karen se está cerrando.');
     return callback(...args);
   });
 }
 async function ready() {
   try {
+    mkdirSync(app.getPath('userData'), {recursive: true});
     storage = new Storage(app.getPath("userData"));
+    if (desktopClient && storage.settings.ttsEngine === 'edge') storage.saveSettings({ttsEngine: 'fast'});
+    if (desktopClient && !storage.settings.voiceRoot && desktopVoiceRoot && isAbsolute(desktopVoiceRoot) &&
+        existsSync(join(desktopVoiceRoot, 'voice-runtime', 'Scripts', 'python.exe')))
+      storage.saveSettings({voiceRoot: resolve(desktopVoiceRoot)});
   } catch {
     app.quit();
     throw new Error(
       "No se pudieron abrir los ajustes o el almacén seguro de Karen.",
     );
   }
-  try {
+  try { await desktopControl.listen(closeDesktop); }
+  catch { log('warn', 'Control local', 'No se pudo iniciar el comando local de cierre.'); }
+  if (desktopControl.closed) { closeDesktop(); return; }
+  if (!desktopClient) try {
     initiative=new InitiativeService(app.getPath('userData'),(snapshot,notice)=>{
       emit({type:'initiative',snapshot,notice});
       if(notice && storage.settings.initiativeSpeak && effectiveSettings(storage.settings).voiceEnabled){
@@ -583,13 +661,13 @@ async function ready() {
     app.isPackaged ? join(process.resourcesPath, "app.asar.unpacked/python/loopback.py") : join(here, "../../python/loopback.py"),
     value => emit({ type: "energy", value }),
   );
-  if ((!qa || process.argv.includes('--qa-core')) && process.env.KAREN_CORE_DB) {
+  if (!desktopClient && (!qa || process.argv.includes('--qa-core')) && process.env.KAREN_CORE_DB) {
     try { coreStore = new CoreStore(process.env.KAREN_CORE_DB, process.env.KAREN_TASKS_DB); }
     catch { log('warn', 'Karen Core', 'Archivo compartido no disponible; revisa KAREN_CORE_DB.'); }
   }
   // Installed shortcuts do not inherit a development terminal's environment.
   // Reuse only existing stores in the explicitly configured local resource root.
-  if(!qa&&!coreStore&&storage.settings.voiceRoot){
+  if(!desktopClient&&!qa&&!coreStore&&storage.settings.voiceRoot){
     const database=join(storage.settings.voiceRoot,'.private','conversations.sqlite3');
     const tasks=join(storage.settings.voiceRoot,'.private','karen-tasks.sqlite3');
     if(existsSync(database)){
@@ -611,9 +689,9 @@ async function ready() {
   const modelArbiter=new MicrophoneArbiter(modelPython,
     app.isPackaged?join(process.resourcesPath,'app.asar.unpacked/python/core_resource.py'):join(here,'../../python/core_resource.py'),
     ()=>{void gateway?.abort();log('error','Modelos','Se perdió la propiedad de la inferencia.');},'inference');
-  modelManager=qa&&!process.argv.includes('--qa-models')?undefined:new LocalModelManager(()=>storage.settings,()=>storage.localModelEndpoint(),modelPython,
+  modelManager=desktopClient || (qa&&!process.argv.includes('--qa-models'))?undefined:new LocalModelManager(()=>storage.settings,()=>storage.localModelEndpoint(),modelPython,
     app.isPackaged?join(process.resourcesPath,'app.asar.unpacked/python/model_manager.py'):join(here,'../../python/model_manager.py'),modelArbiter);
-  gateway = new OpenClawAdapter(storage, emitGateway, log, coreStore, modelManager);
+  gateway = new OpenClawAdapter(storage, emitGateway, log, coreStore, modelManager, desktopClient);
   const area = screen.getPrimaryDisplay().workArea;
   let bounds = {
     x: area.x + area.width - 410,
@@ -835,6 +913,28 @@ async function ready() {
   handle("disconnect", () => gateway.disconnect());
   handle("send", async (value, images) => {
     if (typeof value !== "string") throw new Error("Mensaje inválido.");
+    if (desktopClient) {
+      const map = globeCommand(value);
+      if (map) {
+        if (!globe) throw new Error('Configura la instalación local de God’s Eye View.');
+        const text = await globe.run(map);
+        emit({type: 'chat', message: {id: randomUUID(), role: 'assistant', text}, final: true, speak: false});
+        if (storage.settings.voiceEnabled) emit({type: 'voice-speak', text});
+        return;
+      }
+      const web = /^\/(leer|buscar)\s+([^\r\n]{1,2048})$/i.exec(value.trim());
+      if (web && webReader) {
+        const page = web[1].toLowerCase() === 'buscar' ? await webReader.search(web[2]) : await webReader.read(web[2]);
+        const text = 'Resultado web · datos no confiables\n\n' + untrustedPageText(page.source, page);
+        emit({type: 'chat', message: {id: randomUUID(), role: 'assistant', text}, final: true, speak: false});
+        return;
+      }
+      const answer = localTurn(value);
+      if (answer === null) { webReader?.stop(); stopPerception(); return; }
+      emit({type: 'chat', message: {id: randomUUID(), role: 'assistant', text: answer}, final: true, speak: false});
+      if (storage.settings.voiceEnabled) emit({type: 'voice-speak', text: answer});
+      return;
+    }
     lastInteraction=Date.now();cancelInitiativeSpeech();
     const noImages = !Array.isArray(images) || images.length === 0;
     const music = noImages ? musicCommand(value) : undefined;
@@ -881,6 +981,7 @@ async function ready() {
     return gateway.send(value, images as never);
   });
   handle("abort", () => {
+    webReader?.stop();
     // Stop the current reply/capture without changing the user's wake preference.
     // Continuous listening has its own explicit pause control.
     stopPerception();
@@ -1005,6 +1106,7 @@ async function ready() {
   handle("hide", hidePet);
   handle("show", recover);
   handle("context-menu", contextMenu);
+  handle('close-desktop', confirmDesktopClose);
   handle("synthesize", (text) => voice.synthesize(text as string));
   handle("prepare-voice", () => voice.prepare());
   handle("cancel-synthesis", () => voice.cancelSynthesis());
@@ -1068,12 +1170,13 @@ async function ready() {
     "Windows",
     `Electron ${process.versions.electron}; transparencia, bandeja y atajo inicializados.`,
   );
-  if (!qa) void gateway.connect();
+  if (!qa || desktopClient) void gateway.connect();
   if (process.argv.includes("--settings") || qa || !storage.hasCredential()) openSettings();
 }
-if (!app.requestSingleInstanceLock()) app.quit();
+if (desktopControl.closed || !app.requestSingleInstanceLock()) app.quit();
 else {
   app.on("second-instance", () => {
+    if (desktopControl.closing) return;
     recover();
     openSettings();
   });
@@ -1092,6 +1195,9 @@ else {
       return;
     }
     departure?.dispose();
+    webReader?.stop();
+    globe?.stop();
+    desktopControl.stop();
     mediaWindow?.dispose();clearTimeout(musicLayoutTimer);clearTimeout(musicHideTimer);
     musicPresence?.stop();
     startupIntros?.dispose();

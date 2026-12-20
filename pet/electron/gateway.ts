@@ -73,6 +73,7 @@ export class OpenClawAdapter {
     ) => void,
     private core?: CoreTurnSink,
     private modelManager?: TurnModels,
+    private localOnly = false,
   ) {}
   get sessionKey() {
     return `agent:${this.storage.settings.agentId}:${this.storage.settings.conversationScope==='desktop'?'karen-desktop':'main'}`;
@@ -134,6 +135,10 @@ export class OpenClawAdapter {
     } finally { this.modelChanging = false; }
   }
   async connect() {
+    if (this.localOnly) {
+      this.status({state: 'disconnected', message: 'Modo local temporal. La conexión al Core espera un canal sin persistencia.'});
+      return;
+    }
     assertLoopbackGateway(this.storage.settings.gatewayUrl);
     this.disconnect(false);
     this.stopped = false;
@@ -347,6 +352,7 @@ export class OpenClawAdapter {
     }
   }
   async send(text: string, attachments?: ImageAttachment[], skipCore = false) {
+    if (this.localOnly) throw new Error('El Core no está habilitado en modo local temporal.');
     const images = validateImages(attachments);
     text = text.trim();
     if (!text || text.length > 16000)
@@ -606,6 +612,8 @@ export class OpenClawAdapter {
         task.steps.map(step => `\n${step.ordinal + 1}. ${step.tool}: ${step.status}`).join('');
     } catch { return 'No pude leer el registro local de tareas. Revisa KAREN_TASKS_DB y vuelve a consultar.'; }
   }
+  get hasActiveTurn() { return this.pending || this.routing; }
+
   async abort() {
     this.routingGeneration++;
     this.emit({ type: "voice-cancel" });

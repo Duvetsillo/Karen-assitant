@@ -10,6 +10,8 @@ export class NativeVoice {
   private recognizer: LocalRecognizer;
   private controller?: AbortController;
   private child?: ChildProcess;
+  private sharedChild?: ChildProcess;
+  private preparationController?: AbortController;
   private synthesisEpoch = 0;
   private preparing?: Promise<void>;
   private fast: FastVoice;
@@ -24,7 +26,13 @@ export class NativeVoice {
   }
   private get root() { return resolve(this.settings().voiceRoot || this.defaultRoot); }
   cancelTranscription() { this.recognizer.cancelActive(); }
-  dispose() {this.cancel();this.fast.close();this.recognizer.cancel();}
+  dispose() {
+    this.cancel();
+    this.preparationController?.abort();
+    this.sharedChild?.kill();
+    this.fast.close();
+    this.recognizer.cancel();
+  }
   cancel() {
     this.recognizer.cancelActive();
     this.cancelSynthesis();
@@ -91,6 +99,8 @@ export class NativeVoice {
     const script = this.serviceWorker || join(this.root, "expressive_service.py");
     if (!existsSync(python) || !existsSync(script)) throw new Error("Falta instalar el motor de voz original y sus modelos locales.");
     const child = spawn(python, [script, this.root], { cwd: this.root, windowsHide: true, detached: true, stdio: "ignore", env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } });
+    this.sharedChild = child;
+    child.once('close', () => { if (this.sharedChild === child) this.sharedChild = undefined; });
     let launchError = false;
     child.on("error", () => { launchError = true; });
     child.unref();
@@ -108,13 +118,15 @@ export class NativeVoice {
     const settings = this.settings();
     if (!settings.voiceEnabled || settings.ttsEngine !== 'local' || settings.lowPower) return Promise.resolve();
     if (!this.preparing) {
+      const controller = new AbortController();
+      this.preparationController = controller;
       this.preparing = (async () => {
-        const signal = AbortSignal.timeout(120000);
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(120000)]);
         const {token,profile,capabilities} = await this.sharedService(signal, true);
         if (capabilities?.includes('prepare')) {
           await this.speechRequest('/prepare', token, signal, profile);
         }
-      })().finally(() => {this.preparing = undefined;});
+      })().finally(() => {this.preparing = undefined;this.preparationController = undefined;});
     }
     return this.preparing;
   }

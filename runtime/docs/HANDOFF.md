@@ -11,6 +11,13 @@ resolver el bloqueo de almacenamiento con el operador y completar el
 [ensayo de recuperación](SERVER_RECOVERY.md) antes de cambios persistentes
 en CT101.
 
+## Perfil temporal de escritorio — 2026-12-19
+
+El avance de escritorio y su verificación están en
+[KAREN_PROGRESS.md](../../KAREN_PROGRESS.md#escritorio-windows--2026-12-19).
+El Core sigue siendo autoridad de identidad y memoria. La integración
+de escritorio conserva el bloqueo de escritura y no modifica el despliegue.
+
 ## Historial Edge completo disponible — 2026-12-13
 
 Usuario autorizó todo el historial disponible; no volver a pedir período.

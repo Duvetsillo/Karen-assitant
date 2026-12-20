@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld('karen', {
   hide: () => ipcRenderer.invoke('hide'),
   show: () => ipcRenderer.invoke('show'),
   contextMenu: () => ipcRenderer.invoke('context-menu'),
+  closeDesktop: () => ipcRenderer.invoke('close-desktop'),
   hitTest: interactive => ipcRenderer.send('hit-test', interactive),
   drag: action => ipcRenderer.send('drag', action),
   synthesize: text => ipcRenderer.invoke('synthesize', text),

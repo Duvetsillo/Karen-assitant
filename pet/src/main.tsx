@@ -907,7 +907,8 @@ function Voice() {
           onChange={(sttEnabled) => void patch({ sttEnabled })}
         />
         <button disabled={runtime !== "desktop" || !s.sttEnabled} onClick={() => void action(() => bridge.listen())}>Iniciar o finalizar micrófono</button>
-        <Toggle label="Activar al decir Karen o Caren" description="Escucha local continua mientras está activado. Solo una frase dirigida a Karen/Caren envía la orden; se pausa al hablar y al capturar el PC." value={s.wakeWordEnabled} disabled={runtime !== 'desktop' || !s.sttEnabled} onChange={wakeWordEnabled => void patch({wakeWordEnabled})} />
+        <Toggle label="Activar al decir Karen o Caren" description="Escucha local para órdenes dirigidas a Karen o Caren." value={s.wakeWordEnabled} disabled={runtime !== 'desktop' || !s.sttEnabled} onChange={wakeWordEnabled => void patch({wakeWordEnabled})} />
+        <Toggle label="Interrumpir con «Karen, para»" description="Selecciona el micrófono y los audífonos. Durante una respuesta solo se acepta la orden de parar." value={s.bargeInEnabled} disabled={runtime !== 'desktop' || !s.wakeWordEnabled || !s.inputDevice || !s.outputDevice} onChange={bargeInEnabled => void patch({bargeInEnabled})} />
         {wakeError && <div className="info-note" role="status">
           <p>{wakeError}</p>
           <button disabled={runtime !== 'desktop'} onClick={() => void action(async () => {
@@ -1031,6 +1032,9 @@ function System() {
             <EyeOff size={16} />
             Ocultar en la bandeja
           </button>
+          {bridge.closeDesktop && <button onClick={() => void action(() => bridge.closeDesktop!())}>
+            Cerrar Karen por completo
+          </button>}
         </div>
         <p className="info-note">
           Clic derecho sobre Karen: menú de escritorio. Doble clic: ajustes. Los
