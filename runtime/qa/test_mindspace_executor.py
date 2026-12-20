@@ -7,15 +7,16 @@ from pathlib import Path
 
 from mindspace.core import Core, GuardianClient, serve as serve_core
 from mindspace.guardian import Guardian, serve as serve_guardian
+from mindspace.resident_inference import OutputLimitError
 from qa.test_mindspace import FixtureBridge, http, running, uid
 from server_neural import Sampler
 
 
 class ExecutorTests(unittest.TestCase):
-    def setup_instance(self, blocked=False):
+    def setup_instance(self, blocked=False, adapter=None):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.path = root / 'world.sqlite'
-        self.adapter = FixtureBridge(block=blocked)
+        self.adapter = adapter or FixtureBridge(block=blocked)
         self.guardian = Guardian(root / 'audit.sqlite', root / 'STOP', {'aqua': self.adapter})
         self.token, internal = secrets.token_urlsafe(40), secrets.token_urlsafe(40)
         guardian_service = self.enterContext(running(serve_guardian(self.guardian, internal, 0)))
@@ -59,6 +60,21 @@ class ExecutorTests(unittest.TestCase):
         self.assertEqual(http(self.service, result_url)[0], 401)
         self.assertEqual(json.loads(http(self.service, result_url, self.token)[1])['text'], 'Synthetic reply')
         self.assertEqual(self.adapter.calls, 1)
+
+    def test_output_budget_requires_review_without_repeating_the_same_request(self):
+        class Truncated(FixtureBridge):
+            def stream(self, history, text, cancel):
+                self.calls += 1
+                yield {'type': 'text', 'text': 'Partial result'}
+                raise OutputLimitError()
+
+        self.setup_instance(adapter=Truncated())
+        self.wait_for(lambda: self.core.projects.read(self.project)['tasks'][0]['state'] == 'exhausted')
+        [run] = self.core.executor.runs(self.project)
+        self.assertEqual(run['failure'], 'output_limit')
+        self.assertGreater(run['input_chars'], 0)
+        self.assertEqual(self.adapter.calls, 1)
+        self.assertIsNone(self.core.projects.read(self.project)['tasks'][0]['result'])
 
     def test_activity_requires_guardian_and_revocation_blocks_current_and_future_dispatch(self):
         self.setup_instance(blocked=True)

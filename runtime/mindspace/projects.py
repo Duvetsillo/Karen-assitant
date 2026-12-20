@@ -18,7 +18,7 @@ def validate_command(command):
         'create': {'objective', 'tasks'},
         'meeting_record': {'summary', 'decisions', 'actions'},
         'claim': {'task'},
-        'release': {'task', 'claim'},
+        'release': {'task', 'claim', 'terminal'},
         'finish': {'task', 'claim', 'result'},
         'cancel': {'task'},
     }.get(action)
@@ -36,6 +36,8 @@ def validate_command(command):
         raise ValueError('Only the assigned founder can operate the claim')
     if action in {'release', 'finish'}:
         identifier(command['claim'])
+    if action == 'release' and type(command['terminal']) is not bool:
+        raise ValueError('Invalid release state')
     if action == 'finish':
         bounded_text(command['result'], 4000)
     if action == 'meeting_record':
@@ -179,7 +181,7 @@ class Projects(Database):
                 db.execute("UPDATE work_tasks SET state='complete', result=?, expires=NULL WHERE project=? AND id=?",
                            (command['result'], project, task_id))
             else:
-                state = 'queued' if task['attempt'] < (1 if meeting else 3) else 'exhausted'
+                state = 'queued' if not command['terminal'] and task['attempt'] < (1 if meeting else 3) else 'exhausted'
                 db.execute('UPDATE work_tasks SET state=?, expires=NULL WHERE project=? AND id=?',
                            (state, project, task_id))
         else:

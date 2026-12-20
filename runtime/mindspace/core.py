@@ -14,10 +14,14 @@ import threading
 import time
 from urllib.parse import parse_qs, urlsplit
 
+from .devices import Devices
 from .executor import ServerExecutor
 from .finance_demo import project_view, run_demo
+from .finance_exports import comparison
 from .http_support import LocalHandler, LocalServer
+from .integrations import catalogue
 from .meetings import create_meeting
+from . import personal_plan
 from .projects import ProjectConflict, Projects, validate_command
 from .registry import load_registry
 from .storage import World
@@ -61,6 +65,7 @@ class Core:
         from mindspace.library import LibraryCatalog, ProjectArchive
         self.world = World(data)
         self.projects = Projects(data)
+        self.devices = Devices(data)
         self.library = library if library is not None else LibraryCatalog.from_environment(archive=ProjectArchive(data))
         self.guardian = guardian
         self.registry = load_registry()
@@ -221,6 +226,10 @@ class Handler(LocalHandler):
                 self.respond(200, self.server.core.snapshot())
             elif path.path == '/api/projects' and not path.query:
                 self.respond(200, {'projects': self.server.core.projects.recent()})
+            elif path.path == '/api/devices' and not path.query:
+                self.respond(200, {'devices': self.server.core.devices.list()})
+            elif path.path == '/api/integrations' and not path.query:
+                self.respond(200, {'integrations': catalogue()})
             elif path.path == '/api/project':
                 query = parse_qs(path.query, strict_parsing=True)
                 if set(query) != {'id'} or len(query['id']) != 1:
@@ -233,6 +242,20 @@ class Handler(LocalHandler):
                     if self.server.core.executor is not None:
                         result['executions'] = self.server.core.executor.runs(project['id'])
                     self.respond(200, result)
+            elif path.path == '/api/project/report':
+                query = parse_qs(path.query, strict_parsing=True)
+                if set(query) != {'id', 'format'} or any(len(values) != 1 for values in query.values()):
+                    raise ValueError('Invalid report query')
+                project = self.server.core.projects.read(query['id'][0])
+                if project is None:
+                    self.respond(404, {'error': 'unknown_project'})
+                else:
+                    try:
+                        report, content_type = comparison(project, query['format'][0])
+                    except (ImportError, TypeError):
+                        self.respond(503, {'error': 'report_format_unavailable'})
+                    else:
+                        self.respond(200, report, content_type)
             elif path.path == '/api/history':
                 query = parse_qs(path.query, strict_parsing=True)
                 if set(query) != {'agent'} or len(query['agent']) != 1:
@@ -281,6 +304,26 @@ class Handler(LocalHandler):
                 self.respond(200, run_demo(core, data))
             elif self.path == '/api/meeting':
                 self.respond(200, create_meeting(core, data))
+            elif self.path == '/api/plan/preview' and set(data) == {'text'}:
+                self.respond(200, personal_plan.preview(core, data['text']))
+            elif self.path == '/api/plan':
+                self.respond(200, personal_plan.save(core, data))
+            elif self.path == '/api/devices':
+                guard = core.guardian.status()
+                if guard['stopped']:
+                    raise PermissionError('Guardian stopped')
+                if data == {'action': 'observe-local'}:
+                    self.respond(200, {'id': core.devices.observe_local()})
+                elif set(data) == {'action', 'device'} and data['action'] == 'register':
+                    if not isinstance(data['device'], dict):
+                        raise ValueError('Invalid device declaration')
+                    try:
+                        core.devices.register(data['device'])
+                    except sqlite3.IntegrityError as exc:
+                        raise ProjectConflict('Device identifier already registered') from exc
+                    self.respond(201, {'registered': True})
+                else:
+                    raise ValueError('Invalid device operation')
             elif self.path == '/api/execution' and core.executor is not None:
                 created = core.executor.enqueue(data)
                 self.respond(202 if created else 200, {'queued': True})

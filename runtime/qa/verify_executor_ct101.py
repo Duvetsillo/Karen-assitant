@@ -27,7 +27,7 @@ def serving(server):
         thread.join(3)
 
 
-def on_server(meeting=False):
+def on_server(meeting=False, personal=False):
     sys.path.append('/opt/karen-tools')
     from mindspace.bridge import ProxyTextBridge
     from mindspace.core import Core, GuardianClient, serve as serve_core
@@ -76,7 +76,19 @@ def on_server(meeting=False):
                         with urlopen(Request(f'http://127.0.0.1:{port}' + route, content, headers), timeout=6) as response:
                             return json.load(response)
 
-                    if meeting:
+                    discovery = False
+                    if personal:
+                        observation = api('/api/devices', {'action': 'observe-local'})
+                        discovery = any(item['id'] == observation['id'] and item['availability'] == 'observed'
+                                        for item in api('/api/devices')['devices'])
+                        assert discovery
+                        text = ('Investiga el margen del nodo y prepara un informe con base en esta medición de solo lectura: '
+                                + json.dumps(facts) + '. Cada aporte debe tener hasta 12 palabras.')
+                        plan = api('/api/plan/preview', {'text': text})
+                        assert plan['level'] == 3 and plan['agents'] == ['aqua', 'rebecca', 'karen']
+                        result = api('/api/plan', {'id': uid(), 'project': project_id, 'text': text, 'level': plan['level']})
+                        specs = result['tasks']
+                    elif meeting:
                         result = api('/api/meeting', {
                             'id': uid(), 'project': project_id, 'objective': 'Revisar la capacidad local de CT101',
                             'participants': ['rebecca', 'aqua', 'karen'], 'seconds': 240,
@@ -88,8 +100,7 @@ def on_server(meeting=False):
                         api('/api/project', {'id': uid(), 'project': project_id, 'action': 'create', 'actor': 'karen',
                                              'recipient': 'karen', 'objective': 'Revisión técnica de capacidad CT101',
                                              'tasks': specs})
-                    for task in specs:
-                        api('/api/execution', {'project': project_id, 'task': task['id']})
+                    api('/api/execution', {'project': project_id})
                     observed = set()
                     logged = set()
                     route = '/api/project?id=' + project_id
@@ -132,6 +143,10 @@ def on_server(meeting=False):
                     print(json.dumps({'facts': facts, 'observed_agents': sorted(observed), 'node': 'ct101-qa',
                                       'results': successful, 'inference_seconds': durations,
                                       'meeting': meeting,
+                                      'personal_plan': personal, 'local_discovery': discovery,
+                                      'tokens': [[run['prompt_tokens'], run['output_tokens']]
+                                                 for run in project['executions']],
+                                      'ttft_seconds': [run['ttft'] for run in project['executions']],
                                       'wall_seconds': round(time.monotonic() - started, 3), 'revoked': True,
                                       'service_pids_preserved': True, 'source': 'existing resident proxy/Ollama',
                                       'result_lengths': [len(task['result']) for task in project['tasks']]}),
@@ -143,10 +158,12 @@ def on_server(meeting=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--inside', action='store_true')
-    parser.add_argument('--meeting', action='store_true')
+    cases = parser.add_mutually_exclusive_group()
+    cases.add_argument('--meeting', action='store_true')
+    cases.add_argument('--personal', action='store_true')
     args = parser.parse_args()
     if args.inside:
-        on_server(args.meeting)
+        on_server(args.meeting, args.personal)
         return
     import base64
 
@@ -161,7 +178,7 @@ with tempfile.TemporaryDirectory(prefix="karen-executor-source-") as directory:
         file.parent.mkdir(exist_ok=True, parents=True)
         file.write_bytes(base64.b64decode(encoded))
     sys.path.insert(0, str(root))
-    sys.argv = [str(root / "qa/verify_executor_ct101.py"), "--inside"] + {(['--meeting'] if args.meeting else [])!r}
+    sys.argv = [str(root / "qa/verify_executor_ct101.py"), "--inside"] + {(['--meeting'] if args.meeting else ['--personal'] if args.personal else [])!r}
     runpy.run_path(sys.argv[0], run_name="__main__")
 '''
     subprocess.run(['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5', 'karen-local',

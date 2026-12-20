@@ -7,6 +7,8 @@ import socket
 import threading
 import time
 
+from .resident_inference import OutputLimitError
+
 
 class UnavailableBridge:
     def stream(self, history, text, cancel):
@@ -122,6 +124,8 @@ class ProxyTextBridge:
                     break
                 frame = json.loads(line)
                 message = frame.get('message', {})
+                if frame.get('error') == 'output_limit':
+                    raise OutputLimitError()
                 if frame.get('error') or message.get('tool_calls'):
                     raise PermissionError('Non-text inference output blocked')
                 chunk = message.get('content', '')
@@ -140,6 +144,7 @@ class ProxyTextBridge:
                     yield {'type': 'done', 'metrics': {
                         'first_token_seconds': first, 'total_seconds': time.monotonic() - started,
                         'tokens': tokens if type(tokens) is int else None,
+                        'prompt_tokens': frame.get('prompt_eval_count') if type(frame.get('prompt_eval_count')) is int else None,
                         'tokens_per_second': tokens / (duration / 1e9)
                         if type(tokens) is int and type(duration) in (int, float) and duration > 0 else None}}
                     break

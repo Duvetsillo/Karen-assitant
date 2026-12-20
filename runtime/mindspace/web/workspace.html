@@ -44,8 +44,26 @@
         <ul id="projects" class="projects"></ul>
         <button class="quiet demo" id="new-meeting">Preparar reunión</button>
         <button class="quiet demo" id="start-demo">Crear ensayo financiero</button>
+        <details id="devices-panel" class="history">
+          <summary>Dispositivos</summary>
+          <ul id="devices"></ul>
+          <button class="quiet" id="observe-device">Observar este equipo</button>
+        </details>
+        <details id="integrations-panel" class="history">
+          <summary>Integraciones</summary>
+          <ul id="integrations"></ul>
+        </details>
       </aside>
       <section class="desk" aria-label="Proyecto">
+        <form id="plan-preview-form" class="plan">
+          <label for="plan-text">Pregunta o encargo</label>
+          <div class="plan-input"><input id="plan-text" maxlength="800" required placeholder="Estado del equipo o investiga y prepara un informe">
+            <button class="quiet">Revisar alcance</button></div>
+          <div id="plan-preview" hidden>
+            <p id="plan-answer" role="status"></p>
+            <button id="save-plan" type="button" class="primary" hidden>Crear proyecto</button>
+          </div>
+        </form>
         <div id="empty" class="empty">
           <h2>Elige un proyecto</h2>
           <p>Crea una tarea o ejecuta el ensayo de gastos con avisos sintéticos.</p>
@@ -54,6 +72,7 @@
           <div class="project-header">
             <div><p id="project-kind" class="project-kind"></p><h2 id="project-title"></h2></div>
             <button id="step" class="primary" hidden>Ejecutar siguiente etapa</button>
+            <button id="run-plan" class="primary" hidden>Enviar proyecto al ejecutor</button>
           </div>
           <section id="meeting-detail" class="report" hidden>
             <h3>Agenda de la reunión</h3>
@@ -69,6 +88,12 @@
             <div id="chart" class="chart" aria-label="Totales netos por mes en DOP"></div>
             <div class="actions">
               <button id="download" class="quiet">Descargar informe</button>
+              <label class="export-format" for="export-format">Formato
+                <select id="export-format">
+                  <option value="txt">Texto</option><option value="xlsx">Excel</option><option value="pdf">PDF</option>
+                  <option value="csv">CSV</option><option value="md">Markdown</option>
+                </select>
+              </label>
               <button id="listen" class="quiet" hidden>Leer con voz local</button>
             </div>
           </section>

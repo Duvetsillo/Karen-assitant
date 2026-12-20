@@ -91,6 +91,11 @@ h1 { font: clamp(3.1rem, 6.8vw, 6.6rem)/.89 Georgia, serif; letter-spacing: -.05
 .projects button span { color: var(--subtle); font-size: .76rem; align-self: center; white-space: nowrap; }
 .projects button:hover, .projects button[aria-current] { background: var(--paper); border-color: var(--line); }
 .desk { min-width: 0; padding: 24px 0 8px 26px; }
+.plan { display: grid; gap: 8px; padding-bottom: 18px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+.plan label { font-size: .9rem; font-weight: 600; }
+.plan-input { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 7px; }
+.plan p { color: var(--subtle); line-height: 1.5; margin: 2px 0 9px; }
+.export-format { display: flex; align-items: center; gap: 7px; color: var(--subtle); font-size: .85rem; }
 .empty { padding: 25px 0; }
 .empty h2, .project-header h2 { font: clamp(1.75rem, 3vw, 2.65rem)/1.1 Georgia, serif; overflow-wrap: anywhere; }
 .empty p, .report p { color: var(--subtle); margin: 10px 0 15px; line-height: 1.5; }

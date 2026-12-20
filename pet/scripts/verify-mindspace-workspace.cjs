@@ -19,6 +19,17 @@ async function verify(profile, screenshot) {
         const page = await app.firstWindow();
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
+        await page.locator('#plan-text').fill('Estado del equipo');
+        await page.getByRole('button', {name: 'Revisar alcance'}).click();
+        await page.getByText('0 proyectos, 0 tareas pendientes. Sin ejecutor activo.', {exact: true}).waitFor();
+        await page.locator('#plan-text').fill('Investiga y prepara un informe');
+        await page.getByRole('button', {name: 'Revisar alcance'}).click();
+        await page.getByText('Investigación con un entregable adicional · Aqua → Rebecca → Karen', {exact: true}).waitFor();
+        await page.getByRole('button', {name: 'Crear proyecto', exact: true}).click();
+        await page.getByRole('heading', {name: 'Investiga y prepara un informe', exact: true}).waitFor();
+        await page.getByText('Dispositivos', {exact:true}).click();
+        await page.getByRole('button', {name:'Observar este equipo'}).click();
+        await page.getByText('Windows · equipo actual · Observado', {exact:true}).waitFor();
         await page.getByRole('button', { name: 'Crear ensayo financiero' }).click();
         await page.getByRole('heading', { name: 'Comparación mensual de gastos' }).waitFor();
         for (const stage of [1, 2, 3]) {

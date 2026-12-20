@@ -7,8 +7,9 @@ const actionNames = {create: 'Proyecto creado', claim: 'Tarea reservada', finish
 const nonce = () => crypto.randomUUID();
 let token = '', authenticated = false, selected = null, project, running = false, refreshing = false;
 let status, projectList, resultTask, report, lastRender = '';
+let proposedPlan;
 
-async function api(path, body) {
+async function responseFor(path, body) {
   const headers = new Headers();
   if (token) headers.set('Authorization', 'Bearer ' + token);
   if (body) headers.set('Content-Type', 'application/json');
@@ -21,8 +22,10 @@ async function api(path, body) {
       503: 'El servicio o Guardian no está disponible.'};
     throw Object.assign(new Error(messages[response.status] || 'No se pudo completar la operación.'), {status: response.status});
   }
-  return response.json();
+  return response;
 }
+
+async function api(path, body) { return (await responseFor(path, body)).json(); }
 
 function node(tag, content, className) {
   const element = document.createElement(tag);
@@ -122,6 +125,8 @@ function render() {
   renderTeam();
   $('new-project').disabled = stopped;
   $('new-meeting').disabled = stopped;
+  $('save-plan').disabled = stopped;
+  $('observe-device').disabled = stopped;
   $('start-demo').disabled = stopped;
   $('projects').replaceChildren(...projectList.map(item => {
     const entry = node('li', null);
@@ -157,12 +162,22 @@ function render() {
   const next = project.tasks.find(task => task.state !== 'complete');
   $('step').hidden = !project.synthetic_finance || !next || ['cancelled', 'exhausted'].includes(next.state);
   $('step').disabled = stopped || next?.state === 'running';
+  $('run-plan').hidden = project.synthetic_finance || meeting?.elapsed || !status.execution?.online ||
+    status.execution?.revoked || !project.tasks.some(task => ['queued', 'interrupted'].includes(task.state));
+  $('run-plan').disabled = stopped;
   $('tasks').replaceChildren(...project.tasks.map(task => {
     const row = node('li', null);
     const heading = node('div', null, 'task-heading');
     heading.dataset.agent = task.agent;
     heading.append(node('strong', task.context), node('span', titles[task.agent]), node('small', states[task.state]));
     row.append(heading, node('p', task.expected));
+    const run = project.executions?.findLast(entry => entry.task === task.id);
+    if (run?.duration != null) {
+      const reading = [run.node, run.duration.toFixed(1) + ' s'];
+      if (run.output_tokens != null) reading.push(run.output_tokens + ' tokens de salida');
+      if (run.failure === 'output_limit') reading.push('Límite de salida. Requiere revisión');
+      row.append(node('p', reading.join(' · ')));
+    }
     if (task.state === 'complete' && !project.synthetic_finance) row.append(node('p', task.result));
     if (['queued', 'running', 'interrupted', 'exhausted'].includes(task.state)) {
       const controls = node('div', null, 'actions');
@@ -248,6 +263,11 @@ $('step').onclick = () => perform(async () => {
   await api('/api/workspace/demo', {id: nonce(), project: selected, action: 'step'});
   await refresh();
 });
+$('run-plan').onclick = () => perform(async () => {
+  await api('/api/execution', {project: selected});
+  await refresh();
+  feedback('Se enviaron las tareas pendientes al ejecutor.');
+});
 $('emergency-stop').onclick = () => {
   if (!window.confirm('¿Detener las operaciones de Mindspace en esta instancia?')) return;
   perform(async () => {
@@ -259,6 +279,30 @@ $('new-project').onclick = () => {
   $('project-form').reset();
   $('project-dialog').showModal();
 };
+$('plan-text').oninput = () => {
+  proposedPlan = undefined;
+  $('plan-preview').hidden = true;
+};
+$('plan-preview-form').onsubmit = event => {
+  event.preventDefault();
+  perform(async () => {
+    const text = $('plan-text').value.trim();
+    const plan = await api('/api/plan/preview', {text});
+    if (text !== $('plan-text').value.trim()) return;
+    proposedPlan = {...plan, text, id: nonce(), project: nonce()};
+    $('plan-preview').hidden = false;
+    $('plan-answer').textContent = plan.answer || plan.reason + ' · ' + plan.agents.map(agent => titles[agent]).join(' → ');
+    $('save-plan').hidden = plan.level === 0;
+  });
+};
+$('save-plan').onclick = () => perform(async () => {
+  const {text, level, id, project} = proposedPlan;
+  const saved = await api('/api/plan', {text, level, id, project});
+  $('plan-preview-form').reset();
+  $('plan-preview').hidden = true;
+  proposedPlan = undefined;
+  await refresh(saved.id);
+});
 $('close-project').onclick = () => $('project-dialog').close();
 $('close-result').onclick = () => $('result-dialog').close();
 const lines = id => $(id).value.split('\n').map(item => item.trim()).filter(Boolean);
@@ -307,14 +351,44 @@ $('result-form').onsubmit = event => {
   const claim = project.events.findLast(item => item.task === resultTask.id && item.action === 'claim');
   sendTask('finish', resultTask, {claim: claim.id, result: $('result-text').value.trim()}, () => $('result-dialog').close());
 };
-$('download').onclick = () => {
+$('download').onclick = () => perform(async () => {
   if (!report) return;
-  const url = URL.createObjectURL(new Blob([report.report + '\n'], {type: 'text/plain;charset=utf-8'}));
+  const format = $('export-format').value;
+  const blob = format === 'txt' ? new Blob([report.report + '\n'], {type: 'text/plain;charset=utf-8'})
+    : await (await responseFor('/api/project/report?' + new URLSearchParams({id: selected, format}))).blob();
+  const url = URL.createObjectURL(blob);
   const link = node('a', null);
   link.href = url;
-  link.download = 'informe-sintetico.txt';
+  link.download = 'informe-sintetico.' + format;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+async function listDevices() {
+  const result = await api('/api/devices');
+  const labels = {observed: 'Observado', stale: 'Última observación vencida', unverified: 'Pendiente de verificación'};
+  $('devices').replaceChildren(...result.devices.map(device =>
+    node('li', device.name + ' · ' + labels[device.availability])));
+  if (!result.devices.length) $('devices').append(node('li', 'Sin dispositivos registrados'));
+}
+$('devices-panel').ontoggle = () => {
+  if ($('devices-panel').open) perform(listDevices);
+};
+$('observe-device').onclick = () => perform(async () => {
+  await api('/api/devices', {action: 'observe-local'});
+  await listDevices();
+});
+$('integrations-panel').ontoggle = () => {
+  if (!$('integrations-panel').open) return;
+  perform(async () => {
+    const result = await api('/api/integrations');
+    $('integrations').replaceChildren(...result.integrations.map(item => {
+      const row = node('li', null);
+      const scope = item.evidence === 'sin_enlace' ? 'Sin enlace' : item.capability + ' · Conexión sin verificar aquí';
+      row.append(node('strong', item.name), node('p', scope), node('small', item.limit));
+      return row;
+    }));
+  });
 };
 $('listen').onclick = () => {
   const voice = localVoice();
@@ -336,6 +410,9 @@ async function updateVisible() {
     $('connection').textContent = 'Sin conexión';
     $('emergency-stop').hidden = true;
     $('new-project').disabled = $('new-meeting').disabled = $('start-demo').disabled = $('step').disabled = true;
+    $('save-plan').disabled = true;
+    $('observe-device').disabled = true;
+    $('run-plan').disabled = true;
     lastRender = '';
     feedback(error.message);
   } finally { refreshing = false; }

@@ -14,6 +14,7 @@ from server_inference import Admission
 from .bridge import ProxyTextBridge
 from .http_support import LocalHandler, LocalServer
 from .projects import validate_command
+from .resident_inference import OutputLimitError
 from .registry import FOUNDERS
 from .storage import Audit, digest, identifier, validate_event
 
@@ -220,6 +221,15 @@ class Handler(LocalHandler):
         except (ValueError, KeyError, TypeError, StopIteration, RecursionError):
             if not streaming:
                 self.respond(400, {'error': 'invalid_request'})
+        except OutputLimitError:
+            if not streaming:
+                self.respond(200, {'type': 'error', 'code': 'output_limit'})
+            else:
+                try:
+                    self.wfile.write(b'{"type":"error","code":"output_limit"}\n')
+                    self.wfile.flush()
+                except OSError:
+                    pass
         except (OSError, PermissionError, TimeoutError, sqlite3.Error, RuntimeError):
             if not streaming:
                 self.respond(503, {'error': 'operation_blocked'})
