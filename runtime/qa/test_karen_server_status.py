@@ -4,8 +4,9 @@ from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
-from karen_server_status import cron_status, resident_status
+from karen_server_status import cron_status, resident_status, storage_status
 
 
 class ServerStatusTests(unittest.TestCase):
@@ -24,6 +25,42 @@ class ServerStatusTests(unittest.TestCase):
             self.assertTrue(result['available'])
             self.assertNotIn('PRIVATE DATA', str(result))
             self.assertEqual(result['jobs']['karen-important-mail-alerts']['last_delivery'], 'delivered')
+
+    def test_current_cron_schedule_and_invalid_row_are_isolated(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'status.sqlite'
+            with closing(sqlite3.connect(path)) as db, db:
+                db.execute('CREATE TABLE cron_jobs(name,enabled,state_json,job_json)')
+                db.executemany('INSERT INTO cron_jobs VALUES (?,?,?,?)', [
+                    ('karen-morning-briefing', 1, '{"lastRunStatus":"ok"}',
+                     json.dumps({'schedule': {'kind': 'cron', 'expr': '0 7 * * *',
+                                              'tz': 'America/Santo_Domingo'},
+                                 'payload': 'PRIVATE DATA'})),
+                    ('karen-night-briefing', 1, 'PRIVATE DATA', json.dumps({
+                        'schedule': {'kind': 'cron', 'expr': 'PRIVATE DATA',
+                                     'tz': 'America/Santo_Domingo'}})),
+                    ('unknown-job', 1, '{}', '{}'),
+                ])
+            with patch('karen_server_status.ZoneInfo') as zoneinfo:
+                jobs = cron_status(path)['jobs']
+            zoneinfo.assert_called_once_with('America/Santo_Domingo')
+            self.assertEqual(jobs['karen-morning-briefing']['schedule'], {
+                'expression': '0 7 * * *', 'timezone': 'America/Santo_Domingo'})
+            self.assertEqual(jobs['karen-morning-briefing']['last_run'], 'ok')
+            self.assertIsNone(jobs['karen-night-briefing']['schedule'])
+            self.assertIsNone(jobs['karen-night-briefing']['last_run'])
+            self.assertNotIn('PRIVATE DATA', str(jobs))
+            self.assertNotIn('unknown-job', jobs)
+
+    def test_storage_probe_uses_parent_without_creating_database(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'missing.sqlite'
+            result = storage_status(path)
+            self.assertTrue(result['available'])
+            self.assertGreater(result['total_bytes'], 0)
+            self.assertGreaterEqual(result['free_bytes'], 0)
+            self.assertFalse(path.exists())
+            self.assertEqual(storage_status(path / 'nested.sqlite'), {'available': False})
 
     def test_audit_counts_only_current_resident_chat(self):
         with TemporaryDirectory() as tmp:
