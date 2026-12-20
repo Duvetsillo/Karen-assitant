@@ -115,6 +115,9 @@ h1 { font: clamp(3.1rem, 6.8vw, 6.6rem)/.89 Georgia, serif; letter-spacing: -.05
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .report, .history { margin-top: 25px; border-top: 1px solid var(--line); padding-top: 15px; }
 .meeting-record { white-space: pre-wrap; overflow-wrap: anywhere; }
+#devices li { margin-block: 9px; overflow-wrap: anywhere; }
+#devices p { color: var(--subtle); font-size: .82rem; }
+#devices small { color: var(--subtle); font-variant-numeric: tabular-nums; }
 .chart { display: grid; gap: 7px; }
 .chart-row { display: grid; grid-template-columns: 65px minmax(0, 1fr) minmax(72px, auto); gap: 10px; align-items: center; font-size: .85rem; }
 meter { width: 100%; height: 13px; }

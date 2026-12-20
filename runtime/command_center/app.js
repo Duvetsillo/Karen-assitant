@@ -23,11 +23,12 @@ for (const button of modules) button.addEventListener("click", () => {
 
 const intents = [
   ["finance", /\b(gasto[s]?|finanzas|tarjeta[s]?|consumo[s]?|reembolso[s]?|pago[s]?)\b/],
+  ["devices", /\b(dispositivos?|conectados|bluetooth|inventario)\b/],
   ["infra", /\b(servidor(?:es)?|infraestructura|gpu|vram|red|ollama|compute)\b/],
   ["research", /\b(investig(?:a|ar|acion)|fuentes)\b/],
   ["agenda", /\b(agenda|calendario|correo[s]?)\b/],
   ["knowledge", /\b(memoria|obsidian|biblioteca)\b/],
-  ["actions", /\b(permisos|guardian|automatizacion(?:es)?|dispositivos|notificaciones|historial)\b/]
+  ["actions", /\b(permisos|guardian|automatizacion(?:es)?|notificaciones|historial)\b/]
 ];
 
 byId("navigator").addEventListener("submit", event => {
@@ -70,6 +71,8 @@ function render() {
   const pcState = !pc ? "Sin enlace" : pc.running ? "Ejecutando" : pc.ready && !pc.reason ? "Disponible" : "En espera";
   const pcReasons = {gaming_or_fullscreen:"Modo ocupado o pantalla completa", stream_process_present:"Streaming activo",
     resource_budget:"Recursos insuficientes", user_active:"Sesión en uso", ollama_busy:"Ollama ocupado"};
+  const displayReasons = {shell_busy:"Windows reporta ocupado", direct3d_fullscreen:"Direct3D a pantalla completa",
+    presentation_mode:"Modo presentación", window_covers_monitor:"Ventana sobre todo el monitor"};
   byId("connection").dataset.connected = String(connected);
   byId("connection").textContent = !snapshot ? "Sin telemetría" : connected ? "Observador conectado" : "Core sin conexión";
   byId("core-state").textContent = core;
@@ -77,7 +80,8 @@ function render() {
   byId("ollama-state").textContent = ollama;
   byId("pc-state").textContent = pcState;
   const details = {core: "Proxy de inferencia · " + core, gateway: "OpenClaw · " + gateway,
-    ollama: "Inferencia local · " + ollama, pc: "PC RTX · " + (pcReasons[pc?.reason] || pcState)};
+    ollama: "Inferencia local · " + ollama,
+    pc: "PC RTX · " + (displayReasons[pc?.metrics?.fullscreen_signal] || pcReasons[pc?.reason] || pcState)};
   byId("node-detail").textContent = details[selectedNode];
   byId("cpu").textContent = validNumber(telemetry?.cpu_percent, 100) ? telemetry.cpu_percent + " %" : "Sin lectura";
   const total = telemetry?.ram_total_bytes;
@@ -90,6 +94,12 @@ function render() {
     ? gpuFree + " / " + gpuTotal + " MiB libres" + (validNumber(gpuUse,100) ? " · " + gpuUse + " %" : "")
     : "Sin lectura";
   const execution = telemetry?.execution?.schema === 1 ? telemetry.execution : null;
+  const devices = execution?.devices;
+  byId("devices-empty").hidden = Boolean(devices);
+  byId("devices-overview").hidden = !devices;
+  for (const state of ["observed", "offline", "stale", "unverified"]) {
+    byId("devices-" + state).textContent = validNumber(devices?.[state], 200) ? devices[state] : "Sin lectura";
+  }
   byId("execution-empty").hidden = Boolean(execution);
   byId("execution-overview").hidden = !execution;
   for (const key of ["projects", "pending", "completed"]) {

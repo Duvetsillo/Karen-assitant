@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.request import urlopen
 
-from windows_activity import fullscreen, idle_seconds, input_desktop_available, process_names
+from windows_activity import fullscreen_signal, idle_seconds, input_desktop_available, process_names
 from transcription import JobConflict, MAX_BODY, TranscriptionJobs
 
 MODEL = "qwen3.5:4b"
@@ -85,11 +85,12 @@ class Admission:
         if not input_desktop_available():
             return {"interactive_desktop": False}, "desktop_unavailable"
         idle = idle_seconds()
-        full = fullscreen()
+        signal = fullscreen_signal()
+        full = signal is not None
         names = process_names()
         gaming = not names.isdisjoint(GAMES)
         streaming = not names.isdisjoint(STREAM_PROCESSES)
-        metrics = {"interactive_desktop": True, "idle_seconds": int(idle), "fullscreen": full,
+        metrics = {"interactive_desktop": True, "idle_seconds": int(idle), "fullscreen": full, "fullscreen_signal": signal,
                    "game_process_present": gaming, "stream_process_present": streaming}
         if full or gaming:
             return metrics, "gaming_or_fullscreen"

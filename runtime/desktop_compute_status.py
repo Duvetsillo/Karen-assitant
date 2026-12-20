@@ -61,6 +61,9 @@ def poll_compute_status(port, token):
     raw_metrics = status.get('metrics')
     metrics = {key: raw_metrics[key] for key, limit in METRICS.items()
                if type(raw_metrics.get(key)) is int and 0 <= raw_metrics[key] <= limit} if isinstance(raw_metrics, dict) else {}
+    signal = raw_metrics.get('fullscreen_signal') if isinstance(raw_metrics, dict) else None
+    if signal in ('shell_busy', 'direct3d_fullscreen', 'presentation_mode', 'window_covers_monitor'):
+        metrics['fullscreen_signal'] = signal
     return {'offer': offer, 'ready': status['ready'], 'running': status['job_running'],
             'reason': reason, 'metrics': metrics}
 

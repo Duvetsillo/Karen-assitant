@@ -98,7 +98,11 @@ class Sampler:
                 (node is not None and (not isinstance(node, str) or not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,39}', node)))):
             raise ValueError('Invalid execution attribution')
         # This stream is LAN read-only. Drop extra fields even if upstream adds them.
-        return {'schema': 1, **{key: value[key] for key in count_keys}, 'node': node,
+        devices = value.get('devices')
+        device_keys = ('observed', 'offline', 'stale', 'unverified')
+        public_counts = {key: devices[key] for key in device_keys} if isinstance(devices, dict) and all(
+            type(devices.get(key)) is int and 0 <= devices[key] <= 200 for key in device_keys) else None
+        return {'schema': 1, **{key: value[key] for key in count_keys}, 'node': node, 'devices': public_counts,
                 'revoked': value.get('revoked') is True, 'guardian': value.get('guardian') is True,
                 'active': sorted(set(active)) if node and value.get('guardian') is True and not value.get('revoked') else []}
 

@@ -366,9 +366,15 @@ $('download').onclick = () => perform(async () => {
 
 async function listDevices() {
   const result = await api('/api/devices');
-  const labels = {observed: 'Observado', stale: 'Última observación vencida', unverified: 'Pendiente de verificación'};
-  $('devices').replaceChildren(...result.devices.map(device =>
-    node('li', device.name + ' · ' + labels[device.availability])));
+  const labels = {observed: 'Observado', offline: 'Apagado', stale: 'Lectura vencida', unverified: 'Pendiente de verificación'};
+  $('devices').replaceChildren(...result.devices.map(device => {
+    const row = node('li', device.name + ' · ' + labels[device.availability]);
+    if (device.source === 'proxmox-ssh') {
+      const checked = new Date(device.verified_at * 1000).toLocaleString('es', {dateStyle: 'short', timeStyle: 'short'});
+      row.append(node('p', 'Proxmox · ' + checked), node('small', device.addresses.join(', ') || 'Sin dirección observada'));
+    }
+    return row;
+  }));
   if (!result.devices.length) $('devices').append(node('li', 'Sin dispositivos registrados'));
 }
 $('devices-panel').ontoggle = () => {

@@ -20,11 +20,12 @@ class WorkerTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
             admission = Admission(path, read_policy(path))
-            with patch("worker.idle_seconds", return_value=1), patch("worker.fullscreen", return_value=False):
+            with patch("worker.idle_seconds", return_value=1), patch("worker.fullscreen_signal", return_value=None):
                 self.assertFalse(admission.available())
-            with patch("worker.idle_seconds", return_value=120), patch("worker.fullscreen", return_value=True):
+            with patch("worker.idle_seconds", return_value=120), patch("worker.fullscreen_signal", return_value='shell_busy'):
                 self.assertFalse(admission.available())
-            with patch("worker.idle_seconds", return_value=120), patch("worker.fullscreen", return_value=False):
+                self.assertEqual(admission.desktop_status()[0]['fullscreen_signal'], 'shell_busy')
+            with patch("worker.idle_seconds", return_value=120), patch("worker.fullscreen_signal", return_value=None):
                 self.assertTrue(admission.available())
                 (path / "paused").touch()
                 self.assertFalse(admission.available())
@@ -35,7 +36,7 @@ class WorkerTest(unittest.TestCase):
         gpu = {"vram_total_mib": 6144, "vram_free_mib": 4900, "gpu_percent": 2,
                "gpu_temperature_c": 40, "encoder_percent": 0, "decoder_percent": 0}
         with tempfile.TemporaryDirectory() as directory, patch("worker.input_desktop_available", return_value=True), \
-                patch("worker.idle_seconds", return_value=120), patch("worker.fullscreen", return_value=False), \
+                patch("worker.idle_seconds", return_value=120), patch("worker.fullscreen_signal", return_value=None), \
                 patch("worker.process_names", return_value={"sunshine.exe", "private-client.exe"}) as processes, \
                 patch("worker.gpu_metrics", return_value=gpu) as graphics, \
                 patch("worker.memory_metrics", return_value={"ram_total_mib": 16000, "ram_free_mib": 5000}), \

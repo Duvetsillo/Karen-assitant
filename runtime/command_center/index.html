@@ -19,6 +19,7 @@
   <div class="layout">
     <nav aria-label="Módulos" id="modules">
       <button data-view="infra" aria-current="page">Infraestructura</button>
+      <button data-view="devices">Dispositivos</button>
       <button data-view="finance">Finanzas</button>
       <button data-view="research">Investigación</button>
       <button data-view="agenda">Agenda y correo</button>
@@ -41,6 +42,16 @@
           <div><dt>RAM</dt><dd id="ram">Sin lectura</dd></div>
           <div><dt>GPU y VRAM</dt><dd id="pc-vram">Sin lectura</dd></div>
           <div><dt>Modelo activo</dt><dd id="model">Sin lectura</dd></div>
+        </dl>
+      </section>
+      <section id="devices" data-panel hidden>
+        <div class="panel-heading"><h1>Dispositivos</h1><p>Observaciones autorizadas del Core.</p></div>
+        <div class="empty" id="devices-empty"><h2>Inventario sin enlace</h2><p>Conecta la lectura autorizada de Mindspace para ver los estados.</p></div>
+        <dl class="metrics" id="devices-overview" hidden>
+          <div><dt>Observados</dt><dd id="devices-observed"></dd></div>
+          <div><dt>Apagados</dt><dd id="devices-offline"></dd></div>
+          <div><dt>Lectura vencida</dt><dd id="devices-stale"></dd></div>
+          <div><dt>Sin comprobar</dt><dd id="devices-unverified"></dd></div>
         </dl>
       </section>
       <section id="finance" data-panel hidden>

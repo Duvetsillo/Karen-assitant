@@ -23,10 +23,11 @@ def idle_seconds():
     return ((tick() - last.tick) & 0xFFFFFFFF) / 1000
 
 
-def fullscreen():
+def fullscreen_signal():
     state = ctypes.c_int()
-    if ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(state)) == 0 and state.value in (2, 3, 4):
-        return True
+    shell_signals = {2: 'shell_busy', 3: 'direct3d_fullscreen', 4: 'presentation_mode'}
+    if ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(state)) == 0 and state.value in shell_signals:
+        return shell_signals[state.value]
 
     user = ctypes.windll.user32
     user.GetForegroundWindow.restype = wintypes.HWND
@@ -34,7 +35,7 @@ def fullscreen():
     user.GetDesktopWindow.restype = wintypes.HWND
     window = user.GetForegroundWindow()
     if not window or window == user.GetShellWindow() or window == user.GetDesktopWindow():
-        return False
+        return None
 
     user.MonitorFromWindow.restype = wintypes.HMONITOR
     user.MonitorFromWindow.argtypes = [wintypes.HWND, wintypes.DWORD]
@@ -48,8 +49,9 @@ def fullscreen():
         raise OSError("desktop_bounds_unavailable")
     area = info.monitor
     border = 2
-    return (bounds.left <= area.left + border and bounds.top <= area.top + border
-            and bounds.right >= area.right - border and bounds.bottom >= area.bottom - border)
+    covers_monitor = (bounds.left <= area.left + border and bounds.top <= area.top + border
+                      and bounds.right >= area.right - border and bounds.bottom >= area.bottom - border)
+    return 'window_covers_monitor' if covers_monitor else None
 
 
 class ProcessEntry(ctypes.Structure):
