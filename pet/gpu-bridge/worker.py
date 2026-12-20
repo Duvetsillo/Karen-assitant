@@ -1,8 +1,7 @@
 """Loopback RTX worker for the current SSH reverse tunnel."""
-import csv
+import ctypes
 import hmac
 import http.client
-import io
 import json
 import socket
 import subprocess
@@ -12,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.request import urlopen
 
-from windows_activity import fullscreen, idle_seconds
+from windows_activity import fullscreen, idle_seconds, input_desktop_available, process_names
 from transcription import JobConflict, MAX_BODY, TranscriptionJobs
 
 MODEL = "qwen3.5:4b"
@@ -20,6 +19,8 @@ BASE = Path(__file__).resolve().parent
 OLLAMA_PORT = 11434
 MAX_INPUT = 12000
 MAX_RESULT = 100000
+STATUS_TTL_SECONDS = 10
+STREAM_PROCESSES = {"sunshine.exe", "moonlight.exe"}
 GAMES = frozenset(name + ".exe" for name in (
     "spider-man", "spider-man2", "cod", "mw", "warzone", "fortniteclient-win64-shipping",
     "r5apex", "valorant-win64-shipping", "gta5", "rdr2", "rocketleague", "eldenring",
@@ -50,35 +51,94 @@ def command(*args):
                                    stderr=subprocess.DEVNULL).decode(errors="replace")
 
 
+def gpu_metrics():
+    data = command("nvidia-smi",
+                   "--query-gpu=memory.total,memory.free,utilization.gpu,temperature.gpu,"
+                   "utilization.encoder,utilization.decoder",
+                   "--format=csv,noheader,nounits").splitlines()
+    if len(data) != 1:
+        raise ValueError("gpu_topology_unavailable")
+    total, free, utilization, temperature, encoder, decoder = data[0].split(",")
+    total, free, utilization, encoder, decoder = map(int, (total, free, utilization, encoder, decoder))
+    temperature = float(temperature)
+    if not (0 <= free <= total and total > 0 and 0 <= utilization <= 100
+            and 0 <= temperature <= 120 and 0 <= encoder <= 100 and 0 <= decoder <= 100):
+        raise ValueError("invalid_gpu_metrics")
+    return {"vram_total_mib": total, "vram_free_mib": free, "gpu_percent": utilization,
+            "gpu_temperature_c": temperature, "encoder_percent": encoder, "decoder_percent": decoder}
+
+
+def memory_metrics():
+    status = (ctypes.c_uint64 * 8)()
+    status[0] = ctypes.sizeof(status)
+    if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+        raise OSError("memory_status_unavailable")
+    return {"ram_total_mib": status[1] // 1048576, "ram_free_mib": status[2] // 1048576}
+
+
 class Admission:
     def __init__(self, directory, policy):
         self.directory = directory
         self.policy = policy
 
+    def desktop_status(self):
+        if not input_desktop_available():
+            return {"interactive_desktop": False}, "desktop_unavailable"
+        idle = idle_seconds()
+        full = fullscreen()
+        names = process_names()
+        gaming = not names.isdisjoint(GAMES)
+        streaming = not names.isdisjoint(STREAM_PROCESSES)
+        metrics = {"interactive_desktop": True, "idle_seconds": int(idle), "fullscreen": full,
+                   "game_process_present": gaming, "stream_process_present": streaming}
+        if full or gaming:
+            return metrics, "gaming_or_fullscreen"
+        if streaming:
+            return metrics, "stream_process_present"
+        return metrics, "user_active" if idle < self.policy["idle_seconds"] else None
+
+    def marker(self):
+        if (self.directory / "stop").exists():
+            return "stopped"
+        if (self.directory / "paused").exists():
+            return "paused"
+        return None
+
     def available(self):
-        return (not (self.directory / "paused").exists()
-                and idle_seconds() >= self.policy["idle_seconds"] and not fullscreen())
+        return not (self.directory / "paused").exists() and self.desktop_status()[1] is None
+
+    def resource_block(self, metrics):
+        if metrics["encoder_percent"] or metrics["decoder_percent"]:
+            return "video_engine_busy"
+        if (metrics["vram_free_mib"] < self.policy["min_vram_mib"]
+                or metrics["gpu_percent"] > self.policy["max_gpu_percent"]
+                or metrics["ram_free_mib"] < self.policy["min_ram_mib"]):
+            return "resource_budget"
+        with urlopen(f"http://127.0.0.1:{OLLAMA_PORT}/api/ps", timeout=0.5) as response:
+            result = json.loads(response.read(MAX_RESULT))
+        models = result.get("models") if isinstance(result, dict) else None
+        if not isinstance(models, list):
+            raise ValueError("invalid_ollama_status")
+        return "ollama_busy" if models else None
 
     def ready(self):
-        if (self.directory / "stop").exists() or not self.available():
-            return False
-        tasks = csv.reader(io.StringIO(command("tasklist", "/FO", "CSV", "/NH")))
-        if any(row and row[0].casefold() in GAMES for row in tasks):
-            return False
-        free, utilization = map(int, command("nvidia-smi", "--query-gpu=memory.free,utilization.gpu",
-                                            "--format=csv,noheader,nounits").splitlines()[0].split(","))
-        if free < self.policy["min_vram_mib"] or utilization > self.policy["max_gpu_percent"]:
-            return False
-        import ctypes
-        status = (ctypes.c_uint64 * 8)()
-        status[0] = ctypes.sizeof(status)
-        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
-            return False
-        if status[2] < self.policy["min_ram_mib"] * 1048576:
-            return False
-        with urlopen(f"http://127.0.0.1:{OLLAMA_PORT}/api/ps", timeout=0.5) as response:
-            models = json.loads(response.read(MAX_RESULT))["models"]
-        return isinstance(models, list) and not models
+        return (not self.marker() and self.available()
+                and self.resource_block(gpu_metrics() | memory_metrics()) is None)
+
+    def status(self, job_running):
+        metrics = {}
+        reason = self.marker()
+        try:
+            activity, desktop_block = self.desktop_status()
+            reason = reason or desktop_block or ("job_running" if job_running else None)
+            metrics.update(activity)
+            metrics.update(memory_metrics())
+            metrics.update(gpu_metrics())
+            reason = reason or self.resource_block(metrics)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError):
+            reason = reason or "telemetry_unavailable"
+        return {"version": 1, "ttl_seconds": STATUS_TTL_SECONDS, "ready": reason is None,
+                "reason": reason, "job_running": job_running, "metrics": metrics}
 
 
 def parse_chat(obj):
@@ -166,11 +226,13 @@ def handler(admission, token, run=inference, transcription=None):
             return hmac.compare_digest(self.headers.get("Authorization", "").encode(), b"Bearer " + token)
 
         def do_GET(self):
-            if self.path != "/health" or not self.authorized():
+            if not self.authorized() or self.path not in ("/health", "/v1/status"):
                 return self.reply(403, {})
+            if self.path == "/v1/status":
+                return self.reply(200, admission.status(lock.locked()))
             try:
                 ready = not lock.locked() and admission.ready()
-            except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+            except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError):
                 ready = False
             self.reply(200 if ready else 503, {"ready": ready})
 

@@ -50,3 +50,62 @@ def fullscreen():
     border = 2
     return (bounds.left <= area.left + border and bounds.top <= area.top + border
             and bounds.right >= area.right - border and bounds.bottom >= area.bottom - border)
+
+
+class ProcessEntry(ctypes.Structure):
+    _fields_ = [
+        ("size", wintypes.DWORD), ("usage", wintypes.DWORD), ("pid", wintypes.DWORD),
+        ("heap", ctypes.c_size_t), ("module", wintypes.DWORD), ("threads", wintypes.DWORD),
+        ("parent", wintypes.DWORD), ("priority", wintypes.LONG), ("flags", wintypes.DWORD),
+        ("executable", wintypes.WCHAR * 260),
+    ]
+
+
+def process_names():
+    """Take one native snapshot. Never retain command lines, titles or paths."""
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    snapshot = kernel.CreateToolhelp32Snapshot
+    snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
+    snapshot.restype = wintypes.HANDLE
+    first = kernel.Process32FirstW
+    next_process = kernel.Process32NextW
+    for operation in (first, next_process):
+        operation.argtypes = [wintypes.HANDLE, ctypes.POINTER(ProcessEntry)]
+        operation.restype = wintypes.BOOL
+    kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+    handle = snapshot(2, 0)  # TH32CS_SNAPPROCESS
+    if handle == ctypes.c_void_p(-1).value or not handle:
+        raise OSError("process_snapshot_unavailable")
+    try:
+        entry = ProcessEntry()
+        entry.size = ctypes.sizeof(entry)
+        if not first(handle, ctypes.byref(entry)):
+            raise OSError("process_snapshot_unavailable")
+        names = {entry.executable.casefold()}
+        while next_process(handle, ctypes.byref(entry)):
+            names.add(entry.executable.casefold())
+        if ctypes.get_last_error() != 18:  # ERROR_NO_MORE_FILES
+            raise OSError("process_snapshot_incomplete")
+        return names
+    finally:
+        kernel.CloseHandle(handle)
+
+
+def input_desktop_available():
+    """The normal interactive desktop must be accessible in the calling session."""
+    user = ctypes.windll.user32
+    user.OpenInputDesktop.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    user.OpenInputDesktop.restype = wintypes.HANDLE
+    user.CloseDesktop.argtypes = [wintypes.HANDLE]
+    user.GetUserObjectInformationW.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p,
+                                                wintypes.DWORD, ctypes.POINTER(wintypes.DWORD)]
+    desktop = user.OpenInputDesktop(0, False, 0x0001)  # DESKTOP_READOBJECTS
+    if not desktop:
+        return False
+    try:
+        name = ctypes.create_unicode_buffer(256)
+        if not user.GetUserObjectInformationW(desktop, 2, name, ctypes.sizeof(name), None):
+            return False
+        return name.value.casefold() == "default"
+    finally:
+        user.CloseDesktop(desktop)
