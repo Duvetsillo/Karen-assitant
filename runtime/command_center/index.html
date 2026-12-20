@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Karen · Centro de mando</title>
+  <link rel="stylesheet" href="/command-center/style.css">
+  <script type="module" src="/command-center/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/command-center/"><span class="mark" aria-hidden="true">K</span><span>Karen <small>Centro de mando</small></span></a>
+    <div class="top-actions">
+      <span class="connection" id="connection" role="status">Esperando telemetría</span>
+      <button id="compact" aria-pressed="false">Compacto</button>
+      <button id="fullscreen">Pantalla completa</button>
+    </div>
+  </header>
+  <div class="layout">
+    <nav aria-label="Módulos" id="modules">
+      <button data-view="infra" aria-current="page">Infraestructura</button>
+      <button data-view="finance">Finanzas</button>
+      <button data-view="research">Investigación</button>
+      <button data-view="agenda">Agenda y correo</button>
+      <button data-view="knowledge">Memoria</button>
+      <button data-view="actions">Permisos y acciones</button>
+    </nav>
+    <main>
+      <section id="infra" data-panel aria-labelledby="infra-title">
+        <div class="panel-heading"><h1 id="infra-title">Infraestructura</h1><p>Estado de los nodos y servicios de Karen.</p></div>
+        <div class="topology" aria-label="Topología lógica. Selecciona un nodo para ver su estado.">
+          <div class="routes" aria-hidden="true"></div>
+          <button class="node gateway" data-node="gateway"><strong>OpenClaw</strong><span id="gateway-state">Sin lectura</span></button>
+          <button class="node nucleus" data-node="core"><span class="nucleus-mark" aria-hidden="true">K</span><strong>Karen Core</strong><span id="core-state">Sin lectura</span></button>
+          <button class="node worker" data-node="pc"><strong>PC RTX</strong><span>Sin enlace</span></button>
+          <button class="node inference" data-node="ollama"><strong>Ollama</strong><span id="ollama-state">Sin lectura</span></button>
+        </div>
+        <p class="node-detail" id="node-detail" aria-live="polite"></p>
+        <dl class="metrics">
+          <div><dt>CPU del nodo</dt><dd id="cpu">Sin lectura</dd></div>
+          <div><dt>RAM</dt><dd id="ram">Sin lectura</dd></div>
+          <div><dt>GPU y VRAM</dt><dd>Sin lectura</dd></div>
+          <div><dt>Modelo activo</dt><dd id="model">Sin lectura</dd></div>
+        </dl>
+      </section>
+      <section id="finance" data-panel hidden>
+        <div class="panel-heading"><h1>Finanzas</h1><p>Registro de consumos, pagos y reembolsos.</p></div>
+        <div class="empty"><h2>Fuentes bancarias sin conectar</h2><p>Los informes por correo tendrán cobertura parcial hasta la conciliación con estados de cuenta.</p></div>
+      </section>
+      <section id="research" data-panel hidden>
+        <div class="panel-heading"><h1>Investigación</h1><p>Progreso, resultados y fuentes verificadas.</p></div>
+        <div class="empty"><h2>Cola sin conectar</h2><p>Las tareas aparecerán cuando el Core publique su estado autorizado.</p></div>
+      </section>
+      <section id="agenda" data-panel hidden>
+        <div class="panel-heading"><h1>Agenda y correo</h1></div>
+        <div class="empty"><h2>Fuentes sin conectar</h2><p>Esta vista espera el alcance de lectura autorizado por Guardian.</p></div>
+      </section>
+      <section id="knowledge" data-panel hidden>
+        <div class="panel-heading"><h1>Memoria</h1></div>
+        <div class="empty"><h2>Biblioteca sin conectar</h2><p>Las referencias aparecerán tras conectar la lectura autorizada del Core.</p></div>
+      </section>
+      <section id="actions" data-panel hidden>
+        <div class="panel-heading"><h1>Permisos y acciones</h1></div>
+        <div class="empty"><h2>Guardian sin conectar</h2><p>Aquí se mostrarán aprobaciones, automatizaciones, dispositivos e historial cuando exista el enlace autorizado.</p></div>
+      </section>
+    </main>
+    <aside aria-label="Estado operativo">
+      <section class="operators">
+        <h2>Agentes</h2>
+        <dl>
+          <div><dt>Karen</dt><dd id="karen-state">Sin actividad observable</dd></div>
+          <div><dt>Aqua</dt><dd>Sin enlace de actividad</dd></div>
+          <div><dt>Rebecca</dt><dd>Sin enlace de actividad</dd></div>
+        </dl>
+      </section>
+      <section class="activity">
+        <h2>Inferencia reciente</h2>
+        <ol id="activity"></ol>
+        <p id="activity-empty">Sin eventos observados</p>
+      </section>
+    </aside>
+  </div>
+  <footer>
+    <form id="navigator">
+      <label for="query">Abrir un panel</label>
+      <div class="input-row"><input id="query" type="search" placeholder="Gastos, servidores o investigación" maxlength="180" autocomplete="off"><button type="submit">Abrir</button></div>
+      <span id="nav-message" role="status"></span>
+    </form>
+    <div class="audio"><canvas id="wave" width="160" height="36" aria-hidden="true"></canvas><button id="mic" aria-pressed="false">Probar micrófono</button><span id="mic-state" role="status">Micrófono apagado</span></div>
+  </footer>
+</body>
+</html>

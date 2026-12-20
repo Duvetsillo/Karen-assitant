@@ -12,6 +12,12 @@ from urllib.parse import urlsplit
 import urllib.request
 
 ROOT = Path(__file__).resolve().parent / 'neural_web'
+COMMAND_CENTER = ROOT.parent / 'command_center'
+COMMAND_ASSETS = {
+    '/command-center/': ('index.html', 'text/html; charset=utf-8'),
+    '/command-center/app.js': ('app.js', 'text/javascript; charset=utf-8'),
+    '/command-center/style.css': ('style.css', 'text/css; charset=utf-8'),
+}
 
 
 class Resources:
@@ -192,6 +198,13 @@ class Handler(BaseHTTPRequestHandler):
                 _, value = self.server.sampler.snapshot()
                 data = json.dumps({'ready': True, 'backend': value['backend']}).encode()
                 kind = 'application/json'
+            elif self.path in COMMAND_ASSETS:
+                name, kind = COMMAND_ASSETS[self.path]
+                asset = COMMAND_CENTER / name
+                if not asset.is_file():
+                    self.send_error(404)
+                    return
+                data = asset.read_bytes()
             else:
                 paths = {'/': ('index.html', 'text/html; charset=utf-8'),
                          '/app.js': ('app.js', 'text/javascript; charset=utf-8'),

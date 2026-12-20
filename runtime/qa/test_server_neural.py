@@ -91,11 +91,17 @@ class NeuralTests(unittest.TestCase):
             with urllib.request.urlopen(url + '/') as response:
                 self.assertIn(b'Neural Core', response.read())
                 self.assertIn("connect-src 'self'", response.headers['Content-Security-Policy'])
+            with urllib.request.urlopen(url + '/command-center/') as response:
+                self.assertIn('Centro de mando'.encode(), response.read())
+                self.assertEqual(response.headers['Cache-Control'], 'no-store')
+            with urllib.request.urlopen(url + '/command-center/app.js') as response:
+                self.assertIn(b'new EventSource("/events")', response.read())
             for request, status in [
                 (urllib.request.Request(url + '/events', headers={'Origin': 'http://evil.invalid'}), 403),
                 (urllib.request.Request(url + '/health', headers={'Host': 'evil.invalid'}), 403),
                 (urllib.request.Request(url + '/api/chat', data=b'{}'), 501),
-                (urllib.request.Request(url + '/../../etc/passwd'), 404)]:
+                (urllib.request.Request(url + '/../../etc/passwd'), 404),
+                (urllib.request.Request(url + '/command-center/finance.sqlite'), 404)]:
                 with self.assertRaises(urllib.error.HTTPError) as error:
                     urllib.request.urlopen(request)
                 self.assertEqual(error.exception.code, status)
