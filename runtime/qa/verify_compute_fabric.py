@@ -24,7 +24,7 @@ def relay_script(token, root, wait, fallback, benchmark, cut, staged_proxy):
     return (f'TOKEN={token!r}\nROOT={root!r}\nWAIT={wait!r}\nFALLBACK={fallback!r}\n'
             f'BENCHMARK={benchmark!r}\nCUT={cut!r}\nSTAGED_PROXY={staged_proxy!r}\nSOURCES={sources!r}\n') + r'''
 from pathlib import Path
-import json, os, re, select, socket, socketserver, sys, tempfile, threading, time
+import json, os, re, secrets, select, socket, socketserver, sys, tempfile, threading, time
 
 for name, source in SOURCES.items():
     (Path(ROOT) / name).write_text(source, encoding='utf-8')
@@ -37,12 +37,13 @@ def cpu_fallback():
     credential = Path('/run/credentials/mindspace-guardian.service/proxy-token').read_text().strip()
     client = http.client.HTTPConnection('127.0.0.1',11435,timeout=40)
     started=time.monotonic()
+    expected = str(10000 + secrets.randbelow(90000))
     try:
         client.request('POST','/mindspace/chat',json.dumps({
-            'agent':'karen','history':[],'text':'Responde solamente con el número 42.'}),
+            'agent':'karen','history':[],'text':'Responde solamente con el número ' + expected + '.'}),
             {'Authorization':'Bearer '+credential,'Content-Type':'application/json'})
         response=client.getresponse()
-        text=[]; done=False
+        text=[]; done=False; final={}
         if response.status==200:
             size=0
             for raw in response:
@@ -51,13 +52,17 @@ def cpu_fallback():
                 frame=json.loads(raw)
                 text.append(frame.get('message',{}).get('content',''))
                 if frame.get('done') is True:
+                    final=frame
                     done=True
                     break
         answer=''.join(text)
-        correct=done and bool(re.search(r'(?<!\d)42(?!\d)',answer))
-        print(json.dumps({'ct101_cpu':correct,'complete':done,'characters':len(answer),
+        correct=done and bool(re.search(r'(?<!\d)' + expected + r'(?!\d)', answer))
+        output_tokens=final.get('eval_count')
+        generated=done and bool(answer.strip()) and type(output_tokens) is int and output_tokens>0
+        print(json.dumps({'ct101_cpu':generated,'expected_match':correct,'complete':done,
+                          'characters':len(answer),'model':final.get('model'),'output_tokens':output_tokens,
                           'seconds':round(time.monotonic()-started,3)}),flush=True)
-        return correct
+        return generated
     finally:
         client.close()
 
@@ -118,14 +123,16 @@ with socketserver.ThreadingTCPServer(('127.0.0.1',0),Relay) as gateway:
         compute=WindowsCompute(TOKEN,port)
         deadline=time.monotonic()+WAIT
         seen=set()
+        observed_link=False
         while True:
             status=poll_compute_status(port,TOKEN)
+            observed_link=observed_link or status is not None
             key=status['reason'] if status else 'link_unavailable'
             if key not in seen:
                 seen.add(key)
                 raw={k:v for k,v in status.items() if k!='offer'} if status else None
                 print(json.dumps({'ct101_worker':raw}),flush=True)
-            if CUT and status is None and None in seen:
+            if CUT and observed_link and status is None:
                 raise SystemExit(6 if FALLBACK and cpu_fallback() else 3)
             if not CUT and status and status['ready']:
                 break

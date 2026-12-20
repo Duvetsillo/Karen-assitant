@@ -1,5 +1,10 @@
 # Project JARVIS · trabajo distribuido y Living Mindspace
 
+El [piloto enfocado de Compute Fabric](COMPUTE_FABRIC_PILOT.md) midió inferencia
+real en RTX, liberación de VRAM durante WRC 7 y continuidad por CPU al perder
+el enlace. La activación de producción y el ciclo eléctrico físico siguen
+pendientes.
+
 [Incremento IV](PERSONAL_INTEGRATION.md) conecta el chat de PET al Core
 privado, añade consulta y cancelación, e incorpora inventario Proxmox de
 solo lectura. Se conserva el orden A–K y el piloto RTX queda abierto.
@@ -118,9 +123,9 @@ Las tablas son aditivas y siguen la copia SQLite existente de Mindspace.
 | G · Reuniones | Reusar el puente de residentes tras reconciliar el piloto instalado. Añadir agenda, tiempo, presupuesto, documentos, decisiones y resumen persistente. La ejecución sigue independiente del movimiento. |
 | H · Biblioteca | Catálogo autorizado para resultados, Obsidian y Hindsight con procedencia, confianza y vigencia. Comprobar aislamiento entre agentes y retención. |
 | I · Interfaces | Solicitud desde PET, gráficos en Command Center, voz y entrega WhatsApp bajo permisos existentes. Probar cierre de la vista sin interrumpir el trabajo. |
-| J · Cómputo y autonomía | Usar la oferta RTX revocable. Probar juego/streaming físicos y caída del PC. Limitar autonomía a reglas acotadas. Mantener conversaciones autónomas abiertas deshabilitadas. |
+| J · Cómputo y autonomía | Oferta RTX verificada en el piloto. Liberación física con WRC 7 y caída del enlace probadas. Pendientes streaming, apagado físico y activación persistente. Limitar autonomía a reglas acotadas. Mantener conversaciones autónomas abiertas deshabilitadas. |
 | K · Aceptación | Ejecutar el escenario sintético completo entre interfaces y nodos, restablecer un entorno aislado y medir el impacto sobre juegos. Conservar pendientes de almacenamiento y recuperación. |
 
 El incremento está preparado y probado fuera de producción. La aceptación
-integral desde PET, con gráficos, voz, biblioteca, reuniones, revocación
-física de la GPU y reinicio de CT101, sigue pendiente.
+integral desde PET, con gráficos, voz, biblioteca y reuniones, y la
+recuperación tras reinicio de CT101 siguen pendientes.

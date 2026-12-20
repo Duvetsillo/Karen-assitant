@@ -1,6 +1,13 @@
+import http.client
+import io
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Thread
 import unittest
 from unittest.mock import patch
 
+from server_inference_proxy import Proxy
 from windows_compute import WindowsCompute
 
 
@@ -35,3 +42,46 @@ class WindowsComputeBoundaryTests(unittest.TestCase):
                 patch('windows_compute.urllib.request.build_opener') as connection:
             self.assertIsNone(compute.chat([], {}))
             connection.assert_not_called()
+
+
+class WindowsComputeProxyTests(unittest.TestCase):
+    def test_proxy_selects_gpu_and_falls_back_to_cpu_in_same_http_entry_point(self):
+        auth = {'Authorization': 'Bearer ' + 'p' * 40}
+        def response(model):
+            return {'model': model, 'done': True, 'done_reason': 'stop',
+                    'message': {'role': 'assistant', 'content': 'Con gusto.'}}
+
+        with TemporaryDirectory() as directory:
+            bootstrap = {'AGENTS.md': 'Sin acciones.', 'SOUL.md': 'Calma.',
+                         'IDENTITY.md': 'Karen.', 'USER.md': 'Preferencia privada.'}
+            for name, content in bootstrap.items():
+                (Path(directory) / name).write_text(content, encoding='utf-8')
+            with Proxy(('127.0.0.1', 0), 'p' * 40, True, directory, 2, {'social'}) as proxy:
+                proxy.catalog = {'qwen3.5:2b', 'qwen3.5:4b', 'qwen3.5:9b'}
+                proxy.catalog_until = float('inf')
+                proxy.cache_enabled = False
+                proxy.windows_compute = WindowsCompute('w' * 40)
+                thread = Thread(target=proxy.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    data = json.dumps({'model': 'qwen3.5:9b', 'stream': False, 'messages': [
+                        {'role': 'system', 'content': '\n'.join(bootstrap.values())},
+                        {'role': 'user', 'content': 'Muchas gracias.'}]})
+                    gpu = {**response('qwen3.5:4b'), 'worker_ttft_ms': 24}
+                    cpu = response('qwen3.5:2b')
+                    with patch('server_inference_proxy.available_memory', return_value=16 * 1024**3), \
+                            patch.object(proxy.windows_compute, 'chat', side_effect=[gpu, None]), \
+                            patch.object(proxy.opener, 'open', return_value=io.BytesIO(json.dumps(cpu).encode())) as ollama:
+                        for expected in (gpu, cpu):
+                            client = http.client.HTTPConnection('127.0.0.1', proxy.server_port, timeout=3)
+                            try:
+                                client.request('POST', '/api/chat', data, auth)
+                                with client.getresponse() as reply:
+                                    self.assertEqual(reply.status, 200)
+                                    self.assertEqual(json.load(reply), expected)
+                            finally:
+                                client.close()
+                        ollama.assert_called_once()
+                finally:
+                    proxy.shutdown()
+                    thread.join(2)
