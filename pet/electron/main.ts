@@ -52,6 +52,7 @@ import { WebReader } from './web-reader.js';
 import { untrustedPageText } from './public-web.js';
 import { DesktopGlobe } from './globe.js';
 import { globeCommand } from '../shared/globe-command.js';
+import { commandCenterUrl, PersonalCore, personalIntent } from './personal-core.js';
 import {
   PET_STATES,
   type DesktopEvent,
@@ -64,6 +65,7 @@ import {
 } from "../shared/types.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
+const personalCore = new PersonalCore();
 const qa = process.argv.includes("--qa");
 const desktopClient = process.argv.includes('--desktop-client');
 const desktopVoiceRoot = process.argv.find(argument => argument.startsWith('--voice-root='))?.slice('--voice-root='.length);
@@ -919,6 +921,27 @@ async function ready() {
   handle("disconnect", () => gateway.disconnect());
   handle("send", async (value, images) => {
     if (typeof value !== "string") throw new Error("Mensaje inválido.");
+    const personal = !Array.isArray(images) || images.length === 0 ? personalIntent(value) : undefined;
+    if (personal === 'command-center' || (personal === 'turn' && personalCore.configured())) {
+      lastInteraction = Date.now();
+      cancelInitiativeSpeech();
+      let answer: string;
+      if (personal === 'command-center') {
+        const destination = commandCenterUrl();
+        if (!destination) throw new Error('Command Center requiere un enlace local configurado.');
+        await shell.openExternal(destination);
+        answer = 'Abrí Command Center.';
+      } else {
+        try { answer = await personalCore.turn(value); }
+        catch (error) {
+          if (error instanceof Error && error.name === 'AbortError') return;
+          throw error;
+        }
+      }
+      emit({type: 'chat', message: {id: randomUUID(), role: 'assistant', text: answer}, final: true, speak: false});
+      if (effectiveSettings(storage.settings).voiceEnabled) emit({type: 'voice-speak', text: answer});
+      return;
+    }
     if (desktopClient) {
       const map = globeCommand(value);
       if (map) {
@@ -987,6 +1010,7 @@ async function ready() {
     return gateway.send(value, images as never);
   });
   handle("abort", () => {
+    personalCore.abort();
     webReader?.stop();
     // Stop the current reply/capture without changing the user's wake preference.
     // Continuous listening has its own explicit pause control.
@@ -1004,6 +1028,7 @@ async function ready() {
       pet?.webContents.send("desktop-event", { type: "voice-listen" });
       return;
     }
+    personalCore.abort();
     // A new spoken command takes priority over the old answer and its audio.
     try { await gateway.abort(); }
     catch (error) {
