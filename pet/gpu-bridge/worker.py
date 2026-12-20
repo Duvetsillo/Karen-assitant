@@ -3,6 +3,7 @@ import ctypes
 import hmac
 import http.client
 import json
+import select
 import socket
 import subprocess
 import threading
@@ -19,12 +20,13 @@ BASE = Path(__file__).resolve().parent
 OLLAMA_PORT = 11434
 MAX_INPUT = 12000
 MAX_RESULT = 100000
+CHAT_DEADLINE_SECONDS = 20
 STATUS_TTL_SECONDS = 10
 STREAM_PROCESSES = {"sunshine.exe", "moonlight.exe"}
 GAMES = frozenset(name + ".exe" for name in (
     "spider-man", "spider-man2", "cod", "mw", "warzone", "fortniteclient-win64-shipping",
     "r5apex", "valorant-win64-shipping", "gta5", "rdr2", "rocketleague", "eldenring",
-    "cyberpunk2077", "ridersrepublic", "cs2", "javaw", "pcsx2-qt",
+    "cyberpunk2077", "ridersrepublic", "cs2", "javaw", "pcsx2-qt", "wrc7", "acc", "ac2-win64-shipping",
 ))
 
 
@@ -159,8 +161,9 @@ def parse_chat(obj):
             "options": {"num_ctx": ctx, "num_predict": limit, "temperature": 0.2}}
 
 
-def inference(request, admission):
-    connection = http.client.HTTPConnection("127.0.0.1", OLLAMA_PORT, timeout=8)
+def inference(request, admission, client_open=lambda: True):
+    started = time.monotonic()
+    connection = http.client.HTTPConnection("127.0.0.1", OLLAMA_PORT, timeout=CHAT_DEADLINE_SECONDS)
     connection.connect()
     peer = connection.sock
     finished = threading.Event()
@@ -168,13 +171,33 @@ def inference(request, admission):
 
     def exchange():
         try:
-            connection.request("POST", "/api/chat", json.dumps(request), {"Content-Type": "application/json"})
+            connection.request("POST", "/api/chat", json.dumps(request | {"stream": True}),
+                               {"Content-Type": "application/json"})
             response = connection.getresponse()
-            data = response.read(MAX_RESULT + 1)
-            if response.status == 200 and len(data) <= MAX_RESULT:
-                value = json.loads(data)
-                if value.get("done") is True and value.get("message", {}).get("content"):
-                    result.append(value)
+            if response.status != 200:
+                return
+            pieces, size, first = [], 0, None
+            while line := response.readline(MAX_RESULT + 1):
+                size += len(line)
+                if size > MAX_RESULT:
+                    return
+                frame = json.loads(line)
+                message = frame.get("message", {})
+                if frame.get("error") or message.get("tool_calls"):
+                    return
+                content = message.get("content", "")
+                if not isinstance(content, str):
+                    return
+                if content:
+                    if first is None:
+                        first = round((time.monotonic() - started) * 1000, 3)
+                    pieces.append(content)
+                if frame.get("done") is True:
+                    if pieces and frame.get("done_reason") in (None, "stop"):
+                        frame["message"] = {"role": "assistant", "content": "".join(pieces)}
+                        frame["worker_ttft_ms"] = first
+                        result.append(frame)
+                    return
         except (OSError, ValueError, AttributeError, http.client.HTTPException):
             pass
         finally:
@@ -182,14 +205,14 @@ def inference(request, admission):
 
     job = threading.Thread(target=exchange, daemon=True)
     job.start()
-    deadline = time.monotonic() + 8
+    deadline = started + CHAT_DEADLINE_SECONDS
     try:
         while not finished.wait(0.25):
             if (admission.directory / "stop").exists():
                 deadline = min(deadline, time.monotonic() + admission.policy["shutdown_grace_seconds"])
-            if time.monotonic() >= deadline or not admission.available():
+            if time.monotonic() >= deadline or not admission.available() or not client_open():
                 return None
-        return result[0] if result else None
+        return result[0] if result and not admission.marker() and admission.available() and client_open() else None
     finally:
         if not finished.is_set():
             try:
@@ -226,6 +249,13 @@ def handler(admission, token, run=inference, transcription=None):
         def authorized(self):
             return hmac.compare_digest(self.headers.get("Authorization", "").encode(), b"Bearer " + token)
 
+        def client_open(self):
+            try:
+                readable, _, _ = select.select([self.connection], [], [], 0)
+                return not readable or bool(self.connection.recv(1, socket.MSG_PEEK))
+            except OSError:
+                return False
+
         def do_GET(self):
             if not self.authorized() or self.path not in ("/health", "/v1/status"):
                 return self.reply(403, {})
@@ -253,7 +283,9 @@ def handler(admission, token, run=inference, transcription=None):
                 if not 1 <= length <= MAX_INPUT or self.headers.get("Transfer-Encoding"):
                     return self.reply(400, {})
                 request = parse_chat(json.loads(self.rfile.read(length)))
-                result = run(request, admission) if admission.ready() else None
+                result = None
+                if admission.ready():
+                    result = (inference(request, admission, self.client_open) if run is inference else run(request, admission))
                 self.reply(200 if result else 503, result or {})
             except (ValueError, TypeError, AttributeError, KeyError):
                 self.reply(400, {})
