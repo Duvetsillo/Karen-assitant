@@ -79,6 +79,39 @@ class PersonalTests(unittest.TestCase):
                         {item['id'] for item in catalogue['integrations']})
         self.assertTrue(all(item['live'] == 'unverified' for item in catalogue['integrations']))
 
+    def test_conversation_delegation_is_idempotent_and_isolated_from_quick_reads(self):
+        route = '/api/personal/turn'
+        data = {'id': uid(), 'text': 'Karen, ¿qué dispositivos están conectados?'}
+        self.assertEqual(http(self.service, route, payload=data)[0], 401)
+        self.assertEqual(self.call(route, data)[0], 200)
+        self.assertEqual(self.call(route, data | {'text': '¿Qué tengo pendiente hoy?'})[1], {'handled': False})
+        self.assertIsNone(self.core.projects.read(data['id']))
+        command = {'id': uid(), 'text': 'Karen, dile agua que investigue capacidad del servidor.'}
+        result = self.call(route, command)[1]
+        self.assertEqual(result['project'], command['id'])
+        self.assertFalse(result['dispatched'])
+        self.assertEqual(self.call(route, command)[1], result)
+        self.assertEqual(self.call(route, command | {'text': 'Analiza otra cosa'})[0], 409)
+        project = self.core.projects.read(command['id'])
+        self.assertEqual([task['agent'] for task in project['tasks']], ['aqua', 'karen'])
+        self.assertIn('pendiente', self.call(route, {'id': uid(), 'text': 'Estado del último trabajo'})[1]['text'])
+
+    def test_proxmox_observation_changes_state_without_granting_control(self):
+        source = {'profile': 'verified-host', 'guest': 101, 'status': 'running', 'addresses': ['192.0.2.4']}
+        request = {'action': 'observe-proxmox', 'observation': source}
+        code, created = self.call('/api/devices', request)
+        self.assertEqual(code, 200)
+        [device] = self.call('/api/devices')[1]['devices']
+        self.assertEqual(device['id'], created['id'])
+        self.assertEqual(device['addresses'], ['192.0.2.4'])
+        self.assertIsNone(device['control'])
+        self.assertEqual(device['permission'], 'read_inventory')
+        stopped = request | {'observation': source | {'status': 'stopped', 'addresses': []}}
+        self.assertEqual(self.call('/api/devices', stopped)[1]['id'], created['id'])
+        [device] = self.call('/api/devices')[1]['devices']
+        self.assertEqual(device['availability'], 'offline')
+        self.assertEqual(device['addresses'], [])
+
     def test_synthetic_exports_are_operator_only_and_aggregate(self):
         project = uid()
         request = {'project': project, 'action': 'create', 'id': uid()}

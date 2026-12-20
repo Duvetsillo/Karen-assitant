@@ -8,10 +8,21 @@ from .projects import ProjectConflict, bounded_text
 from .storage import identifier
 
 
+def normalize(text):
+    return ''.join(char for char in unicodedata.normalize('NFKD', text.casefold())
+                   if not unicodedata.combining(char)).strip(' ¿?¡!.')
+
+
+def requested_specialist(normalized):
+    match = re.match(r'^(?:(?:dile|pidele|delega) a |(?:dile|pidele) (?=(?:aqua|agua|rebecca|rebeca) que\b))'
+                     r'(aqua|agua|rebecca|rebeca)\b', normalized)
+    if match:
+        return 'aqua' if match[1] in {'aqua', 'agua'} else 'rebecca'
+
+
 def preview(core, text):
     bounded_text(text, 800)
-    normalized = ''.join(char for char in unicodedata.normalize('NFKD', text.casefold())
-                         if not unicodedata.combining(char)).strip(' ¿?¡!.')
+    normalized = normalize(text)
     if normalized in {'estado del equipo', 'estado del ejecutor', 'proyectos pendientes'}:
         counts = core.projects.counts()
         executor = core.snapshot()['execution']
@@ -24,9 +35,12 @@ def preview(core, text):
         return {'level': 0, 'agents': [], 'reason': 'Consulta con permiso de fuente',
                 'answer': 'La Sala de trabajo no tiene acceso a esa fuente personal. Usa el canal que tiene su permiso.'}
 
+    requested = requested_specialist(normalized)
     specialist = 'rebecca' if re.search(r'\b(concilia|organiza|documenta|finanzas)\b', normalized) else 'aqua'
     if re.match(r'^(convoca|prepara|organiza|quiero)\s+((una|la)\s+)?reunion\b', normalized):
         level, agents, reason = 4, ['rebecca', 'aqua', 'karen'], 'Reunión solicitada explícitamente'
+    elif requested:
+        level, agents, reason = 2, [requested, 'karen'], 'Delegación expresa y síntesis'
     elif (re.search(r'\b(investiga|investigacion|analiza)\b', normalized)
           and re.search(r'\b(compara|documenta|informe|sintetiza|contrasta)\b', normalized)):
         level, agents, reason = 3, ['aqua', 'rebecca', 'karen'], 'Investigación con un entregable adicional'

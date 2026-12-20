@@ -27,7 +27,7 @@ def serving(server):
         thread.join(3)
 
 
-def on_server(meeting=False, personal=False):
+def on_server(meeting=False, personal=False, conversation=False):
     sys.path.append('/opt/karen-tools')
     from mindspace.bridge import ProxyTextBridge
     from mindspace.core import Core, GuardianClient, serve as serve_core
@@ -77,7 +77,7 @@ def on_server(meeting=False, personal=False):
                             return json.load(response)
 
                     discovery = False
-                    if personal:
+                    if personal or conversation:
                         observation = api('/api/devices', {'action': 'observe-local'})
                         discovery = any(item['id'] == observation['id'] and item['availability'] == 'observed'
                                         for item in api('/api/devices')['devices'])
@@ -86,7 +86,15 @@ def on_server(meeting=False, personal=False):
                                 + json.dumps(facts) + '. Cada aporte debe tener hasta 12 palabras.')
                         plan = api('/api/plan/preview', {'text': text})
                         assert plan['level'] == 3 and plan['agents'] == ['aqua', 'rebecca', 'karen']
-                        result = api('/api/plan', {'id': uid(), 'project': project_id, 'text': text, 'level': plan['level']})
+                        if conversation:
+                            turn = {'id': project_id, 'text': 'Karen, ' + text}
+                            started_turn = time.monotonic()
+                            receipt = api('/api/personal/turn', turn)
+                            assert receipt['dispatched'] and receipt['project'] == project_id
+                            turn_seconds = time.monotonic() - started_turn
+                            result = api('/api/project?id=' + project_id)
+                        else:
+                            result = api('/api/plan', {'id': uid(), 'project': project_id, 'text': text, 'level': plan['level']})
                         specs = result['tasks']
                     elif meeting:
                         result = api('/api/meeting', {
@@ -100,7 +108,8 @@ def on_server(meeting=False, personal=False):
                         api('/api/project', {'id': uid(), 'project': project_id, 'action': 'create', 'actor': 'karen',
                                              'recipient': 'karen', 'objective': 'Revisión técnica de capacidad CT101',
                                              'tasks': specs})
-                    api('/api/execution', {'project': project_id})
+                    if not conversation:
+                        api('/api/execution', {'project': project_id})
                     observed = set()
                     logged = set()
                     route = '/api/project?id=' + project_id
@@ -140,10 +149,15 @@ def on_server(meeting=False, personal=False):
                             'actions': ['Verificar una restauración aislada antes de ampliar el despliegue.'],
                         })
                         assert api(route)['meeting']['record']['actions']
+                    if conversation:
+                        reply = api('/api/personal/turn', {'id': uid(), 'text': 'Resultado del último trabajo'})
+                        assert reply['text'] == project['tasks'][-1]['result']
                     print(json.dumps({'facts': facts, 'observed_agents': sorted(observed), 'node': 'ct101-qa',
                                       'results': successful, 'inference_seconds': durations,
                                       'meeting': meeting,
                                       'personal_plan': personal, 'local_discovery': discovery,
+                                      'conversation': conversation,
+                                      'ack_seconds': round(turn_seconds, 3) if conversation else None,
                                       'tokens': [[run['prompt_tokens'], run['output_tokens']]
                                                  for run in project['executions']],
                                       'ttft_seconds': [run['ttft'] for run in project['executions']],
@@ -161,9 +175,10 @@ def main():
     cases = parser.add_mutually_exclusive_group()
     cases.add_argument('--meeting', action='store_true')
     cases.add_argument('--personal', action='store_true')
+    cases.add_argument('--conversation', action='store_true')
     args = parser.parse_args()
     if args.inside:
-        on_server(args.meeting, args.personal)
+        on_server(args.meeting, args.personal, args.conversation)
         return
     import base64
 
@@ -178,7 +193,7 @@ with tempfile.TemporaryDirectory(prefix="karen-executor-source-") as directory:
         file.parent.mkdir(exist_ok=True, parents=True)
         file.write_bytes(base64.b64decode(encoded))
     sys.path.insert(0, str(root))
-    sys.argv = [str(root / "qa/verify_executor_ct101.py"), "--inside"] + {(['--meeting'] if args.meeting else ['--personal'] if args.personal else [])!r}
+    sys.argv = [str(root / "qa/verify_executor_ct101.py"), "--inside"] + {(['--meeting'] if args.meeting else ['--personal'] if args.personal else ['--conversation'] if args.conversation else [])!r}
     runpy.run_path(sys.argv[0], run_name="__main__")
 '''
     subprocess.run(['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5', 'karen-local',

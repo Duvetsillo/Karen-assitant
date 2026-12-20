@@ -22,6 +22,7 @@ from .http_support import LocalHandler, LocalServer
 from .integrations import catalogue
 from .meetings import create_meeting
 from . import personal_plan
+from .personal_turn import handle_turn
 from .projects import ProjectConflict, Projects, validate_command
 from .registry import load_registry
 from .storage import World
@@ -106,11 +107,15 @@ class Core:
     def execution_telemetry(self):
         snapshot = self.snapshot()
         executor = snapshot['execution']
+        counts = {state: 0 for state in ('observed', 'offline', 'stale', 'unverified')}
+        for device in self.devices.list():
+            counts[device['availability']] += 1
         return {
             'schema': 1, **self.projects.counts(),
             'node': executor['node'] if executor and executor['online'] else None,
             'revoked': bool(executor and executor['revoked']),
             'guardian': snapshot['guardian']['online'] and not snapshot['guardian']['stopped'],
+            'devices': counts,
             'active': sorted({job['agent'] for job in snapshot['active_jobs'] if job.get('activity') == 'resident.text'}),
         }
 
@@ -308,12 +313,18 @@ class Handler(LocalHandler):
                 self.respond(200, personal_plan.preview(core, data['text']))
             elif self.path == '/api/plan':
                 self.respond(200, personal_plan.save(core, data))
+            elif self.path == '/api/personal/turn':
+                self.respond(200, handle_turn(core, data))
             elif self.path == '/api/devices':
                 guard = core.guardian.status()
                 if guard['stopped']:
                     raise PermissionError('Guardian stopped')
                 if data == {'action': 'observe-local'}:
                     self.respond(200, {'id': core.devices.observe_local()})
+                elif set(data) == {'action', 'observation'} and data['action'] == 'observe-proxmox':
+                    if not isinstance(data['observation'], dict):
+                        raise ValueError('Invalid Proxmox observation')
+                    self.respond(200, {'id': core.devices.observe_proxmox(data['observation'])})
                 elif set(data) == {'action', 'device'} and data['action'] == 'register':
                     if not isinstance(data['device'], dict):
                         raise ValueError('Invalid device declaration')
