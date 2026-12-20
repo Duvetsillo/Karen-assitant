@@ -1,5 +1,14 @@
 # Estado comprobado — 2026-11-26
 
+## Evolución en servidor · 2026-12-20
+
+CT101 verificado con 6 vCPU, 24 GiB de RAM y 4,8 GiB libres en raíz.
+Gmail, iCloud y los cuatro cron respondieron según la
+[auditoría](SERVER_AUDIT_2026-12-20.md). Proxmox informa el volumen
+de datos de Karen sin montar. Diagnóstico nuevo ejecutado desde stdin
+en el servidor, sin instalación. La restauración aislada de Browser y
+la corrección de seguimiento matutino se verificaron con fixtures.
+
 ## Historial Edge completo disponible — 2026-12-13
 
 Usuario autorizó todo el historial disponible; no volver a pedir período.

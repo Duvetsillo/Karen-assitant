@@ -1,5 +1,16 @@
 # Checkpoint de desarrollo — 2026-11-26
 
+## Evolución en servidor · 2026-12-20
+
+Reanudar desde [auditoría](SERVER_AUDIT_2026-12-20.md) y
+[plan por fases](SERVER_EVOLUTION.md). La agenda directa quedó publicada en
+main, con la bandera ausente en producción. Las ramas de laboratorio de
+búsqueda y router se publicaron por separado. Se preservó el trabajo local
+de Mindspace. Siguiente paso: identificar un destino independiente apto,
+resolver el bloqueo de almacenamiento con el operador y completar el
+[ensayo de recuperación](SERVER_RECOVERY.md) antes de cambios persistentes
+en CT101.
+
 ## Historial Edge completo disponible — 2026-12-13
 
 Usuario autorizó todo el historial disponible; no volver a pedir período.

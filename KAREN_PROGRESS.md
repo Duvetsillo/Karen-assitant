@@ -1,5 +1,14 @@
 # Karen — repositorio e integración del runtime
 
+## Evolución del servidor · 2026-12-20
+
+[Auditoría en vivo](runtime/docs/SERVER_AUDIT_2026-12-20.md),
+[plan por fases](runtime/docs/SERVER_EVOLUTION.md) y
+[recuperación](runtime/docs/SERVER_RECOVERY.md).
+Fases 0 y 1 avanzaron con inventario, línea base CPU, diagnóstico de solo
+lectura, ensayo sintético de restauración y corrección de seguimiento matutino.
+El respaldo independiente y la recuperación integral siguen abiertos.
+
 ## Comparación local de rutas — 2026-12-15
 
 Arnés aislado de seis tareas con datos sintéticos sobre el proxy y Ollama local.

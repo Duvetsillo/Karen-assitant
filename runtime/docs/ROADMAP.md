@@ -1,5 +1,11 @@
 # Roadmap por fases
 
+## Evolución en servidor · 2026-12-20
+
+La secuencia dependiente, sus criterios y los bloqueos actuales están en
+[el plan de evolución](SERVER_EVOLUTION.md). Los bloques siguientes preservan
+los hitos anteriores como historial.
+
 ## Asistencia proactiva — 2026-12-08
 
 - [x] Sugerencias con fuentes sobre próximos compromisos, actividades y correos.
