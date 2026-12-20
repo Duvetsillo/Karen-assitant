@@ -49,8 +49,9 @@ function renderTeam() {
     const detail = node('div', null);
     const assigned = project?.tasks.filter(task => task.agent === agent.id) || [];
     const latest = assigned.find(task => task.state === 'running') || assigned.at(-1);
-    const chat = status.active_jobs.some(job => job.agent === agent.id);
-    const label = chat ? 'Conversación activa' : agent.can_chat ? 'Disponible para conversar'
+    $('map-' + agent.id).textContent = latest ? states[latest.state] : 'Puesto habitual';
+    const live = status.active_jobs.find(job => job.agent === agent.id);
+    const label = live?.node ? 'Ejecutando en ' + live.node : live ? 'Conversación activa' : agent.can_chat ? 'Disponible para conversar'
       : agent.state === 'suspended' ? 'Suspendida' : 'Sin conexión de inferencia';
     detail.append(node('strong', agent.name), node('p', label));
     if (latest) detail.append(node('p', states[latest.state] + ' · ' + latest.context));
@@ -111,7 +112,8 @@ function render() {
     : stopped ? 'Guardian detenido' : 'Guardian conectado';
   $('connection').dataset.online = String(!stopped);
   $('emergency-stop').hidden = stopped;
-  const fingerprint = JSON.stringify([status.agents, status.active_jobs, stopped, projectList, project]);
+  const fingerprint = JSON.stringify([status.agents, status.active_jobs, stopped,
+    status.execution?.online, status.execution?.revoked, projectList, project]);
   if (fingerprint === lastRender) return;
   lastRender = fingerprint;
   renderTeam();
@@ -147,6 +149,13 @@ function render() {
       const controls = node('div', null, 'actions');
       if (!project.synthetic_finance && !stopped) {
         if (['queued', 'interrupted'].includes(task.state)) controls.append(button('Reservar tarea', () => sendTask('claim', task)));
+        if (['queued', 'interrupted'].includes(task.state) && status.execution?.online && !status.execution?.revoked) {
+          controls.append(button('Enviar al ejecutor', () => perform(async () => {
+            await api('/api/execution', {project: selected, task: task.id});
+            await refresh();
+            feedback('Tarea en la cola de ejecución.');
+          })));
+        }
         if (task.state === 'running') controls.append(button('Registrar resultado', () => {
           resultTask = task;
           $('result-form').reset();
