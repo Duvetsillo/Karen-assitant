@@ -1,5 +1,13 @@
 # Karen — repositorio e integración del runtime
 
+## JARVIS distribuido y Living Mindspace · 2026-12-20
+
+[Plan maestro A–K y auditoría](runtime/docs/mindspace/DISTRIBUTED_WORKSPACE.md).
+Primer incremento de proyectos y delegación persistente en el Core de
+Mindspace. Guardian y reapertura de SQLite verificados en loopback con
+finanzas sintéticas. El piloto de ejecución y las conexiones visuales
+permanecen en el plan.
+
 ## Centro de mando y finanzas · 2026-12-20
 
 La [auditoría y plan](runtime/docs/COMMAND_CENTER_FINANCE.md) documentan

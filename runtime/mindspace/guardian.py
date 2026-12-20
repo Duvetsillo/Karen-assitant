@@ -13,6 +13,7 @@ import time
 from server_inference import Admission
 from .bridge import ProxyTextBridge
 from .http_support import LocalHandler, LocalServer
+from .projects import validate_command
 from .registry import FOUNDERS
 from .storage import Audit, digest, identifier, validate_event
 
@@ -86,6 +87,17 @@ class Guardian:
                          digest(event))
         if not allowed:
             raise PermissionError('Internal conversations stopped')
+
+    def authorize_project(self, command):
+        validate_command(command)
+        participants = {command['actor'], command['recipient']}
+        if command['action'] == 'create':
+            participants.update(task['agent'] for task in command['tasks'])
+        allowed = command['action'] == 'cancel' or not any(self.blocked(agent) for agent in participants)
+        self.audit.write(command['id'], command['actor'], 'project.' + command['action'],
+                         'permitted' if allowed else 'denied', digest(command))
+        if not allowed:
+            raise PermissionError('Project activity stopped')
 
     def stream(self, request):
         if set(request) != {'id', 'agent', 'text', 'history'}:
@@ -178,6 +190,13 @@ class Handler(LocalHandler):
             elif self.path == '/authorize-event':
                 self.server.guardian.authorize_event(data)
                 self.respond(200, {'authorized': True})
+            elif self.path == '/authorize-project':
+                try:
+                    self.server.guardian.authorize_project(data)
+                except PermissionError:
+                    self.respond(403, {'error': 'operation_denied'})
+                else:
+                    self.respond(200, {'authorized': True})
             elif self.path == '/dispatch':
                 iterator = self.server.guardian.stream(data)
                 # First iteration checks authorization and durable audit before headers.

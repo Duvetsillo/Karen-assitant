@@ -1,5 +1,12 @@
 # Roadmap por fases
 
+## JARVIS distribuido y Living Mindspace · 2026-12-20
+
+[Plan maestro A–K](mindspace/DISTRIBUTED_WORKSPACE.md). Auditado CT101,
+la oferta RTX y el mapa V4. Protocolo persistente de operador probado en
+aislamiento. Continúa con un ejecutor revocable antes de proyectar actividad
+en Mindspace y conectar los demás clientes.
+
 ## Evolución en servidor · 2026-12-20
 
 La secuencia dependiente, sus criterios y los bloqueos actuales están en

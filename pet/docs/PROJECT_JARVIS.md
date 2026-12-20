@@ -1,5 +1,10 @@
 # Project JARVIS · Karen Desktop y Compute Fabric
 
+La evolución compartida del PET y Living Mindspace continúa en el
+[plan maestro distribuido](../../runtime/docs/mindspace/DISTRIBUTED_WORKSPACE.md).
+Incluye el protocolo persistente probado y las dependencias pendientes del
+piloto de cómputo, eventos y clientes.
+
 ## Auditoría focalizada · 2026-12-20
 
 Se integraron en la rama local `codex/jarvis-desktop` el servidor publicado

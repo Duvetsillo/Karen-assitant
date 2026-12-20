@@ -1,5 +1,13 @@
 # PROJECT MINDSPACE — punto de continuación
 
+## Proyecto y tareas persistentes — 2026-12-20
+
+[Auditoría y plan distribuido](DISTRIBUTED_WORKSPACE.md). API de operador
+con dependencias, reservas temporales, cancelación y auditoría Guardian.
+Ensayo sintético de finanzas con reapertura del Core entre etapas.
+El nuevo protocolo queda en la rama JARVIS de desarrollo y aún no alimenta
+la actividad visual.
+
 ## Historial Edge completo disponible — 2026-12-13
 
 Usuario autorizó todo el historial disponible; no volver a pedir período.

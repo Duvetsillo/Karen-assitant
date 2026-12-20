@@ -14,6 +14,7 @@ import time
 from urllib.parse import parse_qs, urlsplit
 
 from .http_support import LocalHandler, LocalServer
+from .projects import ProjectConflict, Projects, validate_command
 from .registry import load_registry
 from .storage import World
 
@@ -31,6 +32,8 @@ class GuardianClient:
                                None if payload is None else json.dumps(payload),
                                {'Authorization': 'Bearer ' + self.token, 'Content-Type': 'application/json'})
             response = connection.getresponse()
+            if route == '/authorize-project' and response.status == 403:
+                raise PermissionError('Guardian denied the project command')
             if response.status != 200:
                 raise ConnectionError('Guardian denied or unavailable')
             total = 0
@@ -54,6 +57,7 @@ class Core:
         from mindspace.library import LibraryCatalog
         self.library = library if library is not None else LibraryCatalog.from_environment()
         self.world = World(data)
+        self.projects = Projects(data)
         self.guardian = guardian
         self.registry = load_registry()
         self.workers = ThreadPoolExecutor(max_workers=8, thread_name_prefix='mindspace-chat')
@@ -92,6 +96,13 @@ class Core:
             if created:
                 self.workers.submit(self.run, job)
         return job
+
+    def apply_project(self, data):
+        validate_command(data)
+        authorization = next(self.guardian.request('/authorize-project', data))
+        if authorization.get('authorized') is not True:
+            raise PermissionError('Project command denied by Guardian')
+        return self.projects.apply(data)
 
     def run(self, job):
         answer, metrics, complete, last_write = '', {}, False, 0
@@ -169,6 +180,15 @@ class Handler(LocalHandler):
                     self.respond(200, page)
             elif path.path == '/api/snapshot':
                 self.respond(200, self.server.core.snapshot())
+            elif path.path == '/api/project':
+                query = parse_qs(path.query, strict_parsing=True)
+                if set(query) != {'id'} or len(query['id']) != 1:
+                    raise ValueError('Invalid query')
+                project = self.server.core.projects.read(query['id'][0])
+                if project is None:
+                    self.respond(404, {'error': 'unknown_project'})
+                else:
+                    self.respond(200, project)
             elif path.path == '/api/history':
                 query = parse_qs(path.query, strict_parsing=True)
                 if set(query) != {'agent'} or len(query['agent']) != 1:
@@ -208,13 +228,20 @@ class Handler(LocalHandler):
                 list(core.guardian.request('/authorize-event', data))
                 created = core.world.publish(data)
                 self.respond(201 if created else 200, {'recorded': True, 'delivered': False})
+            elif self.path == '/api/project':
+                created = core.apply_project(data)
+                self.respond(201 if created else 200, {'recorded': True})
             else:
                 self.respond(403, {'error': 'operation_denied'})
+        except ProjectConflict:
+            self.respond(409, {'error': 'project_state_conflict'})
+        except PermissionError:
+            self.respond(403, {'error': 'operation_denied'})
         except (ValueError, KeyError, TypeError, RecursionError):
             self.respond(400, {'error': 'invalid_request'})
         except TimeoutError:
             self.respond(429, {'error': 'budget_exceeded'})
-        except (OSError, sqlite3.Error):
+        except (OSError, sqlite3.Error, StopIteration):
             self.respond(503, {'error': 'guardian_or_storage_unavailable'})
 
 
