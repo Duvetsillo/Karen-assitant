@@ -1,3 +1,4 @@
+import json
 """Focused synthetic contracts; no personal profile, external accounts or delivery."""
 from datetime import timedelta
 from pathlib import Path
@@ -130,6 +131,20 @@ class ContextualTests(unittest.TestCase):
             self.assertEqual(len(memory), 1)
             pending = daily.build(sources(), [], NOW, 'morning', memory=memory, session=False, geography=GEO)
             self.assertIn('falta tu confirmación de resolución', pending['message'])
+            followup_run = store.claim('2026-12-04', 'morning', 'followup', stamp=NOW.timestamp())
+            store.finish(followup_run, pending)
+            self.assertEqual(store.briefing_announced(), {})
+            with store.connect() as db:
+                db.execute('CREATE TABLE cron_jobs(job_id, state_json)')
+                db.execute('INSERT INTO cron_jobs VALUES (?,?)', ('followup', json.dumps({
+                    'lastRunAtMs': int(NOW.timestamp() * 1000), 'lastDeliveryStatus': 'delivered',
+                })))
+            store.reconcile()
+            announced = store.briefing_announced()
+            self.assertEqual(announced, {memory[0]['thread_key']: memory[0]['semantic_hash']})
+            repeat = daily.build(sources(), [], NOW, 'morning', memory=memory,
+                                 session=False, geography=GEO, announced=announced)
+            self.assertNotIn('falta tu confirmación de resolución', repeat['message'])
             store.feedback('2026-12-03', 'thread:' + memory[0]['thread_key'], 'complete')
             self.assertEqual(store.contextual_memory(), [])
 

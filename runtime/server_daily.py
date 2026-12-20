@@ -335,6 +335,15 @@ def build(sources, failures, now, slot, history=(), feedback=(), recent=(), sess
     section('🔄 *Cambios desde el resumen anterior*', chosen['changes'])
     section('📧 *Correos importantes' + (' nuevos*' if history else '*'),
             [render_mail(item) for item in grouped])
+    followups = []
+    if slot == 'morning':
+        current_threads = {item['thread_key'] for item in grouped}
+        followups = [item for item in memory if item.get('status') != 'notice'
+                     and item['thread_key'] not in current_threads
+                     and delivered.get(item['thread_key']) != item['semantic_hash']][:3]
+        section('📌 *Seguimientos pendientes de confirmar*', [
+            item['subject'] + ': falta tu confirmación de resolución; el estado anterior puede haber cambiado.'
+            for item in followups])
     section('⚠️ *Cruces de horario*', [left['title'] + ' (' + time_range(left) + ') / ' +
             right['title'] + ' (' + time_range(right) + ')' for left, right in chosen['conflicts']])
     section('💡 *Para tener presente*', [item['text'] for item in advice])
@@ -374,7 +383,8 @@ def build(sources, failures, now, slot, history=(), feedback=(), recent=(), sess
             'farewell': farewell if slot == 'night' else '', 'metrics': metrics,
             'recommendations': [item['id'] for item in advice],
             'communicated_events': [item['id'] for item in chosen['events']],
-            'communicated_mail': [identity for item in grouped for identity in item['member_ids']]}
+            'communicated_mail': [identity for item in grouped for identity in item['member_ids']],
+            'communicated_followups': {item['thread_key']: item['semantic_hash'] for item in followups}}
 
 
 class DailyContext:
@@ -486,6 +496,8 @@ class DailyContext:
                 if (item['id'] in result.get('communicated_mail', ()) and
                         item.get('thread_key') and item.get('semantic_hash')):
                     latest.setdefault(item['thread_key'], item['semantic_hash'])
+            for thread, fingerprint in result.get('communicated_followups', {}).items():
+                latest.setdefault(thread, fingerprint)
         return latest
 
     def contextual_memory(self):
