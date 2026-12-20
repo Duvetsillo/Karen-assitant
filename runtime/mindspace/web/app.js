@@ -73,6 +73,8 @@ function paintSnapshot() {
   $('limitations').textContent = current.integration === 'pending' ?
     'Integración pendiente. Su identidad y sus datos originales se conservan en su aplicación.':
     'Canal de texto limitado. La memoria operativa, la voz y las herramientas siguen en Karen original.';
+  const execution = snapshot.active_jobs?.find(job => job.agent === selected && job.activity === 'resident.text');
+  if (execution) $('limitations').textContent = execution.task+' · '+execution.project+' · Nodo '+execution.node;
   $('send').textContent = 'Enviar a '+current.name;
   $('send').disabled = !current.can_chat || Boolean(activeId);
   $('message').disabled = !current.can_chat;

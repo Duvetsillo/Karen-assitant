@@ -75,13 +75,16 @@ interact.onclick=interactNearby;
 function apply(snapshot){presence=projectPresence(snapshot);drawMap(map,presence);render();
   work.textContent=!presence.reliable?'Estado de trabajo no disponible. Servidores sin admisión; salida libre.':
     presence.serverOpen?'Trabajo individual confirmado: '+presence.individual.join(', ')+'. Servidores abierto; salida libre.':
+    presence.individual.length?'Trabajo de proyecto confirmado. Consulta el detalle en el equipo.':
     'Sin trabajo individual activo confirmado. Servidores cerrado a nuevas entradas; salida libre.';
   updateVisuals();
 }
 function updateVisuals(){
   list.replaceChildren(...presence.agents.map(a=>{const v=visualState(a,presence,preferences),li=document.createElement('li');
     li.dataset.agentLocation=a.id;li.dataset.location=a.location;li.dataset.expression=v.expression;li.dataset.expressionSource=v.source;
-    li.textContent=a.name+' · '+(ROOMS.find(r=>r.id===a.location)?.name??a.location)+' · '+v.activity+' · '+v.note;return li;
+    li.textContent=a.name+' · '+(ROOMS.find(r=>r.id===a.location)?.name??a.location)+' · '+v.activity+' · '+v.note;
+    if(a.work)li.append(document.createTextNode(' · '+a.work.task+' · '+a.work.project+' · Nodo '+a.work.node));
+    return li;
   }));
   const agent=presence.agents.find(a=>a.id===visualAgent.value);
   drawPortrait(document.getElementById('visual-preview'),agent,presence,preferences);

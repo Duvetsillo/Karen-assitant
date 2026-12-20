@@ -80,7 +80,20 @@ function render() {
   byId("ram").textContent = validNumber(total) && total > 0 && validNumber(used, total) ?
     (used / 2 ** 30).toFixed(1) + " / " + (total / 2 ** 30).toFixed(1) + " GiB" : "Sin lectura";
   byId("model").textContent = typeof active?.model === "string" ? active.model.slice(0, 70) : "Sin lectura";
-  // The proxy stream is not agent-attributed. Keep the agents' status independent.
+  const execution = telemetry?.execution?.schema === 1 ? telemetry.execution : null;
+  byId("execution-empty").hidden = Boolean(execution);
+  byId("execution-overview").hidden = !execution;
+  for (const key of ["projects", "pending", "completed"]) {
+    byId("execution-" + key).textContent = validNumber(execution?.[key]) ? execution[key] : "Sin lectura";
+  }
+  byId("execution-node").textContent = execution?.revoked ? "Revocado"
+    : execution?.guardian === false ? "Guardian no disponible"
+    : execution?.node || "Sin nodo conectado";
+  // General proxy events never imply a founder identity.
+  for (const agent of ["karen", "aqua", "rebecca"]) {
+    byId(agent + "-state").textContent = Array.isArray(execution?.active) && execution.active.includes(agent) ? "Ejecutando · " + execution.node
+      : execution ? "Sin tarea confirmada" : "Sin enlace de actividad";
+  }
   const entries = [];
   if (connected && Array.isArray(snapshot.events)) {
     for (const event of snapshot.events.slice(-6).reverse()) {

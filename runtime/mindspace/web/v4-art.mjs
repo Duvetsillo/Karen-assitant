@@ -39,9 +39,10 @@ export function residentRoute(from,to){
   const start=ROOMS.find(r=>r.id===roomAt(from.x,from.y)),end=ROOMS.find(r=>r.id===roomAt(to.x,to.y));
   const points=[];
   if(start?.id===end?.id)return [{...to}];
-  if(start){points.push({x:start.entry,y:from.y},{x:start.entry,y:290});}
-  else if(Math.abs(from.y-290)>1)points.push({x:from.x,y:290});
-  if(end)points.push({x:end.entry,y:290},{x:end.entry,y:to.y});
+  const corridorY=start?.id==='library'||end?.id==='library'?280:290;
+  if(start){points.push({x:start.entry,y:from.y},{x:start.entry,y:corridorY});}
+  else if(Math.abs(from.y-corridorY)>1)points.push({x:from.x,y:corridorY});
+  if(end)points.push({x:end.entry,y:corridorY},{x:end.entry,y:to.y});
   points.push({...to});return points;
 }
 export function advanceResident(state,seconds,presence){
@@ -94,7 +95,8 @@ export function drawActors(canvas,player,presence,step=0,preferences={},seconds=
   const c=canvas.getContext('2d');c.clearRect(0,0,WIDTH,HEIGHT);c.imageSmoothingEnabled=false;
   const home={karen:[168,193],aqua:[378,191],rebecca:[614,194]};let server=0,meeting=0;
   const actors=presence.agents.map(agent=>{
-    const pos=agent.location==='servers'?[376+server++*20,448]:agent.location==='meetings'?[584+meeting++*34,407]:home[agent.id];
+    const pos=agent.location==='servers'?[376+server++*20,448]:agent.location==='meetings'?[584+meeting++*34,407]:
+      agent.location==='library'?[938,290]:home[agent.id];
     const target={x:pos[0],y:pos[1]},key=agent.location;
     let state=residents.get(agent.id);
     if(!state){state={...target,key,path:[],facing:'down',time:seconds,moving:false};residents.set(agent.id,state);}

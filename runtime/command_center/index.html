@@ -49,7 +49,13 @@
       </section>
       <section id="research" data-panel hidden>
         <div class="panel-heading"><h1>Investigación</h1><p>Progreso, resultados y fuentes verificadas.</p></div>
-        <div class="empty"><h2>Cola sin conectar</h2><p>Las tareas aparecerán cuando el Core publique su estado autorizado.</p></div>
+        <div class="empty" id="execution-empty"><h2>Cola sin conectar</h2><p>El estado de ejecución requiere el enlace de lectura de Mindspace.</p></div>
+        <dl class="metrics" id="execution-overview" hidden>
+          <div><dt>Proyectos</dt><dd id="execution-projects"></dd></div>
+          <div><dt>Tareas pendientes</dt><dd id="execution-pending"></dd></div>
+          <div><dt>Entregas registradas</dt><dd id="execution-completed"></dd></div>
+          <div><dt>Ejecutor</dt><dd id="execution-node"></dd></div>
+        </dl>
       </section>
       <section id="agenda" data-panel hidden>
         <div class="panel-heading"><h1>Agenda y correo</h1></div>
@@ -69,8 +75,8 @@
         <h2>Agentes</h2>
         <dl>
           <div><dt>Karen</dt><dd id="karen-state">Sin actividad observable</dd></div>
-          <div><dt>Aqua</dt><dd>Sin enlace de actividad</dd></div>
-          <div><dt>Rebecca</dt><dd>Sin enlace de actividad</dd></div>
+          <div><dt>Aqua</dt><dd id="aqua-state">Sin enlace de actividad</dd></div>
+          <div><dt>Rebecca</dt><dd id="rebecca-state">Sin enlace de actividad</dd></div>
         </dl>
       </section>
       <section class="activity">

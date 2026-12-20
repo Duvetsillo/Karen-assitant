@@ -2,7 +2,8 @@ const $ = id => document.getElementById(id);
 const titles = {karen: 'Karen', aqua: 'Aqua', rebecca: 'Rebecca'};
 const states = {queued: 'Pendiente', running: 'Reservada', complete: 'Completada',
   interrupted: 'Reserva vencida', exhausted: 'Intentos agotados', cancelled: 'Cancelada'};
-const actionNames = {create: 'Proyecto creado', claim: 'Tarea reservada', finish: 'Resultado guardado', cancel: 'Tarea cancelada'};
+const actionNames = {create: 'Proyecto creado', claim: 'Tarea reservada', finish: 'Resultado guardado',
+  release: 'Reserva devuelta', cancel: 'Tarea cancelada', meeting_record: 'Acta guardada'};
 const nonce = () => crypto.randomUUID();
 let token = '', authenticated = false, selected = null, project, running = false, refreshing = false;
 let status, projectList, resultTask, report, lastRender = '';
@@ -43,6 +44,8 @@ function feedback(message = '') {
 }
 
 function renderTeam() {
+  const speaker = status.active_jobs.find(job => job.space === 'meetings');
+  $('meeting-status').textContent = speaker ? titles[speaker.agent] + ' tiene el turno' : 'Sin reunión activa';
   $('team').replaceChildren(...status.agents.map(agent => {
     const item = node('li', null);
     item.dataset.agent = agent.id;
@@ -118,6 +121,7 @@ function render() {
   lastRender = fingerprint;
   renderTeam();
   $('new-project').disabled = stopped;
+  $('new-meeting').disabled = stopped;
   $('start-demo').disabled = stopped;
   $('projects').replaceChildren(...projectList.map(item => {
     const entry = node('li', null);
@@ -134,7 +138,22 @@ function render() {
   $('selection').hidden = !project;
   if (!project) return;
   $('project-title').textContent = project.objective;
-  $('project-kind').textContent = project.synthetic_finance ? 'Ensayo financiero · Datos sintéticos' : 'Proyecto de operador';
+  const meeting = project.meeting;
+  $('project-kind').textContent = meeting ? 'Reunión de trabajo'
+    : project.synthetic_finance ? 'Ensayo financiero · Datos sintéticos' : 'Proyecto de operador';
+  $('meeting-detail').hidden = !meeting;
+  if (meeting) {
+    $('meeting-agenda').replaceChildren(...meeting.agenda.map(item => node('li', item)));
+    $('meeting-budget').textContent = meeting.seconds + ' s · ' + meeting.tokens + ' tokens de salida como máximo' +
+      (meeting.elapsed ? ' · Tiempo agotado' : '');
+    $('add-record').hidden = stopped || Boolean(meeting.record) || project.tasks.some(task => task.state !== 'complete');
+    $('meeting-record').hidden = !meeting.record;
+    if (meeting.record) {
+      const {summary, decisions, actions} = meeting.record;
+      $('meeting-record').textContent = [summary, ...decisions.map(item => 'Decisión · ' + item),
+        ...actions.map(item => 'Acción · ' + item)].join('\n');
+    }
+  }
   const next = project.tasks.find(task => task.state !== 'complete');
   $('step').hidden = !project.synthetic_finance || !next || ['cancelled', 'exhausted'].includes(next.state);
   $('step').disabled = stopped || next?.state === 'running';
@@ -147,7 +166,7 @@ function render() {
     if (task.state === 'complete' && !project.synthetic_finance) row.append(node('p', task.result));
     if (['queued', 'running', 'interrupted', 'exhausted'].includes(task.state)) {
       const controls = node('div', null, 'actions');
-      if (!project.synthetic_finance && !stopped) {
+      if (!project.synthetic_finance && !stopped && !meeting?.elapsed) {
         if (['queued', 'interrupted'].includes(task.state)) controls.append(button('Reservar tarea', () => sendTask('claim', task)));
         if (['queued', 'interrupted'].includes(task.state) && status.execution?.online && !status.execution?.revoked) {
           controls.append(button('Enviar al ejecutor', () => perform(async () => {
@@ -242,6 +261,36 @@ $('new-project').onclick = () => {
 };
 $('close-project').onclick = () => $('project-dialog').close();
 $('close-result').onclick = () => $('result-dialog').close();
+const lines = id => $(id).value.split('\n').map(item => item.trim()).filter(Boolean);
+$('new-meeting').onclick = () => {
+  $('meeting-form').reset();
+  $('meeting-dialog').showModal();
+};
+$('close-meeting').onclick = () => $('meeting-dialog').close();
+$('meeting-form').onsubmit = event => {
+  event.preventDefault();
+  perform(async () => {
+    const meeting = await api('/api/meeting', {id: nonce(), project: nonce(), objective: $('meeting-objective').value.trim(),
+      participants: ['rebecca', 'aqua', 'karen'], agenda: lines('meeting-items'), seconds: Number($('meeting-seconds').value)});
+    $('meeting-dialog').close();
+    await refresh(meeting.id);
+  });
+};
+$('add-record').onclick = () => {
+  $('record-form').reset();
+  $('record-dialog').showModal();
+};
+$('close-record').onclick = () => $('record-dialog').close();
+$('record-form').onsubmit = event => {
+  event.preventDefault();
+  perform(async () => {
+    await api('/api/project', {id: nonce(), project: selected, action: 'meeting_record', actor: project.coordinator,
+      recipient: project.coordinator, summary: $('record-summary').value.trim(),
+      decisions: lines('record-decisions'), actions: lines('record-actions')});
+    $('record-dialog').close();
+    await refresh();
+  });
+};
 $('project-form').onsubmit = event => {
   event.preventDefault();
   perform(async () => {
@@ -286,7 +335,7 @@ async function updateVisible() {
     $('connection').dataset.online = 'false';
     $('connection').textContent = 'Sin conexión';
     $('emergency-stop').hidden = true;
-    $('new-project').disabled = $('start-demo').disabled = $('step').disabled = true;
+    $('new-project').disabled = $('new-meeting').disabled = $('start-demo').disabled = $('step').disabled = true;
     lastRender = '';
     feedback(error.message);
   } finally { refreshing = false; }

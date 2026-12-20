@@ -82,7 +82,14 @@ export function projectPresence(snapshot) {
     meetings.push(...group.agents);group.agents.forEach(a=>grouped.add(a));
   }
   const individual=[...new Set(jobs.map(j=>j.agent).filter(a=>!grouped.has(a)))];
-  return {reliable,serverOpen:individual.length>0,individual,meetings,
+  const projectJobs=new Map(jobs.filter(job=>job.activity==='resident.text' &&
+    [job.node,job.task,job.project].every(value=>typeof value==='string' && value.length>0))
+    .map(job=>[job.agent,job]));
+  const legacy=individual.filter(agent=>!projectJobs.has(agent));
+  return {reliable,serverOpen:legacy.length>0,individual,meetings,
     agents:[...agents.values()].map(agent=>({...agent,
-      location:grouped.has(agent.id)?'meetings':individual.includes(agent.id)?'servers':agent.id}))};
+      work:projectJobs.get(agent.id),
+      location:grouped.has(agent.id)||projectJobs.get(agent.id)?.space==='meetings'?'meetings':
+        projectJobs.has(agent.id)?(agent.id==='karen'?'library':agent.id):
+        legacy.includes(agent.id)?'servers':agent.id}))};
 }

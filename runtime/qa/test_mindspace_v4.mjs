@@ -57,6 +57,31 @@ test('individual jobs, unrelated concurrency and missing evidence never create a
   const s=fixture();s.guardian.active=[];assert.equal(projectPresence(s).serverOpen,false);
   assert.equal(projectPresence({}).serverOpen,false);
 });
+test('verified project work maps to the resident context and exposes the real node',()=>{
+  const snapshot=fixture();
+  for (const job of snapshot.active_jobs) Object.assign(job,{
+    activity:'resident.text',node:'ct101',task:'Review capacity',project:'Infrastructure'
+  });
+  const presence=projectPresence(snapshot);
+  assert.equal(presence.serverOpen,false);
+  assert.equal(presence.agents[0].location,'library');
+  assert.equal(presence.agents[0].work.node,'ct101');
+  assert.equal(presence.agents[1].location,'aqua');
+  assert.deepEqual(presence.meetings,[]);
+  snapshot.active_jobs[0].space='meetings';
+  assert.equal(projectPresence(snapshot).agents[0].location,'meetings');
+  snapshot.guardian.active=[];
+  assert.equal(projectPresence(snapshot).agents[0].work,undefined);
+  const from={x:168,y:193},to={x:938,y:290};
+  const actor={...from,path:residentRoute(from,to)};
+  for(let i=0;i<2000&&actor.path.length;i++){
+    const before={x:actor.x,y:actor.y};
+    advanceResident(actor,1/60,idle);
+    assert.ok(walkable(actor.x,actor.y,before,idle));
+  }
+  assert.equal(roomAt(actor.x,actor.y),'library');
+  assert.ok(Math.hypot(actor.x-to.x,actor.y-to.y)<1);
+});
 test('only confirmed same-task members in live jobs form a meeting; no inferred correlation',()=>{
   const s=fixture(true);assert.deepEqual(projectPresence(s).meetings,['karen','aqua']);
   assert.equal(projectPresence(s).serverOpen,false);

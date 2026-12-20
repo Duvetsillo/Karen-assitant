@@ -23,7 +23,7 @@
       <div class="residence">
         <div class="residence-head"><h2>Mapa de coordinación</h2><a href="/v4">Abrir residencia <span aria-hidden="true">↗</span></a></div>
         <ul class="map" aria-label="Esquema de espacios">
-          <li class="room room-meeting"><strong>Mesa de coordinación</strong><span>Sin reunión activa</span></li>
+          <li class="room room-meeting"><strong>Mesa de coordinación</strong><span id="meeting-status">Sin reunión activa</span></li>
           <li class="room room-karen"><span class="resident"><i aria-hidden="true"></i>Karen</span><strong>Biblioteca</strong><span id="map-karen" class="room-status">Puesto habitual</span></li>
           <li class="room room-aqua"><span class="resident"><i aria-hidden="true"></i>Aqua</span><strong>Laboratorio</strong><span id="map-aqua" class="room-status">Puesto habitual</span></li>
           <li class="room room-rebecca"><span class="resident"><i aria-hidden="true"></i>Rebecca</span><strong>Oficina</strong><span id="map-rebecca" class="room-status">Puesto habitual</span></li>
@@ -42,6 +42,7 @@
         <ul id="team" class="team"></ul>
         <div class="rail-heading"><h2>Proyectos</h2><button id="new-project" class="quiet">Nuevo</button></div>
         <ul id="projects" class="projects"></ul>
+        <button class="quiet demo" id="new-meeting">Preparar reunión</button>
         <button class="quiet demo" id="start-demo">Crear ensayo financiero</button>
       </aside>
       <section class="desk" aria-label="Proyecto">
@@ -54,6 +55,13 @@
             <div><p id="project-kind" class="project-kind"></p><h2 id="project-title"></h2></div>
             <button id="step" class="primary" hidden>Ejecutar siguiente etapa</button>
           </div>
+          <section id="meeting-detail" class="report" hidden>
+            <h3>Agenda de la reunión</h3>
+            <p id="meeting-budget"></p>
+            <ol id="meeting-agenda"></ol>
+            <p id="meeting-record" class="meeting-record" hidden></p>
+            <button class="quiet" id="add-record" hidden>Registrar acta</button>
+          </section>
           <ul id="tasks" class="tasks"></ul>
           <section id="report" class="report" hidden aria-labelledby="report-title">
             <h3 id="report-title">Informe</h3>
@@ -85,6 +93,24 @@
       <h2>Registrar resultado</h2>
       <label for="result-text">Resultado de la tarea</label><textarea id="result-text" maxlength="4000" required></textarea>
       <div class="actions"><button type="button" id="close-result" class="quiet">Volver</button><button class="primary">Guardar resultado</button></div>
+    </form>
+  </dialog>
+  <dialog id="meeting-dialog">
+    <form id="meeting-form">
+      <h2>Preparar reunión</h2>
+      <label for="meeting-objective">Objetivo</label><input id="meeting-objective" maxlength="1000" required>
+      <label for="meeting-items">Agenda, un punto por línea</label><textarea id="meeting-items" maxlength="725" required></textarea>
+      <label for="meeting-seconds">Duración máxima en segundos</label><input type="number" id="meeting-seconds" min="30" max="600" value="240" required>
+      <div class="actions"><button type="button" id="close-meeting" class="quiet">Volver</button><button class="primary">Guardar reunión</button></div>
+    </form>
+  </dialog>
+  <dialog id="record-dialog">
+    <form id="record-form">
+      <h2>Registrar acta</h2>
+      <label for="record-summary">Resumen</label><textarea id="record-summary" maxlength="1000" required></textarea>
+      <label for="record-decisions">Decisiones, una por línea</label><textarea id="record-decisions" maxlength="1505"></textarea>
+      <label for="record-actions">Acciones, una por línea</label><textarea id="record-actions" maxlength="1505"></textarea>
+      <div class="actions"><button type="button" id="close-record" class="quiet">Volver</button><button class="primary">Guardar acta</button></div>
     </form>
   </dialog>
 </body>
