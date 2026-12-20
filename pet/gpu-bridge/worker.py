@@ -16,6 +16,7 @@ from windows_activity import fullscreen_signal, idle_seconds, input_desktop_avai
 from transcription import JobConflict, MAX_BODY, TranscriptionJobs
 
 MODEL = "qwen3.5:4b"
+MODELS = frozenset(("qwen3.5:2b", MODEL))
 BASE = Path(__file__).resolve().parent
 OLLAMA_PORT = 11434
 MAX_INPUT = 12000
@@ -146,6 +147,9 @@ class Admission:
 
 
 def parse_chat(obj):
+    model = obj.get("model", MODEL)
+    if model not in MODELS:
+        raise ValueError("invalid_model")
     messages = obj["messages"]
     if not isinstance(messages, list) or not 1 <= len(messages) <= 8 or any(
         not isinstance(message, dict) or set(message) != {"role", "content"}
@@ -158,7 +162,7 @@ def parse_chat(obj):
     if (type(ctx) is not int or type(limit) is not int or not 256 <= ctx <= 4096
             or not 1 <= limit <= 160 or sum(len(message["content"]) for message in messages) > 5500):
         raise ValueError("invalid_budget")
-    return {"model": MODEL, "messages": messages, "stream": False, "think": False, "keep_alive": 0,
+    return {"model": model, "messages": messages, "stream": False, "think": False, "keep_alive": 0,
             "options": {"num_ctx": ctx, "num_predict": limit, "temperature": 0.2}}
 
 

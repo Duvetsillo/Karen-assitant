@@ -42,13 +42,13 @@ class WindowsCompute:
         credential = Path(os.environ['CREDENTIALS_DIRECTORY']) / 'gpu_token'
         return cls(credential.read_text().strip(), int(os.getenv('KAREN_WINDOWS_COMPUTE_PORT', '11436')))
 
-    def chat(self, messages, budget, transport=None):
+    def chat(self, messages, budget, transport=None, model=MODEL):
         offer = poll_compute_offer(self.port, self.token)
         if offer is None or not offer.current():
             return None
         # The worker repeats admission immediately before contacting Ollama.
         request = urllib.request.Request(f'http://127.0.0.1:{self.port}/chat',
-            json.dumps({'messages': messages, 'options': budget}).encode(),
+            json.dumps({'messages': messages, 'options': budget, 'model': model}).encode(),
             {'Authorization': 'Bearer ' + self.token, 'Content-Type': 'application/json'})
         if transport is None:
             opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -62,7 +62,7 @@ class WindowsCompute:
             if len(data) > MAX_REPLY_BYTES:
                 return None
             result = json.loads(data)
-            if (not isinstance(result, dict) or result.get('model') != MODEL or result.get('done') is not True or
+            if (not isinstance(result, dict) or result.get('model') != model or result.get('done') is not True or
                     result.get('done_reason') not in (None, 'stop')):
                 return None
             message = result.get('message')
@@ -71,7 +71,7 @@ class WindowsCompute:
                 return None
             # Emit only evaluated output plus aggregate timing. Other worker fields
             # must not become upstream protocol events.
-            final = {'model': MODEL, 'done': True, 'done_reason': 'stop',
+            final = {'model': model, 'done': True, 'done_reason': 'stop',
                      'message': {'role': 'assistant', 'content': message['content']}}
             for name in ('eval_count', 'eval_duration', 'prompt_eval_count', 'prompt_eval_duration',
                          'total_duration', 'load_duration'):
@@ -103,5 +103,5 @@ class WindowsCompute:
         options = compact['options']
         result = self.chat([{'role': 'system', 'content': PUBLIC_SYSTEM}, {'role': 'user', 'content': prompt}],
                            {'num_ctx': min(4096, options['num_ctx']), 'num_predict': min(160, options['num_predict'])},
-                           transport=transport)
+                           transport=transport, model="qwen3.5:2b" if profile == "social" else MODEL)
         return result if result is not None and valid(result, profile, original) else None

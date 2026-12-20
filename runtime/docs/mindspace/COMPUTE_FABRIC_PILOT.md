@@ -88,3 +88,18 @@ producción con GPU, reinicio físico de Windows y verificación de accesos dire
 proyecciones y WhatsApp instalados. El canal WhatsApp no se habilitó sin un
 adaptador verificado. Para rollback, restaurar el paquete respaldado y retirar
 el override `50-karen-executor.conf` mediante systemd tras revisar trabajos activos.
+
+## Validación posterior
+
+CT101 completó Qwen 4B en Windows en 7,235 s, a 81,31 tokens/s.
+Una segunda prueba observó 3.066.067.680 bytes de VRAM asignados al modelo
+mientras CT101 generaba 126 tokens en 5,122 s. Ollama informó el modelo
+completamente en VRAM. La cola existente del proxy y el bloqueo único del
+worker serializan las inferencias. El soporte opcional 2B está preparado y
+probado en contratos locales, pendiente de despliegue.
+
+Durante la actualización del worker, la política del entorno rechazó iniciar
+Karen GPU Bridge. Se restauró el archivo anterior del worker. El inicio de
+Windows y la recuperación del túnel requieren intervención autorizada.
+Core, Guardian y el proxy de CT101 siguen activos. La prueba de RTX anterior
+se realizó antes de detener el worker. WhatsApp e interfaces siguen pendientes.
