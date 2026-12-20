@@ -1,7 +1,9 @@
 import importlib.util
 from contextlib import closing
+import hashlib
 import json
 from pathlib import Path
+import shutil
 import sqlite3
 import tempfile
 import unittest
@@ -22,8 +24,25 @@ class BrowserBackupTests(unittest.TestCase):
                 db.execute('CREATE TABLE source(id TEXT)'); db.execute("INSERT INTO source VALUES('fixture')"); db.commit()
                 target = root / 'snapshot'
                 self.assertEqual(module.snapshot(root, target), 3)
-                with closing(sqlite3.connect(target / 'browser-data/digital.sqlite')) as recovered:
+                manifest = json.loads((target / 'manifest.json').read_text())
+                self.assertTrue(manifest['restore_requires_stop'])
+                self.assertFalse(manifest['cross_database_atomic'])
+
+                db.execute("UPDATE source SET id = 'changed after backup'")
+                db.commit()
+                restored = root / 'restored'
+                for name, digest in manifest['files'].items():
+                    source = target / name
+                    destination = restored / name
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(source, destination)
+                    self.assertEqual(hashlib.sha256(destination.read_bytes()).hexdigest(), digest)
+
+                with closing(sqlite3.connect(restored / 'browser-data/digital.sqlite')) as recovered:
+                    self.assertEqual(recovered.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
                     self.assertEqual(recovered.execute('SELECT id FROM source').fetchone()[0], 'fixture')
-                self.assertTrue(json.loads((target / 'manifest.json').read_text())['restore_requires_stop'])
+                self.assertTrue((restored / 'browser-control/STOP').is_file())
+                self.assertEqual(json.loads((restored / 'browser-policy.json').read_text()), {'devices': {}})
+                self.assertEqual(db.execute('SELECT id FROM source').fetchone()[0], 'changed after backup')
                 with self.assertRaises(FileExistsError):
                     module.snapshot(root, target)
