@@ -1,5 +1,13 @@
 # PROJECT MINDSPACE — punto de continuación
 
+## Ejecución CPU y reunión real — 2026-12-20
+
+[Incremento II y evidencia](LIVE_AGENTS.md). Revisión de capacidad y reunión
+ejecutadas con los tres residentes a través del proxy de CT101, utilizando
+Core y Guardian temporales. Proyección en V4 y Command Center preparada.
+[Sala de trabajo](WORKSPACE_DESKTOP.md) instalada como acceso directo local.
+Pendientes producción, enlace Windows y prueba física de liberación de VRAM.
+
 ## Proyecto y tareas persistentes — 2026-12-20
 
 [Auditoría y plan distribuido](DISTRIBUTED_WORKSPACE.md). API de operador

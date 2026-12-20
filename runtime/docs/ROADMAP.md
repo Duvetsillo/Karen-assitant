@@ -4,8 +4,11 @@
 
 [Plan maestro A–K](mindspace/DISTRIBUTED_WORKSPACE.md). Auditado CT101,
 la oferta RTX y el mapa V4. Protocolo persistente de operador probado en
-aislamiento. Continúa con un ejecutor revocable antes de proyectar actividad
-en Mindspace y conectar los demás clientes.
+aislamiento. El [incremento II](mindspace/LIVE_AGENTS.md) verificó ejecución
+CPU revocable y una reunión real con un Core temporal. Sala de trabajo
+local, navegación V4 y proyección técnica para el observador están listas
+para sus pilotos. Falta conectar la ejecución Windows y la continuidad
+entre PET y WhatsApp.
 
 ## Evolución en servidor · 2026-12-20
 

@@ -1,5 +1,11 @@
 # Project JARVIS · trabajo distribuido y Living Mindspace
 
+El [incremento II](LIVE_AGENTS.md) amplía el plan con un ejecutor CPU
+revocable, reuniones reales ensayadas en CT101 y proyecciones de actividad.
+La [Sala de trabajo](WORKSPACE_DESKTOP.md) está disponible como alternativa
+local al mapa V4. Las observaciones y límites siguientes documentan el
+primer incremento.
+
 ## Auditoría del 20 de diciembre de 2026
 
 - CT101, inspeccionado por SSH en modo lectura, tiene 6 vCPU, 24 GiB de RAM

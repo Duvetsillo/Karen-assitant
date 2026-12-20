@@ -1,5 +1,13 @@
 # Karen — repositorio e integración del runtime
 
+## JARVIS II · 2026-12-20
+
+[Ejecución real y reunión en CT101](runtime/docs/mindspace/LIVE_AGENTS.md) y
+[Sala de trabajo de escritorio](runtime/docs/mindspace/WORKSPACE_DESKTOP.md).
+Los tres residentes completaron una revisión técnica y una reunión en un
+Core temporal. Implementadas proyecciones de actividad para V4 y Command
+Center. El enlace RTX, PET y WhatsApp continúa pendiente de piloto.
+
 ## JARVIS distribuido y Living Mindspace · 2026-12-20
 
 [Plan maestro A–K y auditoría](runtime/docs/mindspace/DISTRIBUTED_WORKSPACE.md).

@@ -1,8 +1,8 @@
 # Sala de trabajo de Karen
 
-Alternativa de escritorio para proyectos y actividad, basada en el esquema de
-Biblioteca, Laboratorio, Oficina y Reuniones. El mapa de puestos habituales es
-conceptual. Mindspace V4 conserva el recorrido de la residencia y abre desde
+Alternativa de escritorio para proyectos y actividad. El mapa conceptual usa
+una mesa de coordinación con Biblioteca, Laboratorio y Oficina como puestos
+conectados. Mindspace V4 conserva el recorrido de la residencia y abre desde
 la navegación. El estado de inferencia y el de las tareas aparecen separados.
 
 El acceso directo `Karen - Sala de trabajo` ejecuta Electron del checkout con
