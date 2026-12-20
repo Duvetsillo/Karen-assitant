@@ -49,9 +49,11 @@ class Resources:
 
 
 class Sampler:
-    def __init__(self, token, url='http://127.0.0.1:11435', *, execution_observer=None):
+    def __init__(self, token, url='http://127.0.0.1:11435', *, execution_observer=None, compute_observer=None):
         self.token, self.url = token, url
         self.execution_observer = execution_observer
+        self.compute_observer = compute_observer
+        self.compute_sample = None
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         self.resources = Resources()
         self.lock = threading.Lock()
@@ -121,6 +123,10 @@ class Sampler:
                     self.slow['execution'] = self.read_execution()
                 except (OSError, ValueError, TypeError, HTTPException):
                     self.slow['execution'] = None
+            if self.compute_observer is not None:
+                from desktop_compute_status import poll_compute_status
+
+                self.compute_sample = poll_compute_status(*self.compute_observer)
         try:
             value = self.read('/neural/snapshot?after=' + str(self.cursor))
             if value.get('schema') != 1:
@@ -135,7 +141,12 @@ class Sampler:
             value['backend'] = 'connected'
         except (OSError, ValueError, KeyError):
             value = {'schema': 1, 'backend': 'disconnected', 'events': [], 'active': [], 'last': None}
-        value.update(telemetry=dict(self.slow), sampled_at=time.time())
+        telemetry = dict(self.slow)
+        if self.compute_observer is not None:
+            sample = self.compute_sample
+            telemetry['windows'] = {key: entry for key, entry in sample.items() if key != 'offer'} \
+                if sample and sample['offer'].current() else None
+        value.update(telemetry=telemetry, sampled_at=time.time())
         with self.lock:
             self.version += 1
             self.value = value
@@ -267,7 +278,15 @@ def main():
         if not 1 <= port <= 65535 or not credential.isascii() or not 32 <= len(credential) <= 256:
             raise ValueError('Invalid execution observer configuration')
         observer = (port, credential)
-    sampler = Sampler(os.environ['KAREN_INFERENCE_TOKEN'], execution_observer=observer)
+    compute_observer = None
+    windows_file = os.getenv('KAREN_WINDOWS_OBSERVER_FILE')
+    if windows_file:
+        port = int(os.getenv('KAREN_WINDOWS_OBSERVER_PORT', '11437'))
+        token = Path(windows_file).read_text().strip()
+        if not 1 <= port <= 65535 or not 32 <= len(token) <= 256 or any(not 33 <= ord(c) <= 126 for c in token):
+            raise ValueError('Invalid Windows observer configuration')
+        compute_observer = (port, token)
+    sampler = Sampler(os.environ['KAREN_INFERENCE_TOKEN'], execution_observer=observer, compute_observer=compute_observer)
     server = NeuralServer((address, int(os.environ.get('KAREN_NEURAL_PORT', '8766'))), sampler)
     thread = threading.Thread(target=sampler.run, daemon=True, name='neural-sampler')
     thread.start()

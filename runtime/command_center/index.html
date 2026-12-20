@@ -32,14 +32,14 @@
           <div class="routes" aria-hidden="true"></div>
           <button class="node gateway" data-node="gateway"><strong>OpenClaw</strong><span id="gateway-state">Sin lectura</span></button>
           <button class="node nucleus" data-node="core"><span class="nucleus-mark" aria-hidden="true">K</span><strong>Karen Core</strong><span id="core-state">Sin lectura</span></button>
-          <button class="node worker" data-node="pc"><strong>PC RTX</strong><span>Sin enlace</span></button>
+          <button class="node worker" data-node="pc"><strong>PC RTX</strong><span id="pc-state">Sin enlace</span></button>
           <button class="node inference" data-node="ollama"><strong>Ollama</strong><span id="ollama-state">Sin lectura</span></button>
         </div>
         <p class="node-detail" id="node-detail" aria-live="polite"></p>
         <dl class="metrics">
           <div><dt>CPU del nodo</dt><dd id="cpu">Sin lectura</dd></div>
           <div><dt>RAM</dt><dd id="ram">Sin lectura</dd></div>
-          <div><dt>GPU y VRAM</dt><dd>Sin lectura</dd></div>
+          <div><dt>GPU y VRAM</dt><dd id="pc-vram">Sin lectura</dd></div>
           <div><dt>Modelo activo</dt><dd id="model">Sin lectura</dd></div>
         </dl>
       </section>

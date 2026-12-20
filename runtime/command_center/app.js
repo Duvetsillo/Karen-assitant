@@ -66,13 +66,18 @@ function render() {
   const ollama = telemetry?.ollama === "connected" ? "Responde" :
     telemetry?.ollama === "disconnected" ? "No accesible" : "Sin lectura";
   const core = connected ? "Telemetría disponible" : "Sin lectura";
+  const pc = telemetry?.windows;
+  const pcState = !pc ? "Sin enlace" : pc.running ? "Ejecutando" : pc.ready && !pc.reason ? "Disponible" : "En espera";
+  const pcReasons = {gaming_or_fullscreen:"Modo ocupado o pantalla completa", stream_process_present:"Streaming activo",
+    resource_budget:"Recursos insuficientes", user_active:"Sesión en uso", ollama_busy:"Ollama ocupado"};
   byId("connection").dataset.connected = String(connected);
   byId("connection").textContent = !snapshot ? "Sin telemetría" : connected ? "Observador conectado" : "Core sin conexión";
   byId("core-state").textContent = core;
   byId("gateway-state").textContent = gateway;
   byId("ollama-state").textContent = ollama;
+  byId("pc-state").textContent = pcState;
   const details = {core: "Proxy de inferencia · " + core, gateway: "OpenClaw · " + gateway,
-    ollama: "Inferencia local · " + ollama, pc: "PC RTX · Esta vista todavía no recibe ofertas del trabajador."};
+    ollama: "Inferencia local · " + ollama, pc: "PC RTX · " + (pcReasons[pc?.reason] || pcState)};
   byId("node-detail").textContent = details[selectedNode];
   byId("cpu").textContent = validNumber(telemetry?.cpu_percent, 100) ? telemetry.cpu_percent + " %" : "Sin lectura";
   const total = telemetry?.ram_total_bytes;
@@ -80,6 +85,10 @@ function render() {
   byId("ram").textContent = validNumber(total) && total > 0 && validNumber(used, total) ?
     (used / 2 ** 30).toFixed(1) + " / " + (total / 2 ** 30).toFixed(1) + " GiB" : "Sin lectura";
   byId("model").textContent = typeof active?.model === "string" ? active.model.slice(0, 70) : "Sin lectura";
+  const gpuTotal = pc?.metrics?.vram_total_mib, gpuFree = pc?.metrics?.vram_free_mib, gpuUse = pc?.metrics?.gpu_percent;
+  byId("pc-vram").textContent = validNumber(gpuTotal) && gpuTotal > 0 && validNumber(gpuFree,gpuTotal)
+    ? gpuFree + " / " + gpuTotal + " MiB libres" + (validNumber(gpuUse,100) ? " · " + gpuUse + " %" : "")
+    : "Sin lectura";
   const execution = telemetry?.execution?.schema === 1 ? telemetry.execution : null;
   byId("execution-empty").hidden = Boolean(execution);
   byId("execution-overview").hidden = !execution;

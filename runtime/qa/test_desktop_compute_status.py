@@ -5,7 +5,7 @@ import threading
 import unittest
 from unittest.mock import patch
 
-from desktop_compute_status import poll_compute_offer
+from desktop_compute_status import poll_compute_offer, poll_compute_status
 
 
 TOKEN = "a" * 40
@@ -39,6 +39,16 @@ def endpoint(status, code=200):
 
 
 class ComputeOfferTest(unittest.TestCase):
+    def test_read_only_status_shows_blocked_worker_without_leaking_private_fields(self):
+        status = STATUS | {'ready': False, 'reason': 'gaming_or_fullscreen',
+                           'metrics': {'vram_free_mib': 5210, 'vram_total_mib': 6144, 'gpu_percent': 0,
+                                       'foreground_title': 'private', 'ram_total_mib': -2}}
+        with endpoint(status) as (port, _):
+            value = poll_compute_status(port, TOKEN)
+            self.assertEqual(value['reason'], 'gaming_or_fullscreen')
+            self.assertEqual(value['metrics'], {'vram_total_mib': 6144, 'vram_free_mib': 5210, 'gpu_percent': 0})
+            self.assertIsNone(poll_compute_offer(port, TOKEN))
+
     def test_authorized_loopback_offer_uses_local_monotonic_expiration(self):
         with endpoint(STATUS) as (port, requests), patch(
                 "desktop_compute_status.time.monotonic", side_effect=[100, 101, 109, 110]):

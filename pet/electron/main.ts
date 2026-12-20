@@ -11,6 +11,7 @@ import {
   powerMonitor,
   dialog,
   clipboard,
+  shell,
 } from "electron";
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
@@ -449,8 +450,13 @@ async function confirmDesktopClose() {
 }
 
 function contextMenu() {
+  const workspaceLink = join(app.getPath('desktop'), 'Karen - Sala de trabajo.lnk');
   Menu.buildFromTemplate([
     { label: "Conversar y ajustar Karen", click: openSettings },
+    { label: 'Abrir Sala de trabajo de Karen', enabled: process.platform === 'win32' && existsSync(workspaceLink),
+      click: async () => {
+        if (await shell.openPath(workspaceLink)) dialog.showErrorBox('Karen', 'No se pudo abrir la Sala de trabajo.');
+      } },
     { label: 'Abrir reproductor de música', enabled: storage.settings.musicPlayer, click: openMusicPlayer },
     { label: "Detener voz y captura", click: stopPerception },
     { label: "Despertar / recuperar control · Ctrl+Alt+K", click: recover },
