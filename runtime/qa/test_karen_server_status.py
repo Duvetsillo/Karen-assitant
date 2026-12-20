@@ -2,11 +2,12 @@ from contextlib import closing
 import json
 from pathlib import Path
 import sqlite3
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from karen_server_status import cron_status, resident_status, storage_status
+from karen_server_status import UNITS, cron_status, resident_status, services, storage_status
 
 
 class ServerStatusTests(unittest.TestCase):
@@ -61,6 +62,18 @@ class ServerStatusTests(unittest.TestCase):
             self.assertGreaterEqual(result['free_bytes'], 0)
             self.assertFalse(path.exists())
             self.assertEqual(storage_status(path / 'nested.sqlite'), {'available': False})
+
+    def test_services_batches_units_and_handles_unusable_output(self):
+        values = ['active', 'inactive', 'unexpected', *(['failed'] * (len(UNITS) - 3))]
+        output = subprocess.CompletedProcess([], 3, stdout='\n'.join(values))
+        with patch('karen_server_status.subprocess.run', return_value=output) as run:
+            statuses = services()
+        run.assert_called_once_with(['systemctl', 'is-active', *UNITS], capture_output=True,
+                                    text=True, timeout=2, check=False)
+        self.assertEqual(list(statuses.values())[:4], ['active', 'inactive', None, 'failed'])
+        output.stdout = 'active'
+        with patch('karen_server_status.subprocess.run', return_value=output):
+            self.assertEqual(services(), dict.fromkeys(UNITS))
 
     def test_audit_counts_only_current_resident_chat(self):
         with TemporaryDirectory() as tmp:

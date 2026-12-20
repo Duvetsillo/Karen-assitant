@@ -111,16 +111,16 @@ def resident_status(path, since):
 
 
 def services():
-    result = {}
-    for unit in UNITS:
-        try:
-            run = subprocess.run(['systemctl', 'is-active', unit], capture_output=True,
-                                 text=True, timeout=2, check=False)
-            result[unit] = safe_value(run.stdout.strip(), ('active', 'inactive', 'failed',
-                                                           'activating', 'deactivating'))
-        except (OSError, subprocess.TimeoutExpired):
-            result[unit] = None
-    return result
+    try:
+        run = subprocess.run(['systemctl', 'is-active', *UNITS], capture_output=True,
+                             text=True, timeout=2, check=False)
+        statuses = run.stdout.splitlines()
+        if len(statuses) == len(UNITS):
+            allowed = ('active', 'inactive', 'failed', 'activating', 'deactivating')
+            return {unit: safe_value(status, allowed) for unit, status in zip(UNITS, statuses)}
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    return dict.fromkeys(UNITS)
 
 
 def main():
