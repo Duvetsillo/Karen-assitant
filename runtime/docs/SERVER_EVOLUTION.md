@@ -30,6 +30,14 @@ conserva el control de tareas y el retorno por CPU. El operador pospuso el
 montaje de karen-data y el backup integral. Ambos siguen pendientes y
 bloquean migraciones o persistencia nueva en producción.
 
+## Centro de mando y finanzas
+
+El [plan de Centro de mando y finanzas](COMMAND_CENTER_FINANCE.md) incorpora
+una vista alternativa del observador y un registro financiero de pruebas aisladas. Los dos reutilizan servicios existentes según su alcance.
+Los datos financieros reales requieren autorización de fuente y período,
+controles Guardian y recuperación independiente. La capa de escritorio,
+Compute Fabric y las fases del servidor continúan en paralelo.
+
 ## Fases y criterio de salida
 
 | Fase | Incremento y criterio |

@@ -1,5 +1,12 @@
 # Karen — repositorio e integración del runtime
 
+## Centro de mando y finanzas · 2026-12-20
+
+La [auditoría y plan](runtime/docs/COMMAND_CENTER_FINANCE.md) documentan
+la vista alternativa del observador y el prototipo financiero cifrado.
+Las pruebas usan telemetría y avisos sintéticos. Las fuentes bancarias y
+el reporte programado siguen pendientes de permisos e integración.
+
 ## Project JARVIS · 2026-12-20
 
 [Auditoría del PET y plan Desktop/Compute](pet/docs/PROJECT_JARVIS.md).
