@@ -1,5 +1,13 @@
 # Karen — repositorio e integración del runtime
 
+## Project JARVIS · 2026-12-20
+
+[Auditoría del PET y plan Desktop/Compute](pet/docs/PROJECT_JARVIS.md).
+La rama aislada integra el escritorio temporal y el servidor publicado.
+Se verificó la oferta de cómputo en loopback de Windows con autenticación,
+expiración y rechazo por pantalla completa. CT101 conserva la autoridad.
+La recuperación integral sigue pendiente.
+
 ## Evolución del servidor · 2026-12-20
 
 [Auditoría en vivo](runtime/docs/SERVER_AUDIT_2026-12-20.md),

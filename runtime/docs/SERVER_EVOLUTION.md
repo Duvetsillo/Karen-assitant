@@ -21,6 +21,15 @@ políticas deterministas. Los adaptadores consultan fuentes bajo su alcance
 vigente. Cada fuente externa se procesa como datos. Se conserva
 `America/Santo_Domingo` como zona de la aplicación.
 
+## Escritorio y Compute Fabric
+
+[Project JARVIS](../../pet/docs/PROJECT_JARVIS.md) es una línea activa de
+trabajo reversible en paralelo con el plan del servidor. Primero inventario
+y protocolo de cómputo; después un piloto efímero y aislado. El servidor
+conserva el control de tareas y el retorno por CPU. El operador pospuso el
+montaje de karen-data y el backup integral. Ambos siguen pendientes y
+bloquean migraciones o persistencia nueva en producción.
+
 ## Fases y criterio de salida
 
 | Fase | Incremento y criterio |

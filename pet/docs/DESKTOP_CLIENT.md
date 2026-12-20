@@ -48,6 +48,10 @@ requiere la versión aprobada instalada.
 
 ## Worker RTX para Windows
 
+La [auditoría JARVIS](PROJECT_JARVIS.md) recoge el estado y la oferta
+autenticada de cómputo. Los contratos que siguen describen la operación
+del perfil temporal y su supervisión existente.
+
 `gpu-bridge/worker.py` y `windows_activity.py` son una actualización del worker
 local del supervisor existente. Conservan `127.0.0.1:11437`, bearer, `/health`,
 `/chat` y los marcadores `paused` y `stop`. La actualización se prepara aquí;
