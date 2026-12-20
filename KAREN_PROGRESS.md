@@ -1,5 +1,12 @@
 # Karen — repositorio e integración del runtime
 
+## JARVIS III · experiencia personal
+
+[Contratos, métricas y pendientes](runtime/docs/mindspace/PERSONAL_INTELLIGENCE.md).
+Sala de trabajo revisa encargos de niveles 0–4, encola proyectos confirmados,
+registra observaciones locales y exporta resultados sintéticos. PET permite
+abrir la Sala. CT101 comprobó el flujo con residentes reales en bases temporales.
+
 ## JARVIS II · 2026-12-20
 
 [Ejecución real y reunión en CT101](runtime/docs/mindspace/LIVE_AGENTS.md) y

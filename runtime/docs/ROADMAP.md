@@ -1,5 +1,11 @@
 # Roadmap por fases
 
+## JARVIS III · experiencia personal
+
+[Evidencia y alcance](mindspace/PERSONAL_INTELLIGENCE.md). Se completaron dos
+ejecuciones del flujo adaptativo en CT101 y se verificaron inventario local y
+exportaciones. Sigue el enlace físico RTX y la continuidad PET/WhatsApp.
+
 ## JARVIS distribuido y Living Mindspace · 2026-12-20
 
 [Plan maestro A–K](mindspace/DISTRIBUTED_WORKSPACE.md). Auditado CT101,

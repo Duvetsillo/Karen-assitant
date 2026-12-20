@@ -1,5 +1,10 @@
 # Project JARVIS · trabajo distribuido y Living Mindspace
 
+[Incremento III](PERSONAL_INTELLIGENCE.md) incorpora planificación adaptativa,
+inventario de nodo, exportaciones sintéticas y una proyección optativa de la RTX.
+La cadena adaptativa en CT101 se verificó en aislamiento. El enlace multinodo
+y las pruebas físicas de Windows siguen abiertos.
+
 El [incremento II](LIVE_AGENTS.md) amplía el plan con un ejecutor CPU
 revocable, reuniones reales ensayadas en CT101 y proyecciones de actividad.
 La [Sala de trabajo](WORKSPACE_DESKTOP.md) está disponible como alternativa
