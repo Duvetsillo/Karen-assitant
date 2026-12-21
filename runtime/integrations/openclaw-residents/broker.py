@@ -9,7 +9,31 @@ import struct
 import uuid
 
 AGENTS = frozenset(("aqua", "rebecca"))
+COMPUTE_MODES = frozenset(("auto", "gpu", "cpu"))
 MAX_WIRE = 16000
+
+
+def set_compute_mode(mode, path=None):
+    if not isinstance(mode, str) or mode not in COMPUTE_MODES:
+        raise ValueError("Invalid compute mode")
+    target = Path(path or os.environ.get(
+        "KAREN_COMPUTE_MODE_FILE", "/var/lib/karen-resident-relay/compute-mode.json"))
+    if not target.parent.is_dir():
+        raise OSError("Compute mode state is unavailable")
+    temporary = target.with_name(target.name + ".tmp")
+    descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o640)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+            json.dump({"mode": mode}, stream, separators=(",", ":"))
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.chmod(temporary, 0o640)
+        os.replace(temporary, target)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return {"ok": True, "mode": mode}
+
 
 class Handler(socketserver.StreamRequestHandler):
     def setup(self):
@@ -27,12 +51,36 @@ class Handler(socketserver.StreamRequestHandler):
             if not line.endswith(b"\n") or len(line) > MAX_WIRE:
                 raise ValueError("Invalid limit")
             request = json.loads(line)
+            if isinstance(request, dict) and set(request) == {"project_text"}:
+                result = project_turn(self.server.operator_token, request["project_text"])
+                self.wfile.write(json.dumps(result, ensure_ascii=False).encode() + b"\n")
+                return
+            if isinstance(request, dict) and set(request) == {"compute_mode"}:
+                result = set_compute_mode(request["compute_mode"])
+                self.wfile.write(json.dumps(result).encode() + b"\n")
+                return
             agent, prompt = validate(request)
             request_id, answer = dispatch(self.server.token, agent, prompt)
             result = {"ok": True, "id": request_id, "agent": agent, "answer": answer}
         except (OSError, ValueError, TypeError, http.client.HTTPException):
             pass
         self.wfile.write(json.dumps(result, ensure_ascii=False).encode() + b"\n")
+
+def project_turn(token, text):
+    if not isinstance(text, str) or not 1 <= len(text.strip()) <= 800:
+        raise ValueError("Invalid project request")
+    connection = http.client.HTTPConnection("127.0.0.1", 8780, timeout=10)
+    try:
+        connection.request("POST", "/api/personal/turn", json.dumps({"id": str(uuid.uuid4()), "text": text}),
+                           {"Authorization": "Bearer " + token, "Content-Type": "application/json"})
+        response = connection.getresponse()
+        if response.status != 200:
+            raise OSError("Core denied request")
+        data = json.loads(response.read(MAX_WIRE + 1))
+        return {"ok": True, "project": data.get("project"), "answer": str(data.get("text", ""))[:1000]}
+    finally:
+        connection.close()
+
 
 def validate(request):
     if not isinstance(request, dict) or set(request) != {"agent", "text"}:
@@ -83,6 +131,10 @@ def main():
         raise ValueError("Credential unavailable")
     path = "/run/karen-resident-relay/relay.sock"
     with BusyServer(path, Handler) as server:
+        operator = (Path(os.environ["CREDENTIALS_DIRECTORY"]) / "operator.token").read_text().strip()
+        if len(operator) < 32:
+            raise ValueError("Operator credential unavailable")
+        server.operator_token = operator
         server.token, server.karen_uid = token, pwd.getpwnam("karen").pw_uid
         os.chmod(path, 0o660)
         server.serve_forever()

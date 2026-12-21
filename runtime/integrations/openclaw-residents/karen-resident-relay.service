@@ -8,6 +8,9 @@ DynamicUser=yes
 Group=karen
 RuntimeDirectory=karen-resident-relay
 RuntimeDirectoryMode=0750
+StateDirectory=karen-resident-relay
+StateDirectoryMode=0750
+Environment=KAREN_COMPUTE_MODE_FILE=/var/lib/karen-resident-relay/compute-mode.json
 LoadCredential=guardian.token:/etc/mindspace/guardian.token
 ExecStart=/usr/bin/python3 /opt/karen-plugins/resident-relay/broker.py
 Restart=on-failure
