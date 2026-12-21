@@ -103,7 +103,9 @@ class Admission:
             return metrics, "gaming_or_fullscreen"
         if streaming:
             return metrics, "stream_process_present"
-        return metrics, "user_active" if idle < self.policy["idle_seconds"] else None
+        # Short, bounded chat requests may run during ordinary desktop use.
+        # Resource admission still checks GPU, VRAM, RAM and video engines.
+        return metrics, None
 
     def marker(self):
         if (self.directory / "stop").exists():
