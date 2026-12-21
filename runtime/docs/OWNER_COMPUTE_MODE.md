@@ -3,9 +3,9 @@
 ## Estado
 
 Implementado y desplegado en CT101 sobre archivos de producción verificados por
-hash. Durante CS2 se cambió el modo persistente a `auto` y se descargó Qwen 4B
-para dejar VRAM al juego. Usa `/karen gpu` al terminar la sesión. No se cambió
-ningún modelo ni se reinició Ollama.
+hash. Durante CS2 el modo persistente cambió a `auto` y Qwen 4B se descargó.
+Tras cerrar el juego, el dueño volvió a `gpu`; Ollama 0.40.25 está disponible y
+la inferencia por proxy volvió a responder. No se instaló ni cambió ningún modelo.
 
 ## Uso previsto
 
@@ -57,7 +57,9 @@ CS2 ~1.361 MiB; después, `llama-server` dejó de aparecer en el contador y
 `/api/ps` ya no listó Qwen 4B. Esto confirma liberación observable del modelo.
 El proxy de CT101 no tiene detector de juegos conectado, por lo que el cambio a
 `auto` se hizo manualmente mediante el relay autorizado. No se enviaron mensajes
-de WhatsApp.
+de WhatsApp. Después del juego, prueba real de CT101 → RTX con respuesta
+`Karen lista.` en 6.576 s; Ollama `/api/ps` mostró 2.990 MiB en VRAM de 2.990 MiB
+del Qwen 3.5 4B. Karen PET está abierta y se creó `C:\Users\Dayve\Desktop\Karen PET.lnk`.
 
 Respaldo anterior: `/var/lib/karen/backups/owner-compute-mode-20261221T180906963560Z`.
 Respaldo del ajuste final de contexto: `/var/lib/karen/backups/owner-compute-mode-20261221T193310917927Z`.

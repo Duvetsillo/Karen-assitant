@@ -2,8 +2,9 @@
 
 ## Modo RTX por orden del propietario · 2026-12-21
 
-Modo propietario actualmente `auto` durante CS2; Qwen 4B fue descargado y ya no
-aparece en VRAM. Una inferencia real por proxy respondió antes del juego
+Modo propietario actualmente `gpu`, restaurado tras CS2. La prueba de juego
+descargó Qwen 4B, y una inferencia real volvió a cargarlo después del juego;
+Ollama reportó el modelo completamente en VRAM.
 desde Qwen 3.5 4B; Ollama reportó 2.990 MiB en VRAM de 2.990 MiB de modelo.
 El perfil ligero existente también se reutiliza en GPU para solicitudes breves,
 sin enviar herramientas innecesarias; otras solicitudes conservan sus tools y
