@@ -41,7 +41,9 @@ generación y 4 tokens. Tras reutilizar el perfil breve revisado, otra petición
 desde CT101, con la identidad existente de Karen y definiciones de herramientas
 sintéticas grandes, respondió por el PC en 6.267 s y 30 tokens. Ollama reportó 2.990 MiB
 en VRAM de 2.990 MiB de tamaño del modelo, contexto 4096. Prueba sin benchmark
-y sin comandos `curl`, `ollama` o `nvidia-smi`. Antes del ajuste, CT101 registró
+y sin comandos `curl`, `ollama` o `nvidia-smi`. Tras aislar la clasificación del
+último turno de un historial largo con 12 ciclos de herramientas, la prueba real
+respondió HTTP 200 en 794 ms y 47 tokens; la VRAM siguió en 2.990 MiB. Antes del ajuste, CT101 registró
 solicitudes GPU fallidas con 33.5–33.9k caracteres de historial y `gpu_unavailable`;
 el endpoint privado y Qwen 4B estaban disponibles. Se añadió recorte de historial
 GPU y una respuesta de error legible. Tests locales: 6 pruebas del modo GPU OK.
@@ -53,7 +55,7 @@ está protegido automáticamente por ese detector. No se enviaron mensajes de
 WhatsApp.
 
 Respaldo anterior: `/var/lib/karen/backups/owner-compute-mode-20261221T180906963560Z`.
-Respaldo del ajuste final de contexto: `/var/lib/karen/backups/owner-compute-mode-20261221T192717189098Z`.
+Respaldo del ajuste final de contexto: `/var/lib/karen/backups/owner-compute-mode-20261221T193310917927Z`.
 
 El publicador valida hashes actuales exactos y hace rollback si falla una
 comprobación. Rollback manual: `python runtime/deploy/server/publish_owner_compute.py
