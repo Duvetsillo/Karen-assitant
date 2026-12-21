@@ -3,8 +3,7 @@
 ## Estado
 
 Implementado y desplegado en CT101 sobre archivos de producción verificados por
-hash. Se usaron preflight, respaldo privado y rollback automático. El modo sigue
-en `auto`; no se cambió ningún modelo ni se reinició Ollama.
+hash. El modo propietario quedó en `gpu`. Ollama y sus modelos no se cambiaron.
 
 ## Uso previsto
 
@@ -12,7 +11,9 @@ en `auto`; no se cambió ningún modelo ni se reinició Ollama.
 - `/karen cpu`: fuerza la ruta local de CT101 con `num_gpu: 0`.
 - `/karen gpu`: una petición a `KAREN_PC_OLLAMA_URL`, por defecto
   `http://192.168.100.184:11434/api/chat`, con Qwen 3.5 4B, `think:false`,
-  `keep_alive:"10m"` y contexto de 4096. No hay fallback silencioso.
+  `keep_alive:"10m"` y contexto de 4096. No hay fallback silencioso. El Core
+  conserva mensajes de sistema y definiciones de herramientas y reduce el
+  historial anterior en esta ruta para ajustarlo al contexto de 4K.
 - El comando requiere el mismo chat privado y la verificación de propietario que
   el relay existente. El estado persistente usa una lista cerrada de tres modos;
   estado ausente o inválido equivale a `auto`.
@@ -26,22 +27,30 @@ servicio `DynamicUser`, porque systemd lo ubica bajo `/var/lib/private`. La actu
 tokens, configuración del gateway, canales, modelos, reglas de Guardian ni
 Ollama. Se reinician relay, inferencia y asistente para cargar el comando.
 
-Este Core instalado no tiene un detector de juegos conectado a su proxy. Por eso
-el modo GPU solicitado continúa sin bloqueo automático y no puede prometer un
-aviso de juego hasta integrar ese estado por un puente ya autorizado. No se
-inventó un puente. La prueba local de enrutamiento no demuestra ejecución CUDA.
+Este Core instalado no tiene un detector de juegos conectado a su proxy. El modo
+GPU explícito no cambia a CPU silenciosamente. Si Ollama rechaza la solicitud,
+Karen ahora devuelve una explicación legible en vez del error genérico del
+proveedor.
 
 ## Evidencia
 
-Preflight y verificación posterior: los tres servicios activos, cola libre,
-hashes desplegados coincidentes, directorio `karen:karen` modo `2770`, acceso de
-lectura del usuario de inferencia y plugin presente durante el inicio del
-asistente. El estado sigue `auto`. Pruebas con transportes simulados: 16 Python
-y 6 Node correctas; compilación y diff-check correctos. No se enviaron mensajes
-WhatsApp ni se ejecutó inferencia GPU real. La evidencia GPU anterior aportada
-por el propietario no se repitió.
+Evidencia real CT101 → PC: la inferencia por proxy devolvió `RTX lista` con
+Qwen 3.5 4B, HTTP 200, 5.408 s total, 5.083 s carga, 267 ms prefill, 51 ms
+generación y 4 tokens. La API de procesos de Ollama reportó 2.990 MiB en VRAM
+de 2.990 MiB de tamaño del modelo, contexto 4096. Prueba sin benchmark y sin
+comandos `curl`, `ollama` o `nvidia-smi`. Antes del ajuste, CT101 registró
+solicitudes GPU fallidas con 33.5–33.9k caracteres de historial y `gpu_unavailable`;
+el endpoint privado y Qwen 4B estaban disponibles. Se añadió recorte de historial
+GPU y una respuesta de error legible. Tests locales: 6 pruebas del modo GPU OK.
+Servicios inference, resident-relay y assistant activos; estado `gpu`.
 
-Respaldo productivo: `/var/lib/karen/backups/owner-compute-mode-20261221T180906963560Z`.
+No se hizo una prueba de videojuego ni se verificó la liberación de VRAM. El
+proxy de CT101 no tiene detector de juegos conectado; el modo explícito GPU no
+está protegido automáticamente por ese detector. No se enviaron mensajes de
+WhatsApp.
+
+Respaldo anterior: `/var/lib/karen/backups/owner-compute-mode-20261221T180906963560Z`.
+Respaldo del ajuste final de contexto: `/var/lib/karen/backups/owner-compute-mode-20261221T185116116901Z`.
 
 El publicador valida hashes actuales exactos y hace rollback si falla una
 comprobación. Rollback manual: `python runtime/deploy/server/publish_owner_compute.py

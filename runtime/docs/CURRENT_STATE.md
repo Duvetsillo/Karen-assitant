@@ -2,11 +2,11 @@
 
 ## Modo RTX por orden del propietario · 2026-12-21
 
-Desplegado con respaldo privado en `/var/lib/karen/backups/owner-compute-mode-20261221T180906963560Z`.
-Inference, resident-relay y assistant activos; hashes coincidentes; estado `auto`;
-directorio persistente accesible para relay/inference. No hubo reinicio de Ollama.
-No hay detector de juegos conectado a este proxy y no se ha validado CUDA con el
-nuevo modo. Detalle: [OWNER_COMPUTE_MODE.md](OWNER_COMPUTE_MODE.md).
+Modo GPU propietario activo en CT101. Una inferencia real por proxy respondió
+desde Qwen 3.5 4B; Ollama reportó 2.990 MiB en VRAM de 2.990 MiB de modelo.
+El historial antiguo se recorta en la ruta GPU para respetar el contexto 4096.
+Los tres servicios activos; Ollama no se reinició. No hay detector de juegos
+conectado al proxy. Detalle: [OWNER_COMPUTE_MODE.md](OWNER_COMPUTE_MODE.md).
 
 ## Evolución en servidor · 2026-12-20
 
