@@ -28,6 +28,9 @@ class GPUUnavailable(Exception):
     pass
 
 
+MAX_GPU_REQUEST_CHARS = 12000
+
+
 def pc_gpu_payload(payload):
     value = dict(payload)
     value['model'] = 'qwen3.5:4b'
@@ -38,6 +41,26 @@ def pc_gpu_payload(payload):
     options['num_ctx'] = 4096
     value.pop('num_gpu', None)
     value['options'] = options
+
+    messages = list(value.get('messages', []))
+    encoded_size = len(json.dumps(value, ensure_ascii=False, separators=(',', ':')))
+    if encoded_size > MAX_GPU_REQUEST_CHARS and messages and messages[-1].get('role') == 'user':
+        system_messages = [message for message in messages if message.get('role') == 'system']
+        conversation = [message for message in messages if message.get('role') != 'system']
+        # Keep the latest turn and a compact, completed assistant reply. Older
+        # tool transcripts can exceed this model's 4K context before inference.
+        recent = [conversation[-1]]
+        previous_answer = next((message for message in reversed(conversation[:-1])
+                                if message.get('role') == 'assistant' and
+                                not message.get('tool_calls') and
+                                isinstance(message.get('content'), str)), None)
+        if previous_answer is not None:
+            recent.insert(0, previous_answer)
+        value['messages'] = system_messages + recent
+
+    encoded_size = len(json.dumps(value, ensure_ascii=False, separators=(',', ':')))
+    if encoded_size > MAX_GPU_REQUEST_CHARS:
+        raise GPUUnavailable('pc_context_too_large')
     return value
 
 
@@ -274,6 +297,8 @@ class Handler(BaseHTTPRequestHandler):
                         first_text = round((time.monotonic() - trace.started) * 1000, 3)
                         with trace.stage('send'):
                             self.respond(200, final)
+            except urllib.error.HTTPError as error:
+                raise GPUUnavailable('pc_http_' + str(error.code)) from error
             except (OSError, ValueError, TypeError, urllib.error.URLError) as error:
                 raise GPUUnavailable('pc_unavailable') from error
         trace.model_ttft_ms = first_text
@@ -674,7 +699,32 @@ class Handler(BaseHTTPRequestHandler):
         except GPUUnavailable as exc:
             error = 'gpu_unavailable'
             if not headers_sent:
-                self.respond(503, {'error': 'gpu_unavailable', 'reason': str(exc)})
+                reason = str(exc)
+                if reason == 'pc_unavailable':
+                    message = ('No pude conectar con el Ollama RTX del PC. No cambié a CPU. '
+                               'Puedes usar /karen auto para continuar en CT101.')
+                elif reason == 'pc_context_too_large':
+                    message = ('La conversación todavía excede el contexto disponible de la RTX '
+                               'después de conservar el turno reciente. Prueba iniciar un chat nuevo '
+                               'o usa /karen auto.')
+                else:
+                    message = ('Ollama RTX del PC rechazó la solicitud (' + reason + '). '
+                               'No cambié a CPU; usa /karen auto si quieres continuar en CT101.')
+                result = {'model': decision.model,
+                          'message': {'role': 'assistant', 'content': message},
+                          'done': True, 'done_reason': 'stop', 'eval_count': 0,
+                          'prompt_eval_count': 0, 'total_duration': 0,
+                          'load_duration': 0, 'eval_duration': 0,
+                          'prompt_eval_duration': 0}
+                if payload.get('stream', True):
+                    data = (json.dumps(result, ensure_ascii=False) + '\n').encode()
+                    self.send_response(200)
+                    self.send_header('Content-Type', 'application/x-ndjson')
+                    self.send_header('Content-Length', str(len(data)))
+                    self.end_headers()
+                    self.wfile.write(data)
+                else:
+                    self.respond(200, result)
         except (OSError, ValueError, TypeError, TimeoutError, sqlite3.Error) as exc:
             error = 'client' if client_cancelled.is_set() else (
                 'timeout' if isinstance(exc, (TimeoutError, socket.timeout)) else 'upstream')
