@@ -19,6 +19,11 @@ export class DesktopControl {
   get closing() { return this.operation !== undefined; }
   get bridgeInstalled() { return Boolean(this.bridgeDirectory && existsSync(this.bridgeDirectory)); }
   get gpuPaused() { return this.bridgeInstalled && existsSync(join(this.bridgeDirectory!, 'paused')); }
+  get gpuAllowed() { return this.bridgeInstalled && !this.gpuPaused; }
+
+  resume() {
+    rmSync(this.marker, {force: true});
+  }
 
   setGpuPaused(paused: boolean) {
     if (!this.bridgeInstalled) throw new Error('El puente GPU no está instalado.');

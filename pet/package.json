@@ -1,6 +1,6 @@
 {
   "name": "karen-desktop-pet",
-  "version": "1.10.2",
+  "version": "1.10.4",
   "private": true,
   "type": "module",
   "description": "Mascota holográfica de escritorio para OpenClaw",
@@ -39,6 +39,7 @@
   "dependencies": {
     "@openclaw/gateway-client": "2026.8.1",
     "@openclaw/gateway-protocol": "2026.8.1",
+    "ipaddr.js": "2.5.0",
     "lucide-react": "^0.577.0",
     "pixi.js": "^8.14.3",
     "react": "^19.2.0",

@@ -52,7 +52,20 @@ test('manual GPU pause does not resume a stopped bridge', async () => {
   expect(control.gpuPaused).toBe(true);
   control.setGpuPaused(false);
   expect(control.gpuPaused).toBe(false);
+  expect(control.gpuAllowed).toBe(true);
   await stat(join(bridge, 'stop'));
+});
+
+test('direct resume clears the complete-shutdown marker and GPU permission is explicit', async () => {
+  await control.shutdown({stopIntake() {}, async drain() {}, finish() {}});
+  expect(control.closed).toBe(true);
+  control.resume();
+  expect(control.closed).toBe(false);
+  expect(control.gpuAllowed).toBe(true);
+  control.setGpuPaused(true);
+  expect(control.gpuAllowed).toBe(false);
+  control.setGpuPaused(false);
+  expect(control.gpuAllowed).toBe(true);
 });
 
 test('drains finished turns and cancels an active turn at the deadline', async () => {

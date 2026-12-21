@@ -33,7 +33,7 @@ GAMES = frozenset(name + ".exe" for name in (
 
 
 def read_policy(directory):
-    defaults = {"idle_seconds": 90, "max_gpu_percent": 18, "min_vram_mib": 3900,
+    defaults = {"idle_seconds": 90, "max_gpu_percent": 100, "min_vram_mib": 3900,
                 "min_ram_mib": 2048, "shutdown_grace_seconds": 5}
     try:
         override = json.loads((directory / "policy.json").read_text(encoding="utf-8"))
@@ -103,8 +103,10 @@ class Admission:
             return metrics, "gaming_or_fullscreen"
         if streaming:
             return metrics, "stream_process_present"
-        # Short, bounded chat requests may run during ordinary desktop use.
-        # Resource admission still checks GPU, VRAM, RAM and video engines.
+        if idle < self.policy["idle_seconds"]:
+            return metrics, "user_active"
+        # During idle periods Ollama may use all admitted GPU capacity. Games,
+        # full-screen apps, streaming, RAM and VRAM checks remain authoritative.
         return metrics, None
 
     def marker(self):

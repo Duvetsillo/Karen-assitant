@@ -76,6 +76,9 @@ const desktopControl = new DesktopControl(
   !qa && process.platform === 'win32' && process.env.LOCALAPPDATA
     ? join(process.env.LOCALAPPDATA, 'KarenGpuBridge') : undefined,
 );
+// A direct launch from the installed shortcut is an explicit request to reopen
+// Karen after the user previously chose a complete shutdown.
+if (process.argv.includes('--resume')) desktopControl.resume();
 const webReader = desktopClient ? new WebReader(join(app.getPath('userData'), 'desktop-web.log')) : undefined;
 const globeRoot = process.env.KAREN_GLOBE_ROOT ||
   (process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, 'KarenDesktopApps', 'gods-eye-view') : undefined);
@@ -500,12 +503,12 @@ function contextMenu() {
     { label: "Ocultar en la bandeja", click: hidePet },
     { type: "separator" },
     {
-      label: 'No prestar GPU',
+      label: 'Permitir cómputo en RTX',
       type: 'checkbox',
-      checked: desktopControl.gpuPaused,
+      checked: desktopControl.gpuAllowed,
       enabled: desktopControl.bridgeInstalled && !desktopControl.closing,
       click: (item) => {
-        try { desktopControl.setGpuPaused(item.checked); }
+        try { desktopControl.setGpuPaused(!item.checked); }
         catch { dialog.showErrorBox('Karen', 'No se pudo cambiar la pausa del puente GPU.'); }
       },
     },

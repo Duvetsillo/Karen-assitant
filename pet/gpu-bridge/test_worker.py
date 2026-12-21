@@ -23,12 +23,14 @@ class WorkerTest(unittest.TestCase):
             path = Path(directory)
             admission = Admission(path, read_policy(path))
             with patch("worker.idle_seconds", return_value=1), patch("worker.fullscreen_signal", return_value=None):
-                self.assertTrue(admission.available())
+                self.assertFalse(admission.available())
+                self.assertEqual(admission.desktop_status()[1], 'user_active')
             with patch("worker.idle_seconds", return_value=120), patch("worker.fullscreen_signal", return_value='shell_busy'):
                 self.assertFalse(admission.available())
                 self.assertEqual(admission.desktop_status()[0]['fullscreen_signal'], 'shell_busy')
             with patch("worker.idle_seconds", return_value=120), patch("worker.fullscreen_signal", return_value=None):
                 self.assertTrue(admission.available())
+                self.assertEqual(admission.policy['max_gpu_percent'], 100)
                 (path / "paused").touch()
                 self.assertFalse(admission.available())
                 (path / "stop").touch()
