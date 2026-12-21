@@ -67,4 +67,17 @@ export function command(agent, policy, transport = relay) {
 export default {id: 'karen-resident-relay', name: 'Karen Resident Relay', register(api) {
   const policy = JSON.parse(readFileSync(ownerPolicy, 'utf8'));
   for (const agent of Object.keys(names)) api.registerCommand(command(agent, policy));
+  api.registerCommand({name: 'equipo', description: 'Solicita un proyecto: /equipo <tema>.',
+    acceptsArgs: true, requireAuth: true, async handler(ctx) {
+      if (!allowed(ctx, policy)) return {text: 'Disponible solo en el chat privado del propietario.'};
+      const text = typeof ctx.args === 'string' ? ctx.args.trim() : '';
+      if (!text || [...text].length > 800) return {text: 'Usa /equipo seguido de la solicitud (máx. 800 caracteres).'};
+      try {
+        ctx.assertOwnerCurrent?.();
+        const result = await relay({project_text: text});
+        ctx.assertOwnerCurrent?.();
+        if (!result?.ok) throw new Error('Core unavailable');
+        return {text: result.answer + (result.project ? '\nProyecto: ' + result.project : '')};
+      } catch { return {text: 'No pude enviar la solicitud al Core.'}; }
+    }});
 }};

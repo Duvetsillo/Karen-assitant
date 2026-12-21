@@ -27,12 +27,32 @@ class Handler(socketserver.StreamRequestHandler):
             if not line.endswith(b"\n") or len(line) > MAX_WIRE:
                 raise ValueError("Invalid limit")
             request = json.loads(line)
+            if isinstance(request, dict) and set(request) == {"project_text"}:
+                result = project_turn(self.server.operator_token, request["project_text"])
+                self.wfile.write(json.dumps(result, ensure_ascii=False).encode() + b"\n")
+                return
             agent, prompt = validate(request)
             request_id, answer = dispatch(self.server.token, agent, prompt)
             result = {"ok": True, "id": request_id, "agent": agent, "answer": answer}
         except (OSError, ValueError, TypeError, http.client.HTTPException):
             pass
         self.wfile.write(json.dumps(result, ensure_ascii=False).encode() + b"\n")
+
+def project_turn(token, text):
+    if not isinstance(text, str) or not 1 <= len(text.strip()) <= 800:
+        raise ValueError("Invalid project request")
+    connection = http.client.HTTPConnection("127.0.0.1", 8780, timeout=10)
+    try:
+        connection.request("POST", "/api/personal/turn", json.dumps({"id": str(uuid.uuid4()), "text": text}),
+                           {"Authorization": "Bearer " + token, "Content-Type": "application/json"})
+        response = connection.getresponse()
+        if response.status != 200:
+            raise OSError("Core denied request")
+        data = json.loads(response.read(MAX_WIRE + 1))
+        return {"ok": True, "project": data.get("project"), "answer": str(data.get("text", ""))[:1000]}
+    finally:
+        connection.close()
+
 
 def validate(request):
     if not isinstance(request, dict) or set(request) != {"agent", "text"}:
@@ -83,6 +103,10 @@ def main():
         raise ValueError("Credential unavailable")
     path = "/run/karen-resident-relay/relay.sock"
     with BusyServer(path, Handler) as server:
+        operator = (Path(os.environ["CREDENTIALS_DIRECTORY"]) / "operator.token").read_text().strip()
+        if len(operator) < 32:
+            raise ValueError("Operator credential unavailable")
+        server.operator_token = operator
         server.token, server.karen_uid = token, pwd.getpwnam("karen").pw_uid
         os.chmod(path, 0o660)
         server.serve_forever()
