@@ -11,9 +11,10 @@ hash. El modo propietario quedó en `gpu`. Ollama y sus modelos no se cambiaron.
 - `/karen cpu`: fuerza la ruta local de CT101 con `num_gpu: 0`.
 - `/karen gpu`: una petición a `KAREN_PC_OLLAMA_URL`, por defecto
   `http://192.168.100.184:11434/api/chat`, con Qwen 3.5 4B, `think:false`,
-  `keep_alive:"10m"` y contexto de 4096. No hay fallback silencioso. El Core
-  conserva mensajes de sistema y definiciones de herramientas y reduce el
-  historial anterior en esta ruta para ajustarlo al contexto de 4K.
+  `keep_alive:"10m"` y contexto de 4096. No hay fallback silencioso. Para
+  perfiles breves ya revisados, reutiliza el prompt ligero existente de Karen,
+  sin herramientas. En tareas que requieren herramientas conserva sus schemas
+  y reduce historial antiguo; si aun así no cabe, devuelve un error claro.
 - El comando requiere el mismo chat privado y la verificación de propietario que
   el relay existente. El estado persistente usa una lista cerrada de tres modos;
   estado ausente o inválido equivale a `auto`.
@@ -36,9 +37,11 @@ proveedor.
 
 Evidencia real CT101 → PC: la inferencia por proxy devolvió `RTX lista` con
 Qwen 3.5 4B, HTTP 200, 5.408 s total, 5.083 s carga, 267 ms prefill, 51 ms
-generación y 4 tokens. La API de procesos de Ollama reportó 2.990 MiB en VRAM
-de 2.990 MiB de tamaño del modelo, contexto 4096. Prueba sin benchmark y sin
-comandos `curl`, `ollama` o `nvidia-smi`. Antes del ajuste, CT101 registró
+generación y 4 tokens. Tras reutilizar el perfil breve revisado, otra petición
+desde CT101, con la identidad existente de Karen y definiciones de herramientas
+sintéticas grandes, respondió por el PC en 6.267 s y 30 tokens. Ollama reportó 2.990 MiB
+en VRAM de 2.990 MiB de tamaño del modelo, contexto 4096. Prueba sin benchmark
+y sin comandos `curl`, `ollama` o `nvidia-smi`. Antes del ajuste, CT101 registró
 solicitudes GPU fallidas con 33.5–33.9k caracteres de historial y `gpu_unavailable`;
 el endpoint privado y Qwen 4B estaban disponibles. Se añadió recorte de historial
 GPU y una respuesta de error legible. Tests locales: 6 pruebas del modo GPU OK.
@@ -50,7 +53,7 @@ está protegido automáticamente por ese detector. No se enviaron mensajes de
 WhatsApp.
 
 Respaldo anterior: `/var/lib/karen/backups/owner-compute-mode-20261221T180906963560Z`.
-Respaldo del ajuste final de contexto: `/var/lib/karen/backups/owner-compute-mode-20261221T185116116901Z`.
+Respaldo del ajuste final de contexto: `/var/lib/karen/backups/owner-compute-mode-20261221T192717189098Z`.
 
 El publicador valida hashes actuales exactos y hace rollback si falla una
 comprobación. Rollback manual: `python runtime/deploy/server/publish_owner_compute.py

@@ -4,7 +4,9 @@
 
 Modo GPU propietario activo en CT101. Una inferencia real por proxy respondió
 desde Qwen 3.5 4B; Ollama reportó 2.990 MiB en VRAM de 2.990 MiB de modelo.
-El historial antiguo se recorta en la ruta GPU para respetar el contexto 4096.
+El perfil ligero existente también se reutiliza en GPU para solicitudes breves,
+sin enviar herramientas innecesarias; otras solicitudes conservan sus tools y
+fallan con aviso explícito si exceden el contexto.
 Los tres servicios activos; Ollama no se reinició. No hay detector de juegos
 conectado al proxy. Detalle: [OWNER_COMPUTE_MODE.md](OWNER_COMPUTE_MODE.md).
 
