@@ -9,7 +9,9 @@ El túnel privado conecta el proxy con el worker de Windows. La CPU de CT101
 sigue siendo el respaldo.
 
 Los registros de la ruta normal mostraron `quality_preserving_default`,
-prefill de 34–38 s y respuestas de 61–75 s en una muestra reciente.
+prefill de 34–38 s y respuestas de 61–75 s en una muestra reciente. Hubo
+también solicitudes de 279–300 s con TTFT de 258–262 s y prefill cercano a
+10 mil tokens; una terminó en timeout.
 El clasificador conservaba el contexto cuando el historial o las herramientas
 excedían el perfil breve. La ruta RTX existente solo acepta turnos públicos
 canónicos. El éxito de Mindspace no demuestra aceleración de WhatsApp.
@@ -36,15 +38,22 @@ El ajuste de CT101 se instaló con respaldo en
 `/var/backups/karen/gpu-public-turn-20261221-014637`. La reversión restaura
 `windows_compute.py` y `server_inference_proxy.py` del respaldo y reinicia
 `karen-inference`. Los archivos de producción contienen ajustes propios y
-se modificaron de forma puntual.
+se modificaron de forma puntual. Un segundo respaldo protege el ajuste de
+timeout y stream en `/var/backups/karen/gpu-stream-guard-20261221-015140`.
+Los turnos generales tienen máximo de 180 s. Un stream iniciado que falla o
+termina vacío ahora emite un evento de error en lugar de cerrar sin explicación.
 
 ## Verificación y pendientes
 
-- Siete pruebas de la ruta Windows pasaron, con transporte y respuestas
-  simulados. Cubren privacidad, historial largo y respaldo CPU.
+- Ocho pruebas de la ruta Windows y diez del worker pasaron. Cubren privacidad,
+  historial largo, streams incompletos, la protección de recursos y el respaldo
+  CPU. La prueba de umbral de vídeo ahora aísla Ollama para no depender de
+  modelos que estén cargados en el equipo de desarrollo.
 - El helper se ejecutó en CT101 con un turno sintético y reconoció el perfil
-  de conversación. Una petición real al proxy con datos sintéticos terminó
-  en CPU en 5,73 s. No fue una prueba de entrega por WhatsApp.
+  de conversación. Dos peticiones reales al proxy con datos sintéticos
+  terminaron en CPU en 5,73 s y 1,3 s. No fueron pruebas de entrega por WhatsApp.
+- El usuario final debe distinguir el fast path real de CPU y la ruta Windows.
+  Ninguna de estas dos peticiones consumió inferencia RTX.
 - Falta verificar un mensaje normal de WhatsApp con VRAM suficiente,
   telemetría CUDA y la respuesta entregada. La ruta general con herramientas
   continúa en CT101. Una ampliación del contexto enviado a Windows requiere
