@@ -358,6 +358,36 @@ class Handler(BaseHTTPRequestHandler):
                 lease = self.server.admission.lease(priority=int(self.headers.get('X-Karen-Priority', '0')), timeout=30)
                 lease.__enter__()
             try:
+                # Long OpenClaw histories may still end in an isolated public
+                # turn. Only the canonical allowlisted prompt leaves CT101.
+                if (decision.reason == 'quality_preserving_default' and fast and rows is None
+                        and self.server.windows_compute is not None and not client_cancelled.is_set()):
+                    from windows_compute import public_windows_turn
+                    public = public_windows_turn(payload, self.server.workspace, profiles)
+                    if public is not None:
+                        profile, compact = public
+                        compact['options'] = {'num_ctx': 4096, 'num_predict': 128}
+                        windows_done = threading.Event()
+                        try:
+                            with trace.stage('upstream'):
+                                candidate = self.server.windows_compute.evaluated(
+                                    compact, profile, payload, valid_light_reply,
+                                    (self.server.opener, self.connection, windows_done, client_cancelled))
+                        finally:
+                            windows_done.set()
+                        if client_cancelled.is_set():
+                            raise ConnectionResetError('Client cancelled inference')
+                        if candidate is not None:
+                            final = candidate
+                            decision = replace(decision, model=final['model'], tier=2,
+                                               reason='windows_public_' + profile, context=4096, output=128)
+                            trace.calls += 1
+                            trace.model_ttft_ms = final.get('worker_ttft_ms')
+                            ttft = round((time.monotonic() - trace.started) * 1000, 3)
+                            self.server.neural.emit(trace.request_id, 'generating', decision.model)
+                            with trace.stage('send'):
+                                self.respond(200, final)
+                            return
                 if decision.reason.startswith('evaluated_'):
                     # Buffer the small reply so invalid/tool-bearing output cannot
                     # reach the gateway. Only a verified error may escalate once.

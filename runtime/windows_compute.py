@@ -8,7 +8,7 @@ import urllib.error
 import urllib.request
 
 from desktop_compute_status import poll_compute_offer
-from server_inference import normalize
+from server_inference import normalize, intent_text, light_payload
 
 MODEL = 'qwen3.5:4b'
 MAX_REPLY_BYTES = 100000
@@ -25,6 +25,36 @@ PUBLIC_TURNS = {
 }
 PUBLIC_SYSTEM = ('Eres Karen, una asistente personal. Responde en español con una frase breve, '
                  'calmada y natural. No tienes herramientas ni acceso a información personal.')
+
+
+def public_windows_turn(payload, workspace, profiles):
+    """Recognize isolated public turns even after a long gateway history.
+
+    Only the allowlisted canonical prompt is sent by WindowsCompute.evaluated.
+    The original history, identity files and tool schemas stay on CT101.
+    """
+    messages = payload.get('messages', [])
+    if (not messages or payload.get('format') or payload.get('think')
+            or messages[-1].get('role') != 'user'
+            or any(messages[-1].get(key) for key in ('images', 'tool_calls'))
+            or (len(messages) > 1 and (messages[-2].get('role') == 'tool'
+                                       or messages[-2].get('tool_calls')))):
+        return None
+    content = messages[-1].get('content')
+    if not isinstance(content, str):
+        return None
+    key = normalize(intent_text(content, preserve=True)).strip(' ¿?¡!.')
+    for profile, turns in PUBLIC_TURNS.items():
+        if profile not in profiles or key not in turns:
+            continue
+        isolated = {**payload, 'messages': [m for m in messages if m.get('role') == 'system'] +
+                    [{'role': 'user', 'content': turns[key]}]}
+        try:
+            compact = light_payload(isolated, workspace, profile)
+        except (OSError, ValueError, TypeError):
+            return None
+        return profile, compact
+    return None
 
 
 class WindowsCompute:
