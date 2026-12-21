@@ -58,6 +58,18 @@ class OwnerComputeModeTests(unittest.TestCase):
         self.assertLess(len(json.dumps(request, ensure_ascii=False, separators=(',', ':'))), 12000)
         self.assertIn('tools', request)
 
+    def test_gpu_payload_lets_ollama_judge_token_budget_after_history_compaction(self):
+        messages = [{'role': 'system', 'content': 'Base confiable. ' + 's' * 14000},
+                    {'role': 'user', 'content': 'Una petición anterior.'},
+                    {'role': 'assistant', 'content': 'Respuesta anterior.'},
+                    {'role': 'user', 'content': 'Devuelve una explicación en formato JSON.'}]
+        request = pc_gpu_payload({'messages': messages, 'format': {'type': 'json'},
+                                  'tools': [{'type': 'function', 'function':
+                                             {'name': 'consulta', 'description': 't' * 16000}}]})
+        self.assertEqual(request['messages'][-1]['content'], messages[-1]['content'])
+        self.assertLess(len(json.dumps(request, ensure_ascii=False)), 65536)
+        self.assertIn('tools', request)
+
     def test_gpu_payload_keeps_short_chat_history(self):
         messages = [{'role': 'system', 'content': 'Identidad.'},
                     {'role': 'user', 'content': 'Hola.'},
@@ -91,7 +103,8 @@ class OwnerComputeModeTests(unittest.TestCase):
                      'IDENTITY.md': 'Eres Karen.', 'USER.md': 'Usuario: Dayve.'}
             for name, content in files.items():
                 (workspace / name).write_text(content, encoding='utf-8')
-            messages = [{'role': 'system', 'content': '\n'.join(files.values())}]
+            messages = [{'role': 'system', 'content': files['AGENTS.md'] + '\n' + files['SOUL.md']},
+                        {'role': 'system', 'content': files['IDENTITY.md'] + '\n' + files['USER.md']}]
             for index in range(5):
                 messages.extend([{'role': 'user', 'content': f'Consulta {index} ' + 'x' * 1000},
                                  {'role': 'assistant', 'tool_calls': [{'id': str(index)}]},
