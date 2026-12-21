@@ -1,5 +1,14 @@
 # Checkpoint de desarrollo — 2026-11-26
 
+## Modo RTX por orden del propietario · 2026-12-21
+
+La rama aislada `codex/owner-compute-mode` parte del source read-only verificado
+en CT101, preservando el checkout principal con cambios de Mindspace pendientes.
+La instalación quedó en `auto` durante el preflight. Ejecutar sus pruebas y el
+publicador enfocado antes de actualizar estado; la detección de juego no existe
+en el proxy de producción y permanece pendiente de un puente ya autorizado.
+Detalle: [OWNER_COMPUTE_MODE.md](OWNER_COMPUTE_MODE.md).
+
 ## Evolución en servidor · 2026-12-20
 
 Reanudar desde [auditoría](SERVER_AUDIT_2026-12-20.md) y

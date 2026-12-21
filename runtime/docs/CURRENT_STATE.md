@@ -1,5 +1,14 @@
 # Estado comprobado — 2026-11-26
 
+## Modo RTX por orden del propietario · 2026-12-21
+
+Implementación local y pruebas sintéticas listas en rama aislada. Preflight
+de CT101: inference, resident-relay y assistant activos; estado actual `auto`;
+cola sin trabajo. Sin cambios de producción todavía. La documentación y el
+procedimiento con hash/backup/rollback están en [OWNER_COMPUTE_MODE.md](OWNER_COMPUTE_MODE.md).
+No hay detector de juegos conectado a este proxy. La evidencia CUDA de la tarea
+anterior se conserva sin repetir y no sustituye una petición real por este modo.
+
 ## Evolución en servidor · 2026-12-20
 
 CT101 verificado con 6 vCPU, 24 GiB de RAM y 4,8 GiB libres en raíz.

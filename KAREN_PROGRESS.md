@@ -1,5 +1,15 @@
 # Karen — repositorio e integración del runtime
 
+## Modo RTX por orden del propietario · 2026-12-21
+
+Preparado en rama aislada sobre el código que se observó instalado en CT101.
+`/karen gpu|cpu|auto`, cola de inferencia existente, Qwen 3.5 4B/4096 y error
+explícito sin fallback en GPU. Pruebas con HTTP simulado: 16 Python/6 Node.
+Preflight remoto confirma los tres servicios activos, modo `auto` y cola libre.
+No está desplegado todavía en este checkpoint; la ruta se documenta en
+[OWNER_COMPUTE_MODE](runtime/docs/OWNER_COMPUTE_MODE.md). Detección de juegos
+no disponible en el proxy instalado; no se inventó puente ni se verificó CUDA.
+
 ## Evolución del servidor · 2026-12-20
 
 [Auditoría en vivo](runtime/docs/SERVER_AUDIT_2026-12-20.md),
