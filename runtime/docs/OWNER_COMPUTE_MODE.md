@@ -91,3 +91,20 @@ pegar el aviso. Cambio local: ese aviso exacto se clasifica como resumen de
 texto sin herramientas; el texto original se restituye y cualquier petición con
 acción conserva el paquete operativo. 13 pruebas del modo GPU pasan. El nuevo
 despliegue y WhatsApp real todavía requieren verificación independiente.
+
+Despliegue controlado posterior: 2026-12-21 21:26 UTC; respaldo
+`/var/lib/karen/backups/owner-compute-mode-20261221T212639971887Z`. Servicios
+`karen-inference`, `karen-resident-relay` y `karen-assistant` activos; modo GPU
+conservado. Verificación real desde CT101 al proxy con el texto del aviso,
+bootstraps de producción y schema sintético grande: HTTP 200, request ID
+`1eed7499-96d4-439d-9f96-97798d64fef6`, `backend=pc-gpu`, Qwen 4B, 9.831 ms,
+56 tokens de salida a 57,88 tok/s. Ollama PC reportó el Qwen 4B con 3.135.273.696
+bytes de VRAM y contexto 4096. Esta es una inferencia real por proxy, no una
+prueba de WhatsApp. Tras el despliegue no se generó un mensaje entrante nuevo;
+no se afirma un round-trip de WhatsApp.
+
+25 pruebas dirigidas de owner mode, queue e installer pasaron. La suite
+`test_server_inference` conserva fallos ajenos a este cambio: 2 expectativas de
+política incompatibles con la implementación actual y 1 error por módulo
+`karen_gpu_optional` ausente en el checkout Windows. No se desplegó un cambio a
+esa ruta.
