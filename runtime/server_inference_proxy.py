@@ -20,7 +20,8 @@ from compute_mode import ComputeModeStore
 from server_knowledge import VaultIndex, evidence_message, needs_vault
 
 from server_inference import (Admission, Decision, ModelManager, ReplyCache, Trace, route,
-                              light_payload, valid_light_reply, LIGHT_PROFILES, intent_text)
+                              light_payload, light_profile, valid_light_reply,
+                              LIGHT_PROFILES, intent_text)
 from server_neural_events import NeuralEvents
 
 
@@ -31,7 +32,7 @@ class GPUUnavailable(Exception):
 MAX_GPU_REQUEST_CHARS = 12000
 
 
-def pc_gpu_payload(payload):
+def pc_gpu_payload(payload, workspace=None):
     value = dict(payload)
     value['model'] = 'qwen3.5:4b'
     value['think'] = False
@@ -43,6 +44,14 @@ def pc_gpu_payload(payload):
     value['options'] = options
 
     messages = list(value.get('messages', []))
+    if workspace is not None and messages and messages[-1].get('role') == 'user':
+        profile = light_profile(value)
+        if profile in LIGHT_PROFILES:
+            try:
+                value = light_payload(value, workspace, profile)
+                messages = list(value.get('messages', []))
+            except (OSError, ValueError, TypeError):
+                pass
     encoded_size = len(json.dumps(value, ensure_ascii=False, separators=(',', ':')))
     if encoded_size > MAX_GPU_REQUEST_CHARS and messages and messages[-1].get('role') == 'user':
         system_messages = [message for message in messages if message.get('role') == 'system']
@@ -241,7 +250,7 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(503, {'error': 'ollama_unavailable'})
 
     def owner_gpu_request(self, payload, trace):
-        body = json.dumps(pc_gpu_payload(payload), allow_nan=False).encode()
+        body = json.dumps(pc_gpu_payload(payload, self.server.workspace), allow_nan=False).encode()
         trace.calls = 1
         trace.prompt_chars = sum(len(message.get('content', '')) for message in payload['messages']
                                  if isinstance(message.get('content'), str))
