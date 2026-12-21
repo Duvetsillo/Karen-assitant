@@ -119,6 +119,25 @@ class OwnerComputeModeTests(unittest.TestCase):
             self.assertNotIn('tools', request)
             self.assertLess(len(json.dumps(request, ensure_ascii=False)), 12000)
 
+    def test_gpu_light_profile_handles_quoted_owner_command_in_context_error(self):
+        with TemporaryDirectory() as directory:
+            workspace = Path(directory)
+            files = {'AGENTS.md': 'Permisos y herramientas.', 'SOUL.md': 'Serena.',
+                     'IDENTITY.md': 'Eres Karen.', 'USER.md': 'Usuario: Dayve.'}
+            for name, content in files.items():
+                (workspace / name).write_text(content, encoding='utf-8')
+            error_text = ('La petición supera el contexto 4096 de Qwen 4B en la RTX. '
+                          'No cambié a CPU; usa /karen auto para que CT101 la procese.')
+            request = pc_gpu_payload({'messages': [
+                {'role': 'system', 'content': files['AGENTS.md'] + '\n' + files['SOUL.md']},
+                {'role': 'system', 'content': files['IDENTITY.md'] + '\n' + files['USER.md']},
+                {'role': 'user', 'content': 'Me sale este aviso: ' + error_text}],
+                'tools': [{'type': 'function', 'function':
+                           {'name': 'consulta', 'description': 'z' * 30000}}],
+                'format': {'type': 'json'}, 'tool_choice': 'required'}, workspace)
+            self.assertNotIn('tools', request)
+            self.assertIn('/karen auto', request['messages'][-1]['content'])
+
     def test_gpu_mode_uses_configured_pc_endpoint(self):
         result = {'model': 'qwen3.5:4b', 'done': True, 'done_reason': 'stop',
                   'message': {'role': 'assistant', 'content': 'Resultado.'},
