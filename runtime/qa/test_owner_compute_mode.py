@@ -84,6 +84,28 @@ class OwnerComputeModeTests(unittest.TestCase):
             self.assertIn('Eres Karen', request['messages'][0]['content'])
             self.assertLess(len(json.dumps(request, ensure_ascii=False)), 12000)
 
+    def test_gpu_light_profile_ignores_long_old_tool_history(self):
+        with TemporaryDirectory() as directory:
+            workspace = Path(directory)
+            files = {'AGENTS.md': 'Permisos y herramientas.', 'SOUL.md': 'Serena.',
+                     'IDENTITY.md': 'Eres Karen.', 'USER.md': 'Usuario: Dayve.'}
+            for name, content in files.items():
+                (workspace / name).write_text(content, encoding='utf-8')
+            messages = [{'role': 'system', 'content': '\n'.join(files.values())}]
+            for index in range(5):
+                messages.extend([{'role': 'user', 'content': f'Consulta {index} ' + 'x' * 1000},
+                                 {'role': 'assistant', 'tool_calls': [{'id': str(index)}]},
+                                 {'role': 'tool', 'content': 'resultado ' + 'y' * 1000},
+                                 {'role': 'assistant', 'content': 'Resumen previo.'}])
+            messages.append({'role': 'user', 'content': '¿Qué tal estás hoy?'})
+            request = pc_gpu_payload({'messages': messages,
+                                      'tools': [{'type': 'function', 'function':
+                                                 {'name': 'tool', 'description': 'z' * 30000}}]},
+                                     workspace)
+            self.assertEqual(request['messages'][-1]['content'], '¿Qué tal estás hoy?')
+            self.assertNotIn('tools', request)
+            self.assertLess(len(json.dumps(request, ensure_ascii=False)), 12000)
+
     def test_gpu_mode_uses_configured_pc_endpoint(self):
         result = {'model': 'qwen3.5:4b', 'done': True, 'done_reason': 'stop',
                   'message': {'role': 'assistant', 'content': 'Resultado.'},
