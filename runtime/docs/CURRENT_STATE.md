@@ -2,15 +2,12 @@
 
 ## Modo RTX por orden del propietario · 2026-12-21
 
-Modo propietario actualmente `gpu`, restaurado tras CS2. La prueba de juego
-descargó Qwen 4B, y una inferencia real volvió a cargarlo después del juego;
-Ollama reportó el modelo completamente en VRAM.
-desde Qwen 3.5 4B; Ollama reportó 2.990 MiB en VRAM de 2.990 MiB de modelo.
-El perfil ligero existente también se reutiliza en GPU para solicitudes breves,
-sin enviar herramientas innecesarias; otras solicitudes conservan sus tools y
-fallan con aviso explícito si exceden el contexto.
-Los tres servicios activos; Ollama no se reinició. No hay detector de juegos
-conectado al proxy. Detalle: [OWNER_COMPUTE_MODE.md](OWNER_COMPUTE_MODE.md).
+Modo propietario `gpu`; una petición real desde CT101 se procesó con Qwen 3.5
+4B en la RTX. Ollama reportó 2.990 MiB en VRAM de 2.990 MiB de modelo. En GPU
+se reutilizan perfiles ligeros para solicitudes breves y Ollama valida el
+presupuesto de tokens tras compactar el historial. 11 pruebas del modo pasaron.
+Los tres servicios activos. No hay detector de juegos conectado.
+Detalle: [OWNER_COMPUTE_MODE.md](OWNER_COMPUTE_MODE.md).
 
 ## Evolución en servidor · 2026-12-20
 

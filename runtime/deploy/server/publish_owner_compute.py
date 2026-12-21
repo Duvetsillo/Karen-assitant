@@ -65,7 +65,7 @@ expected={
  'karen-inference.service':'f197428babc58c93c425037f804e80922e65f94fcd56b0c2c2fd8ded76b281a0'}
 previous={
  'server_inference.py':'76e261746d152d0b983933e41b0d86568098e96c26194a5a2b20d7c4757928d2',
- 'server_inference_proxy.py':'95cb23c73ed2c918419a4d8d9e222b1acef8fcd5202e4c435770d3155f86b905',
+ 'server_inference_proxy.py':'906b7d90bc99fc1a0a252588b592b05906d9e61672a115b6d588b964213a65dd',
  'compute_mode.py':'3c796d40afbf406cd807f0d12eb97f3db3f97f3cf52db25720f22251388048af',
  'broker.py':'a992a1a065d6cb5b84c5de8e82b6319999edb9c2af2ae1535f3138b4ad9d26ff',
  'index.mjs':'923564fd3cedd5ba57781ed31d57838bd1d923bfc3cf15e5ee2d1acadb965262',
@@ -187,7 +187,10 @@ def main():
                              'karen-local', 'pct', 'exec', '101', '--', 'python3', '-B', '-'],
                             input=code, capture_output=True, text=True, encoding='utf-8', timeout=120)
     if result.returncode:
-        print(json.dumps({'ok': False, 'error': 'owner_compute_deployment_not_completed'}))
+        detail = next((line.strip() for line in reversed(result.stderr.splitlines())
+                       if line.strip()), 'remote_preflight_failed')[:240]
+        print(json.dumps({'ok': False, 'error': 'owner_compute_deployment_not_completed',
+                          'detail': detail}))
         return result.returncode
     print(result.stdout.strip())
     return 0

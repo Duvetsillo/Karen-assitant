@@ -53,7 +53,10 @@ mensajes, dos bloques de sistema y 32 schemas de herramientas sintéticos grande
 respondió HTTP 200 en 7.593 s. Antes del ajuste, CT101 registró
 solicitudes GPU fallidas con 33.5–33.9k caracteres de historial y `gpu_unavailable`;
 el endpoint privado y Qwen 4B estaban disponibles. Se añadió recorte de historial
-GPU y una respuesta de error legible. Tests locales: 10 pruebas del modo GPU OK.
+GPU y una respuesta de error legible. La misma frase exacta del rechazo de
+contexto se volvió a enviar por proxy con dos bloques de sistema, formato JSON,
+`tool_choice:required`, historial y 32 schemas sintéticos grandes; respondió
+HTTP 200 en 3.931 s. Tests locales: 11 pruebas del modo GPU OK.
 Servicios inference, resident-relay y assistant activos; estado `gpu`.
 
 Prueba de CS2: proceso activo, actividad 3D del juego de 13–23% en muestras
@@ -67,7 +70,7 @@ de WhatsApp. Después del juego, prueba real de CT101 → RTX con respuesta
 del Qwen 3.5 4B. Karen PET está abierta y se creó `C:\Users\Dayve\Desktop\Karen PET.lnk`.
 
 Respaldo anterior: `/var/lib/karen/backups/owner-compute-mode-20261221T180906963560Z`.
-Respaldo del ajuste final de contexto: `/var/lib/karen/backups/owner-compute-mode-20261221T202239459067Z`.
+Respaldo del ajuste final de contexto: `/var/lib/karen/backups/owner-compute-mode-20261221T203502273248Z`.
 
 El publicador valida hashes actuales exactos y hace rollback si falla una
 comprobación. Rollback manual: `python runtime/deploy/server/publish_owner_compute.py
