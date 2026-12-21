@@ -45,10 +45,15 @@ def pc_gpu_payload(payload, workspace=None):
 
     messages = list(value.get('messages', []))
     if workspace is not None and messages and messages[-1].get('role') == 'user':
-        profile = light_profile(value)
+        # Old WhatsApp tool exchanges can prevent the regular classifier from
+        # recognizing a self-contained short request. Classify only the latest
+        # turn; the reviewed profile itself rejects requests needing context.
+        isolated = {**value, 'messages': [message for message in messages
+                                          if message.get('role') == 'system'] + [messages[-1]]}
+        profile = light_profile(isolated)
         if profile in LIGHT_PROFILES:
             try:
-                value = light_payload(value, workspace, profile)
+                value = light_payload(isolated, workspace, profile)
                 messages = list(value.get('messages', []))
             except (OSError, ValueError, TypeError):
                 pass
