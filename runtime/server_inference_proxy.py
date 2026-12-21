@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import random
+import re
 import socket
 import sqlite3
 import select
@@ -54,11 +55,20 @@ def pc_gpu_payload(payload, workspace=None):
         isolated_messages = ([{'role': 'system', 'content': '\n\n'.join(system_texts)}]
                              if systems and all(isinstance(text, str) for text in system_texts)
                              else systems)
-        isolated = {**value, 'messages': isolated_messages + [messages[-1]]}
-        profile = light_profile(isolated)
+        classification_turn = dict(messages[-1])
+        if isinstance(classification_turn.get('content'), str):
+            classification_turn['content'] = re.sub(
+                r'(?i)/karen\s+(?:auto|gpu|cpu)\b', 'modo de cómputo',
+                classification_turn['content'])
+        isolated = {**value, 'messages': isolated_messages + [classification_turn]}
+        classification_payload = {key: item for key, item in isolated.items()
+                                  if key not in {'format', 'tool_choice'}}
+        profile = light_profile(classification_payload)
         if profile in LIGHT_PROFILES:
             try:
-                value = light_payload(isolated, workspace, profile)
+                value = light_payload({**classification_payload,
+                                       'messages': isolated_messages + [messages[-1]]},
+                                      workspace, profile)
                 messages = list(value.get('messages', []))
             except (OSError, ValueError, TypeError):
                 pass
