@@ -66,6 +66,24 @@ class OwnerComputeModeTests(unittest.TestCase):
         request = pc_gpu_payload({'messages': messages})
         self.assertEqual(request['messages'], messages)
 
+    def test_gpu_payload_uses_existing_light_profile_for_simple_greeting(self):
+        with TemporaryDirectory() as directory:
+            workspace = Path(directory)
+            files = {'AGENTS.md': 'Permisos y herramientas.', 'SOUL.md': 'Serena.',
+                     'IDENTITY.md': 'Eres Karen.', 'USER.md': 'Usuario: Dayve.'}
+            for name, content in files.items():
+                (workspace / name).write_text(content, encoding='utf-8')
+            system = '\n'.join(files.values())
+            request = pc_gpu_payload({'messages': [{'role': 'system', 'content': system},
+                                                  {'role': 'user', 'content': '¿Qué tal estás hoy?'}],
+                                      'tools': [{'type': 'function', 'function':
+                                                 {'name': 'herramienta', 'description': 'z' * 30000}}]},
+                                     workspace)
+            self.assertEqual(len(request['messages']), 2)
+            self.assertNotIn('tools', request)
+            self.assertIn('Eres Karen', request['messages'][0]['content'])
+            self.assertLess(len(json.dumps(request, ensure_ascii=False)), 12000)
+
     def test_gpu_mode_uses_configured_pc_endpoint(self):
         result = {'model': 'qwen3.5:4b', 'done': True, 'done_reason': 'stop',
                   'message': {'role': 'assistant', 'content': 'Resultado.'},
