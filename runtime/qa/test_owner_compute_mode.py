@@ -138,6 +138,37 @@ class OwnerComputeModeTests(unittest.TestCase):
             self.assertNotIn('tools', request)
             self.assertIn('/karen auto', request['messages'][-1]['content'])
 
+    def test_gpu_context_notice_is_compacted_as_text_and_preserves_exact_turn(self):
+        with TemporaryDirectory() as directory:
+            workspace = Path(directory)
+            files = {'AGENTS.md': 'Permisos y herramientas.', 'SOUL.md': 'Serena.',
+                     'IDENTITY.md': 'Eres Karen.', 'USER.md': 'Usuario: Dayve.'}
+            for name, content in files.items():
+                (workspace / name).write_text(content, encoding='utf-8')
+            system = '\n'.join(files.values())
+            notice = ('Ahora esto: La petición supera el contexto 4096 de Qwen 4B en la RTX. '
+                      'No cambié a CPU; usa /karen auto para que CT101 la procese.')
+            request = pc_gpu_payload({'messages': [{'role': 'system', 'content': system},
+                                                  {'role': 'system', 'content': 'Gateway runtime and tools.'},
+                                                  {'role': 'user', 'content': notice}],
+                                      'tools': [{'type': 'function', 'function':
+                                                 {'name': 'consulta', 'description': 'z' * 30000}}]},
+                                     workspace)
+            self.assertNotIn('tools', request)
+            self.assertEqual(request['messages'][-1]['content'], notice)
+            self.assertIn('Eres Karen', request['messages'][0]['content'])
+            self.assertLess(len(json.dumps(request, ensure_ascii=False)), 12000)
+
+    def test_context_notice_with_action_request_keeps_operational_tools(self):
+        notice = ('La petición supera el contexto 4096 de Qwen 4B en la RTX. '
+                  'No cambié a CPU; ejecuta una comprobación.')
+        tools = [{'type': 'function', 'function': {'name': 'consulta'}}]
+        request = pc_gpu_payload({'messages': [{'role': 'system', 'content': 'Identidad y permisos.'},
+                                              {'role': 'user', 'content': notice}],
+                                  'tools': tools})
+        self.assertEqual(request['tools'], tools)
+        self.assertEqual(request['messages'][-1]['content'], notice)
+
     def test_gpu_mode_uses_configured_pc_endpoint(self):
         result = {'model': 'qwen3.5:4b', 'done': True, 'done_reason': 'stop',
                   'message': {'role': 'assistant', 'content': 'Resultado.'},

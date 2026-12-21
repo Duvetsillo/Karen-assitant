@@ -14,6 +14,7 @@ import sqlite3
 import select
 import threading
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 from urllib.parse import unquote, urlsplit
@@ -32,6 +33,23 @@ class GPUUnavailable(Exception):
 
 COMPACT_GPU_HISTORY_AT_CHARS = 12000
 MAX_GPU_REQUEST_CHARS = 65536
+
+
+def is_context_notice_only(text):
+    if not isinstance(text, str):
+        return False
+    normalized = ''.join(character for character in unicodedata.normalize('NFKD', text.lower())
+                         if not unicodedata.combining(character))
+    known_notice = ('la peticion supera el contexto 4096 de qwen 4b en la rtx' in normalized or
+                    'la conversacion todavia excede el contexto disponible de la rtx' in normalized)
+    if not known_notice:
+        return False
+    # A pasted notice may be discussed as text. If the same turn asks Karen to
+    # perform an operation, keep the full operational prompt and tool schemas.
+    return not re.search(
+        r'\b(investiga|busca|ejecuta|abre|modifica|instala|actualiza|envia|enciende|apaga|'
+        r'cambia|configura|despliega|revisa|haz|crea|borra|elimina|resuelve|soluciona)\b',
+        normalized)
 
 
 def pc_gpu_payload(payload, workspace=None):
@@ -56,6 +74,13 @@ def pc_gpu_payload(payload, workspace=None):
                              if systems and all(isinstance(text, str) for text in system_texts)
                              else systems)
         classification_turn = dict(messages[-1])
+        context_notice_only = is_context_notice_only(classification_turn.get('content'))
+        if context_notice_only:
+            # The gateway notice is a quoted status message, not an action.
+            # Classify this narrow case as pure text, then restore the user's
+            # exact text after the reviewed no-tools payload is built.
+            classification_turn['content'] = (
+                'Resume este texto: aviso técnico de contexto de inferencia GPU.')
         if isinstance(classification_turn.get('content'), str):
             classification_turn['content'] = re.sub(
                 r'(?i)/karen\s+(?:auto|gpu|cpu)\b', 'modo de cómputo',
@@ -67,8 +92,11 @@ def pc_gpu_payload(payload, workspace=None):
         if profile in LIGHT_PROFILES:
             try:
                 value = light_payload({**classification_payload,
-                                       'messages': isolated_messages + [messages[-1]]},
+                                       'messages': isolated_messages + [classification_turn
+                                           if context_notice_only else messages[-1]]},
                                       workspace, profile)
+                if context_notice_only and value.get('messages'):
+                    value['messages'][-1]['content'] = messages[-1].get('content', '')
                 messages = list(value.get('messages', []))
             except (OSError, ValueError, TypeError):
                 pass
