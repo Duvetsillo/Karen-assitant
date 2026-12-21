@@ -116,7 +116,11 @@ class Admission:
         return not (self.directory / "paused").exists() and self.desktop_status()[1] is None
 
     def resource_block(self, metrics):
-        if max(metrics["encoder_percent"], metrics["decoder_percent"]) > MAX_VIDEO_ENGINE_PERCENT:
+        edge_playback = (metrics.get("edge_fullscreen_exception") is True
+                         and not metrics.get("game_process_present", True)
+                         and not metrics.get("stream_process_present", True))
+        if (metrics["encoder_percent"] > MAX_VIDEO_ENGINE_PERCENT
+                or (metrics["decoder_percent"] > MAX_VIDEO_ENGINE_PERCENT and not edge_playback)):
             return "video_engine_busy"
         if (metrics["vram_free_mib"] < self.policy["min_vram_mib"]
                 or metrics["gpu_percent"] > self.policy["max_gpu_percent"]
@@ -130,8 +134,9 @@ class Admission:
         return "ollama_busy" if models else None
 
     def ready(self):
-        return (not self.marker() and self.available()
-                and self.resource_block(gpu_metrics() | memory_metrics()) is None)
+        desktop, reason = self.desktop_status()
+        return (not self.marker() and reason is None
+                and self.resource_block(gpu_metrics() | memory_metrics() | desktop) is None)
 
     def status(self, job_running):
         metrics = {}

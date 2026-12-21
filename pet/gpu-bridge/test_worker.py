@@ -187,3 +187,9 @@ class VideoBudgetTests(unittest.TestCase):
         self.assertIsNone(admission.resource_block(metrics))
         self.assertEqual(admission.resource_block(metrics | {'encoder_percent': 6}), 'video_engine_busy')
         self.assertEqual(admission.resource_block(metrics | {'decoder_percent': 6}), 'video_engine_busy')
+        edge = metrics | {'edge_fullscreen_exception': True, 'game_process_present': False,
+                          'stream_process_present': False, 'decoder_percent': 50}
+        self.assertIsNone(admission.resource_block(edge))
+        self.assertEqual(admission.resource_block(edge | {'encoder_percent': 6}), 'video_engine_busy')
+        self.assertEqual(admission.resource_block(edge | {'stream_process_present': True}), 'video_engine_busy')
+        self.assertEqual(admission.resource_block(edge | {'game_process_present': True}), 'video_engine_busy')
