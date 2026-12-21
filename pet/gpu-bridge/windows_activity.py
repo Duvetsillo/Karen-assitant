@@ -111,3 +111,46 @@ def input_desktop_available():
         return name.value.casefold() == "default"
     finally:
         user.CloseDesktop(desktop)
+
+
+def foreground_edge_covers_monitor():
+    """Recognize only the installed Edge executable covering its monitor."""
+    from pathlib import PureWindowsPath
+    user, kernel = ctypes.windll.user32, ctypes.windll.kernel32
+    user.GetForegroundWindow.restype = wintypes.HWND
+    user.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    window = user.GetForegroundWindow()
+    if not window:
+        return False
+    pid = wintypes.DWORD()
+    user.GetWindowThreadProcessId(window, ctypes.byref(pid))
+    kernel.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel.OpenProcess.restype = wintypes.HANDLE
+    kernel.QueryFullProcessImageNameW.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD)]
+    kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+    handle = kernel.OpenProcess(0x1000, False, pid.value)
+    if not handle:
+        return False
+    try:
+        size = wintypes.DWORD(32768)
+        name = ctypes.create_unicode_buffer(size.value)
+        if not kernel.QueryFullProcessImageNameW(handle, 0, name, ctypes.byref(size)):
+            return False
+    finally:
+        kernel.CloseHandle(handle)
+    path = PureWindowsPath(name.value)
+    import os
+    roots = [os.environ.get('ProgramFiles(x86)'), os.environ.get('ProgramFiles')]
+    if not any(root and path == PureWindowsPath(root) / 'Microsoft/Edge/Application/msedge.exe' for root in roots):
+        return False
+    user.MonitorFromWindow.restype = wintypes.HMONITOR
+    user.MonitorFromWindow.argtypes = [wintypes.HWND, wintypes.DWORD]
+    user.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+    user.GetMonitorInfoW.argtypes = [wintypes.HMONITOR, ctypes.POINTER(MonitorInfo)]
+    info, bounds = MonitorInfo(), wintypes.RECT()
+    info.size = ctypes.sizeof(info)
+    if not user.GetMonitorInfoW(user.MonitorFromWindow(window, 2), ctypes.byref(info)) or not user.GetWindowRect(window, ctypes.byref(bounds)):
+        return False
+    area = info.monitor
+    return (user.GetForegroundWindow() == window and bounds.left <= area.left + 2 and bounds.top <= area.top + 2
+            and bounds.right >= area.right - 2 and bounds.bottom >= area.bottom - 2)

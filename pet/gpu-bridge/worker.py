@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.request import urlopen
 
-from windows_activity import fullscreen_signal, idle_seconds, input_desktop_available, process_names
+from windows_activity import foreground_edge_covers_monitor, fullscreen_signal, idle_seconds, input_desktop_available, process_names
 from transcription import JobConflict, MAX_BODY, TranscriptionJobs
 
 MODEL = "qwen3.5:4b"
@@ -96,7 +96,10 @@ class Admission:
         streaming = not names.isdisjoint(STREAM_PROCESSES)
         metrics = {"interactive_desktop": True, "idle_seconds": int(idle), "fullscreen": full, "fullscreen_signal": signal,
                    "game_process_present": gaming, "stream_process_present": streaming}
-        if full or gaming:
+        edge_exception = (signal in {"shell_busy", "window_covers_monitor"}
+                          and not gaming and not streaming and foreground_edge_covers_monitor())
+        metrics["edge_fullscreen_exception"] = edge_exception
+        if gaming or (full and not edge_exception):
             return metrics, "gaming_or_fullscreen"
         if streaming:
             return metrics, "stream_process_present"

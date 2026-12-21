@@ -14,9 +14,10 @@ from worker import Admission, ThreadingHTTPServer, gpu_metrics, handler, parse_c
 
 
 class WorkerTest(unittest.TestCase):
+    @patch("worker.foreground_edge_covers_monitor", return_value=False)
     @patch("worker.input_desktop_available", return_value=True)
     @patch("worker.process_names", return_value=set())
-    def test_idle_fullscreen_and_markers(self, _processes, _desktop):
+    def test_idle_fullscreen_and_markers(self, _processes, _desktop, _edge):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
             admission = Admission(path, read_policy(path))
