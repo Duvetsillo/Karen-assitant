@@ -45,6 +45,27 @@ class OwnerComputeModeTests(unittest.TestCase):
         self.assertNotIn('num_gpu', request)
         self.assertNotIn('num_gpu', request['options'])
 
+    def test_gpu_payload_discards_oversized_old_chat_history(self):
+        messages = [{'role': 'system', 'content': 'Identidad y permisos.'}]
+        for index in range(16):
+            messages.extend([{'role': 'user', 'content': f'Pregunta anterior {index} ' + 'x' * 1500},
+                             {'role': 'assistant', 'content': f'Respuesta anterior {index} ' + 'y' * 1500}])
+        messages.append({'role': 'user', 'content': '¿Qué tal estás hoy?'})
+        request = pc_gpu_payload({'model': 'qwen3.5:4b', 'messages': messages,
+                                  'tools': [{'type': 'function', 'function': {'name': 'consulta'}}]})
+        self.assertEqual(request['messages'][0], messages[0])
+        self.assertEqual(request['messages'][-1], messages[-1])
+        self.assertLess(len(json.dumps(request, ensure_ascii=False, separators=(',', ':'))), 12000)
+        self.assertIn('tools', request)
+
+    def test_gpu_payload_keeps_short_chat_history(self):
+        messages = [{'role': 'system', 'content': 'Identidad.'},
+                    {'role': 'user', 'content': 'Hola.'},
+                    {'role': 'assistant', 'content': 'Hola, Dayve.'},
+                    {'role': 'user', 'content': '¿Me escuchas?'}]
+        request = pc_gpu_payload({'messages': messages})
+        self.assertEqual(request['messages'], messages)
+
     def test_gpu_mode_uses_configured_pc_endpoint(self):
         result = {'model': 'qwen3.5:4b', 'done': True, 'done_reason': 'stop',
                   'message': {'role': 'assistant', 'content': 'Resultado.'},
@@ -97,8 +118,8 @@ class OwnerComputeModeTests(unittest.TestCase):
                             'stream': False, 'messages': [{'role': 'user', 'content': 'consulta'}]}),
                             {'Authorization': 'Bearer ' + 'p' * 40})
                         with client.getresponse() as response:
-                            self.assertEqual(response.status, 503)
-                            self.assertEqual(json.load(response)['error'], 'gpu_unavailable')
+                            self.assertEqual(response.status, 200)
+                            self.assertIn('No pude conectar', json.load(response)['message']['content'])
                     finally:
                         client.close()
                     upstream.assert_called_once()
