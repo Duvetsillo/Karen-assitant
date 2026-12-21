@@ -18,7 +18,10 @@ la inferencia por proxy volvió a responder. No se instaló ni cambió ningún m
   sin herramientas. En tareas que requieren herramientas conserva sus schemas
   y reduce historial antiguo. El límite HTTP no sustituye el límite real de
   tokens: Ollama decide si la entrada cabe en contexto 4096 y sus errores se
-  traducen a un aviso claro.
+  traducen a un aviso claro. El aviso conocido de overflow, cuando se pega como
+  consulta de texto sin pedir una acción, usa el perfil resumido revisado; el
+  turno original se restaura íntegro y una petición con acción conserva sus
+  herramientas.
 - El comando requiere el mismo chat privado y la verificación de propietario que
   el relay existente. El estado persistente usa una lista cerrada de tres modos;
   estado ausente o inválido equivale a `auto`.
@@ -76,3 +79,15 @@ El publicador valida hashes actuales exactos y hace rollback si falla una
 comprobación. Rollback manual: `python runtime/deploy/server/publish_owner_compute.py
 --rollback <directorio-de-respaldo>`. No usar `publish_inference.py --upgrade`:
 su lista de hashes no incluía el proxy personalizado instalado.
+
+## Corrección del aviso de contexto GPU
+
+Los registros sanitizados mostraron rechazos `gpu_unavailable` con 18.640,
+20.242 y 33.899 caracteres de mensajes; dos casos tenían 3 mensajes y cero
+resultados de herramientas. La causa es un overflow real en Ollama: el proxy
+fija `num_ctx=4096`, y la compactación histórica preserva el sistema y schemas.
+La prueba sintética previa no representó el encuadre corto que el dueño usa al
+pegar el aviso. Cambio local: ese aviso exacto se clasifica como resumen de
+texto sin herramientas; el texto original se restituye y cualquier petición con
+acción conserva el paquete operativo. 13 pruebas del modo GPU pasan. El nuevo
+despliegue y WhatsApp real todavía requieren verificación independiente.

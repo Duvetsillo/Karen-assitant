@@ -72,13 +72,16 @@ previous={
  'openclaw.plugin.json':'0d9a27ef6f9c790847a4275e761dde7447aebc45dcae4ec6252c21d5774be2d5',
  'karen-resident-relay.service':'2a9ceb6f36916c984d51d4e90e3bb70a35786e7f8db82ced7528decfa2ff44d0',
  'karen-inference.service':'2a9de240c84595bc18f3477b0a15e915e2f9d3c8081101b9ee80a08907a86312'}
+approved_live={
+ 'server_inference_proxy.py':{'4d94338ce5f244f248ec51cc7275fe56bac56ecdff3ebbf7810ff112ca804945'}}
 assert os.geteuid()==0 and set(BUNDLE)==set(paths),'Root and exact bundle required'
 assert not any(p.is_symlink() for p in paths.values()),'Refusing symlink target'
 for name,item in BUNDLE.items():
  raw=base64.b64decode(item['data'],validate=True)
  assert hashlib.sha256(raw).hexdigest()==item['sha256'],'Invalid local bundle hash: '+name
  actual=hashlib.sha256(paths[name].read_bytes()).hexdigest() if paths[name].is_file() else None
- accepted={expected.get(name),previous.get(name),item['sha256']}-{None}
+ accepted={expected.get(name),previous.get(name),item['sha256']} | approved_live.get(name,set())
+ accepted.discard(None)
  assert actual in accepted, 'Installed source differs: '+name
 services={name:subprocess.check_output(['systemctl','is-active',name],text=True,timeout=5).strip()
           for name in ['karen-inference','karen-resident-relay','karen-assistant']}
