@@ -2,9 +2,9 @@
 
 ## Estado
 
-Implementación preparada sobre el código instalado de CT101. El despliegue usa
-preflight de solo lectura, hashes exactos, respaldo y rollback. El modo inicial
-es `auto`; no se cambia ningún modelo ni se reinicia Ollama.
+Implementado y desplegado en CT101 sobre archivos de producción verificados por
+hash. Se usaron preflight, respaldo privado y rollback automático. El modo sigue
+en `auto`; no se cambió ningún modelo ni se reinició Ollama.
 
 ## Uso previsto
 
@@ -20,8 +20,9 @@ es `auto`; no se cambia ningún modelo ni se reinicia Ollama.
 ## Seguridad y alcance
 
 El broker conserva `SO_PEERCRED`. La dirección del PC queda limitada a IPv4
-privada y puerto 11434. El servicio del relay crea un `StateDirectory` compartido
-con el grupo `karen`; la inferencia solo lee el estado. La actualización no toca
+privada y puerto 11434. El estado vive en `/var/lib/karen/owner-compute-mode`,
+con acceso restringido al grupo `karen`. No se usa `StateDirectory` de un
+servicio `DynamicUser`, porque systemd lo ubica bajo `/var/lib/private`. La actualización no toca
 tokens, configuración del gateway, canales, modelos, reglas de Guardian ni
 Ollama. Se reinician relay, inferencia y asistente para cargar el comando.
 
@@ -32,13 +33,17 @@ inventó un puente. La prueba local de enrutamiento no demuestra ejecución CUDA
 
 ## Evidencia
 
-Preflight remoto de solo lectura: los tres servicios estaban activos, la cola
-estaba libre y el modo persistente era `auto`. Pruebas locales con transportes
-simulados: 16 pruebas Python y 6 Node correctas; compilación y diff-check
-correctos. No se enviaron mensajes WhatsApp ni se ejecutó inferencia GPU real.
-La evidencia previa de GPU proporcionada por el propietario no se repitió.
+Preflight y verificación posterior: los tres servicios activos, cola libre,
+hashes desplegados coincidentes, directorio `karen:karen` modo `2770`, acceso de
+lectura del usuario de inferencia y plugin presente durante el inicio del
+asistente. El estado sigue `auto`. Pruebas con transportes simulados: 16 Python
+y 6 Node correctas; compilación y diff-check correctos. No se enviaron mensajes
+WhatsApp ni se ejecutó inferencia GPU real. La evidencia GPU anterior aportada
+por el propietario no se repitió.
 
-Para publicar: `python runtime/deploy/server/publish_owner_compute.py --apply`.
-El publicador valida hashes instalados exactos, hace copia privada y restaura
-archivos ante fallos. No usar `publish_inference.py --upgrade`: el instalador
-existente rechaza la versión personalizada activa en CT101.
+Respaldo productivo: `/var/lib/karen/backups/owner-compute-mode-20261221T180906963560Z`.
+
+El publicador valida hashes actuales exactos y hace rollback si falla una
+comprobación. Rollback manual: `python runtime/deploy/server/publish_owner_compute.py
+--rollback <directorio-de-respaldo>`. No usar `publish_inference.py --upgrade`:
+su lista de hashes no incluía el proxy personalizado instalado.

@@ -17,7 +17,7 @@ def set_compute_mode(mode, path=None):
     if not isinstance(mode, str) or mode not in COMPUTE_MODES:
         raise ValueError("Invalid compute mode")
     target = Path(path or os.environ.get(
-        "KAREN_COMPUTE_MODE_FILE", "/var/lib/karen-resident-relay/compute-mode.json"))
+        "KAREN_COMPUTE_MODE_FILE", "/var/lib/karen/owner-compute-mode/compute-mode.json"))
     if not target.parent.is_dir():
         raise OSError("Compute mode state is unavailable")
     temporary = target.with_name(target.name + ".tmp")

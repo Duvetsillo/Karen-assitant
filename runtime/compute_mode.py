@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 MODES = frozenset({'auto', 'gpu', 'cpu'})
-DEFAULT_PATH = Path('/var/lib/karen-resident-relay/compute-mode.json')
+DEFAULT_PATH = Path('/var/lib/karen/owner-compute-mode/compute-mode.json')
 
 
 class ComputeModeStore:

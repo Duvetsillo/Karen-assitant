@@ -2,13 +2,14 @@
 
 ## Modo RTX por orden del propietario · 2026-12-21
 
-Preparado en rama aislada sobre el código que se observó instalado en CT101.
+Desplegado desde rama aislada sobre el código verificado en CT101.
 `/karen gpu|cpu|auto`, cola de inferencia existente, Qwen 3.5 4B/4096 y error
 explícito sin fallback en GPU. Pruebas con HTTP simulado: 16 Python/6 Node.
-Preflight remoto confirma los tres servicios activos, modo `auto` y cola libre.
-No está desplegado todavía en este checkpoint; la ruta se documenta en
+Los tres servicios activos; hashes coincidentes; estado `auto`; directorio
+compartido y acceso de inferencia verificados. La ruta se documenta en
 [OWNER_COMPUTE_MODE](runtime/docs/OWNER_COMPUTE_MODE.md). Detección de juegos
-no disponible en el proxy instalado; no se inventó puente ni se verificó CUDA.
+no disponible en el proxy instalado; no se inventó puente. CUDA aún no se
+confirmó con una petición de este modo.
 
 ## Evolución del servidor · 2026-12-20
 

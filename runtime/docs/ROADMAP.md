@@ -4,7 +4,7 @@
 
 - [x] Preparar `auto/cpu/gpu`, owner-only, cola única y salida explícita si la RTX no responde.
 - [x] Pruebas de enrutamiento CPU/GPU con HTTP simulado; conservar ruta `auto`.
-- [ ] Publicar y desplegar en ventana con cola inactiva; mantener `auto` como inicio.
+- [x] Publicar y desplegar con respaldo/rollback; mantener `auto` como inicio.
 - [ ] Confirmar una inferencia GPU iniciada por el dueño y revisar telemetría CUDA.
 - [ ] Conectar un detector de juego autorizado si CT101 ya expone ese estado; no omitir protecciones.
 

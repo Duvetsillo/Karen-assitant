@@ -8,9 +8,7 @@ DynamicUser=yes
 Group=karen
 RuntimeDirectory=karen-resident-relay
 RuntimeDirectoryMode=0750
-StateDirectory=karen-resident-relay
-StateDirectoryMode=0750
-Environment=KAREN_COMPUTE_MODE_FILE=/var/lib/karen-resident-relay/compute-mode.json
+Environment=KAREN_COMPUTE_MODE_FILE=/var/lib/karen/owner-compute-mode/compute-mode.json
 LoadCredential=guardian.token:/etc/mindspace/guardian.token
 ExecStart=/usr/bin/python3 /opt/karen-plugins/resident-relay/broker.py
 Restart=on-failure
@@ -18,6 +16,7 @@ NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=strict
 ProtectHome=yes
+ReadWritePaths=/var/lib/karen/owner-compute-mode
 MemoryMax=64M
 TasksMax=8
 UMask=0077

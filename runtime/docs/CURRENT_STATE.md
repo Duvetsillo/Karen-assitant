@@ -2,12 +2,11 @@
 
 ## Modo RTX por orden del propietario · 2026-12-21
 
-Implementación local y pruebas sintéticas listas en rama aislada. Preflight
-de CT101: inference, resident-relay y assistant activos; estado actual `auto`;
-cola sin trabajo. Sin cambios de producción todavía. La documentación y el
-procedimiento con hash/backup/rollback están en [OWNER_COMPUTE_MODE.md](OWNER_COMPUTE_MODE.md).
-No hay detector de juegos conectado a este proxy. La evidencia CUDA de la tarea
-anterior se conserva sin repetir y no sustituye una petición real por este modo.
+Desplegado con respaldo privado en `/var/lib/karen/backups/owner-compute-mode-20261221T180906963560Z`.
+Inference, resident-relay y assistant activos; hashes coincidentes; estado `auto`;
+directorio persistente accesible para relay/inference. No hubo reinicio de Ollama.
+No hay detector de juegos conectado a este proxy y no se ha validado CUDA con el
+nuevo modo. Detalle: [OWNER_COMPUTE_MODE.md](OWNER_COMPUTE_MODE.md).
 
 ## Evolución en servidor · 2026-12-20
 
