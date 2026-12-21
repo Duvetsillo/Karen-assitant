@@ -1,5 +1,8 @@
 # Project JARVIS · trabajo distribuido y Living Mindspace
 
+[Estabilización del Command Center](COMMAND_CENTER_STABILIZATION.md) registra
+la auditoría de la ruta normal, el ajuste acotado y sus límites.
+
 El [piloto enfocado de Compute Fabric](COMPUTE_FABRIC_PILOT.md) midió inferencia
 real en RTX, liberación de VRAM durante WRC 7 y continuidad por CPU al perder
 el enlace. La activación de producción y el ciclo eléctrico físico siguen
