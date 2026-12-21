@@ -1,3 +1,16 @@
+## 1.10.4 — Reanudación directa y permiso RTX
+
+El acceso directo de Karen Desktop limpia el marcador de cierre completo al
+abrir. La bandeja muestra **Permitir cómputo en RTX** con estado directo. La
+admisión del worker espera 90 segundos sin entrada y puede usar toda la carga
+de GPU admitida, manteniendo las protecciones de juegos, pantalla completa,
+streaming, VRAM y RAM. Una carga de GPU al 100 % no queda garantizada si esas
+reservas físicas están ocupadas.
+
+Se declaró `ipaddr.js` como dependencia directa para que el empaquetado Electron
+incluya el módulo que importa Gateway Client. El build NSIS 1.10.4 abrió con el
+acceso instalado y se verificó el permiso RTX en el menú.
+
 ## 1.8.1 — Escucha recuperable y diagnóstico visible
 
 Los fallos transitorios del grabador reabren el micrófono hasta dos veces.

@@ -21,7 +21,10 @@ Una instancia de voz compartida que ya estaba abierta conserva su propietario.
 `KAREN_SHUTDOWN_GRACE_MS` acepta de 0 a 15 000 ms. Por defecto se esperan 5 000 ms
 y se concede hasta un segundo al intento de cancelación. El registro
 `desktop-lifecycle.log` del perfil solo contiene fecha y fase. El menú
-**No prestar GPU** escribe el marcador `paused` del puente sin reanudar una parada.
+El menú **Permitir cómputo en RTX** muestra si Karen puede pedir cómputo al
+puente. Al desmarcarlo, se pausa el worker. Al marcarlo, se elimina esa pausa.
+El permiso no fuerza inferencia ni anula la detección de juegos, streaming o
+presupuesto insuficiente de RAM, VRAM o GPU.
 
 Desde la carpeta `pet`, el comando alternativo es:
 
@@ -58,8 +61,10 @@ local del supervisor existente. Conservan `127.0.0.1:11437`, bearer, `/health`,
 arranque, túnel y credenciales del equipo siguen administrados por su instalación.
 
 La política del worker lee `policy.json` junto a sus scripts. Valores por defecto:
-90 s sin entrada, 18 % máximo de GPU, 3 900 MiB de VRAM y 2 048 MiB de RAM
-disponibles, y hasta 5 s de gracia al recibir `stop`. Windows reporta el uso del
+90 s sin entrada, hasta 100 % de utilización inicial admitida, 3 900 MiB de
+VRAM y 2 048 MiB de RAM disponibles, y hasta 5 s de gracia al recibir `stop`.
+Al entrar una pulsación o una actividad de pantalla protegida durante el trabajo,
+el worker cancela la inferencia. Windows reporta el uso del
 modo Direct3D de pantalla completa; también se aplica el rectángulo de pantalla
 completa, que puede incluir ventanas sin bordes. Si hay entrada o pantalla
 completa durante la generación, el worker corta la solicitud local.
