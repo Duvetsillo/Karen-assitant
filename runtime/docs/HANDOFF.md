@@ -4,12 +4,14 @@
 
 La rama `codex/owner-compute-mode` se publicó y desplegó desde el source
 verificado en CT101; el checkout principal con cambios de Mindspace quedó intacto.
-Inference, relay y assistant están activos; el modo persiste en `gpu`. Una
+Inference, relay y assistant están activos; durante CS2 el modo se cambió a
+`auto` y Qwen 4B se descargó. Usa `/karen gpu` al finalizar el juego. Una
 inferencia real desde CT101 respondió `RTX lista` con Qwen 3.5 4B; Ollama
 reportó 2.990 MiB del modelo en VRAM. Para tareas breves se reutiliza el perfil
 ligero de Karen y se omiten tools no necesarias; el historial largo de otras
 tareas se recorta y se informa si aun no cabe. No se reinició Ollama.
-CT101 no tiene detector de juegos conectado a este proxy. Respaldo y límites:
+CT101 no tiene detector de juegos conectado a este proxy; este cambio de modo
+fue manual mediante relay autorizado. Respaldo y límites:
 [OWNER_COMPUTE_MODE.md](OWNER_COMPUTE_MODE.md).
 
 ## Evolución en servidor · 2026-12-20

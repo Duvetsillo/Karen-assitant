@@ -3,7 +3,9 @@
 ## Estado
 
 Implementado y desplegado en CT101 sobre archivos de producción verificados por
-hash. El modo propietario quedó en `gpu`. Ollama y sus modelos no se cambiaron.
+hash. Durante CS2 se cambió el modo persistente a `auto` y se descargó Qwen 4B
+para dejar VRAM al juego. Usa `/karen gpu` al terminar la sesión. No se cambió
+ningún modelo ni se reinició Ollama.
 
 ## Uso previsto
 
@@ -49,10 +51,13 @@ el endpoint privado y Qwen 4B estaban disponibles. Se añadió recorte de histor
 GPU y una respuesta de error legible. Tests locales: 6 pruebas del modo GPU OK.
 Servicios inference, resident-relay y assistant activos; estado `gpu`.
 
-No se hizo una prueba de videojuego ni se verificó la liberación de VRAM. El
-proxy de CT101 no tiene detector de juegos conectado; el modo explícito GPU no
-está protegido automáticamente por ese detector. No se enviaron mensajes de
-WhatsApp.
+Prueba de CS2: proceso activo, actividad 3D del juego de 13–23% en muestras
+iniciales. Antes de descargar, `llama-server` reportaba ~3.682 MiB dedicados y
+CS2 ~1.361 MiB; después, `llama-server` dejó de aparecer en el contador y
+`/api/ps` ya no listó Qwen 4B. Esto confirma liberación observable del modelo.
+El proxy de CT101 no tiene detector de juegos conectado, por lo que el cambio a
+`auto` se hizo manualmente mediante el relay autorizado. No se enviaron mensajes
+de WhatsApp.
 
 Respaldo anterior: `/var/lib/karen/backups/owner-compute-mode-20261221T180906963560Z`.
 Respaldo del ajuste final de contexto: `/var/lib/karen/backups/owner-compute-mode-20261221T193310917927Z`.
