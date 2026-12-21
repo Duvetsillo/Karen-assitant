@@ -80,6 +80,39 @@ def handle_resident(handler):
         priority = 0 if payload['agent'] == 'karen' else 1
         with handler.server.admission.lease(priority=priority, timeout=30, cancel=cancelled):
             queue_ms = round((time.monotonic() - started) * 1000)
+            # The resident credential remains restricted to this endpoint. The
+            # proxy owns the private GPU link and the shared admission lease.
+            gpu = getattr(handler.server, 'windows_compute', None)
+            if gpu is None:
+                from windows_compute import WindowsCompute
+                credential = Path(os.environ.get('CREDENTIALS_DIRECTORY', '')) / 'gpu_token'
+                try:
+                    gpu = WindowsCompute(credential.read_text().strip())
+                except (OSError, ValueError):
+                    gpu = None
+            result = None
+            if gpu is not None and sum(len(m['content']) for m in request['messages']) <= 5500:
+                result = gpu.chat(request['messages'], {'num_ctx': 4096, 'num_predict': 160},
+                                  transport=(handler.server.opener, handler.connection, done, cancelled))
+            if cancelled.is_set():
+                raise OSError('Client disconnected')
+            if result is not None:
+                content = result['message']['content']
+                if len(content) > 24000:
+                    raise ValueError('Output too large')
+                handler.send_response(200)
+                handler.send_header('Content-Type', 'application/x-ndjson')
+                handler.end_headers()
+                headers_sent = True
+                handler.wfile.write((json.dumps(result, ensure_ascii=False) + '\n').encode())
+                handler.wfile.flush()
+                completed = True
+                output_tokens = result.get('eval_count')
+                prompt_tokens = result.get('prompt_eval_count')
+                count = len(content)
+                first = round((time.monotonic() - started) * 1000)
+                print(json.dumps({'kind': 'resident_gpu', 'agent': payload['agent'], 'model': MODEL}), flush=True)
+                return
             available = None
             for line in Path('/proc/meminfo').read_text().splitlines():
                 if line.startswith('MemAvailable:'):
