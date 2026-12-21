@@ -29,7 +29,8 @@ class GPUUnavailable(Exception):
     pass
 
 
-MAX_GPU_REQUEST_CHARS = 12000
+COMPACT_GPU_HISTORY_AT_CHARS = 12000
+MAX_GPU_REQUEST_CHARS = 65536
 
 
 def pc_gpu_payload(payload, workspace=None):
@@ -48,8 +49,12 @@ def pc_gpu_payload(payload, workspace=None):
         # Old WhatsApp tool exchanges can prevent the regular classifier from
         # recognizing a self-contained short request. Classify only the latest
         # turn; the reviewed profile itself rejects requests needing context.
-        isolated = {**value, 'messages': [message for message in messages
-                                          if message.get('role') == 'system'] + [messages[-1]]}
+        systems = [message for message in messages if message.get('role') == 'system']
+        system_texts = [message.get('content') for message in systems]
+        isolated_messages = ([{'role': 'system', 'content': '\n\n'.join(system_texts)}]
+                             if systems and all(isinstance(text, str) for text in system_texts)
+                             else systems)
+        isolated = {**value, 'messages': isolated_messages + [messages[-1]]}
         profile = light_profile(isolated)
         if profile in LIGHT_PROFILES:
             try:
@@ -58,7 +63,7 @@ def pc_gpu_payload(payload, workspace=None):
             except (OSError, ValueError, TypeError):
                 pass
     encoded_size = len(json.dumps(value, ensure_ascii=False, separators=(',', ':')))
-    if encoded_size > MAX_GPU_REQUEST_CHARS and messages and messages[-1].get('role') == 'user':
+    if encoded_size > COMPACT_GPU_HISTORY_AT_CHARS and messages and messages[-1].get('role') == 'user':
         system_messages = [message for message in messages if message.get('role') == 'system']
         conversation = [message for message in messages if message.get('role') != 'system']
         # Keep the latest turn and a compact, completed assistant reply. Older
@@ -312,7 +317,16 @@ class Handler(BaseHTTPRequestHandler):
                         with trace.stage('send'):
                             self.respond(200, final)
             except urllib.error.HTTPError as error:
-                raise GPUUnavailable('pc_http_' + str(error.code)) from error
+                detail = 'pc_http_' + str(error.code)
+                try:
+                    body_text = error.read(4096).decode('utf-8', 'replace').lower()
+                    if 'context' in body_text and ('exceed' in body_text or 'length' in body_text):
+                        detail = 'pc_context_limit'
+                    elif error.code == 404:
+                        detail = 'pc_model_missing'
+                except OSError:
+                    pass
+                raise GPUUnavailable(detail) from error
             except (OSError, ValueError, TypeError, urllib.error.URLError) as error:
                 raise GPUUnavailable('pc_unavailable') from error
         trace.model_ttft_ms = first_text
@@ -721,6 +735,12 @@ class Handler(BaseHTTPRequestHandler):
                     message = ('La conversación todavía excede el contexto disponible de la RTX '
                                'después de conservar el turno reciente. Prueba iniciar un chat nuevo '
                                'o usa /karen auto.')
+                elif reason == 'pc_context_limit':
+                    message = ('La petición supera el contexto 4096 de Qwen 4B en la RTX. '
+                               'No cambié a CPU; usa /karen auto para que CT101 la procese.')
+                elif reason == 'pc_model_missing':
+                    message = ('Qwen 3.5 4B no está disponible en el Ollama del PC. '
+                               'No cambié a CPU; usa /karen auto para continuar en CT101.')
                 else:
                     message = ('Ollama RTX del PC rechazó la solicitud (' + reason + '). '
                                'No cambié a CPU; usa /karen auto si quieres continuar en CT101.')
