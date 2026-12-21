@@ -77,6 +77,35 @@ class WindowsComputeBoundaryTests(unittest.TestCase):
 
 
 class WindowsComputeProxyTests(unittest.TestCase):
+    def test_stream_reports_incomplete_and_empty_replies(self):
+        auth = {'Authorization': 'Bearer ' + 'p' * 40}
+        payload = {'model': 'qwen3.5:4b', 'stream': True,
+                   'messages': [{'role': 'user', 'content': 'Consulta técnica compleja'}]}
+        samples = [
+            [{'message': {'role': 'assistant', 'content': 'Parcial'}, 'done': False}],
+            [{'message': {'role': 'assistant', 'content': ''}, 'done': True}],
+            [{'message': {'role': 'assistant', 'content': '', 'tool_calls': [
+                {'function': {'name': 'calendar', 'arguments': {}}}]}, 'done': True}],
+        ]
+        with TemporaryDirectory() as directory, Proxy(('127.0.0.1', 0), 'p' * 40, False, directory, 1, set()) as proxy:
+            proxy.catalog = {'qwen3.5:4b', 'qwen3.5:9b'}
+            proxy.catalog_until = float('inf')
+            thread = Thread(target=proxy.serve_forever, daemon=True)
+            thread.start()
+            try:
+                with patch.object(proxy.manager, 'completed'), patch.object(proxy.opener, 'open') as upstream:
+                    for index, frames in enumerate(samples):
+                        upstream.return_value = io.BytesIO(''.join(json.dumps(frame)+'\n' for frame in frames).encode())
+                        client = http.client.HTTPConnection('127.0.0.1', proxy.server_port, timeout=5)
+                        client.request('POST', '/api/chat', json.dumps(payload), auth)
+                        with client.getresponse() as reply:
+                            events = [json.loads(line) for line in reply.read().splitlines()]
+                        client.close()
+                        self.assertEqual('error' in events[-1], index < 2)
+            finally:
+                proxy.shutdown()
+                thread.join(2)
+
     def test_long_public_turn_routes_to_windows_and_refusal_keeps_original(self):
         auth = {'Authorization': 'Bearer ' + 'p' * 40}
         with TemporaryDirectory() as directory:

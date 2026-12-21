@@ -275,6 +275,8 @@ class Handler(BaseHTTPRequestHandler):
                 decision = route(payload, {'qwen3.5:9b', 'qwen3.5:4b', 'qwen3.5:2b'}, fast,
                                  enabled_profiles=profiles,
                                  instant_greetings=self.server.instant_greetings)
+                if decision.reason in {'quality_preserving_default', 'requires_tools', 'tool_continuation'}:
+                    decision = replace(decision, timeout=min(decision.timeout, 180))
             if decision.reply is not None:
                 reply = decision.reply
                 if decision.reason == 'exact_greeting':
@@ -528,12 +530,16 @@ class Handler(BaseHTTPRequestHandler):
                             self.server.neural.emit(trace.request_id, 'generating', decision.model)
                             self.wfile.write(raw)
                         else:
-                            size = 0
+                            size, has_output = 0, False
                             for raw in response:
                                 size += len(raw)
                                 if size > 8 * 1024 * 1024 or time.monotonic() - trace.started > decision.timeout:
                                     raise TimeoutError('Request deadline')
                                 event = json.loads(raw)
+                                message = event.get('message', {})
+                                has_output = has_output or bool(message.get('content') or message.get('tool_calls'))
+                                if event.get('done') and not has_output:
+                                    raise ValueError('Empty upstream reply')
                                 trace.thinking_chars += len(event.get('message', {}).get('thinking', ''))
                                 if event.get('message', {}).get('content') or event.get('message', {}).get('thinking'):
                                     self.server.neural.emit(trace.request_id, 'generating', decision.model)
@@ -561,6 +567,14 @@ class Handler(BaseHTTPRequestHandler):
                 self.server.manager.completed(decision.model, False)
             if not headers_sent and error != 'client':
                 self.respond(503, {'error': error})
+            elif headers_sent and stream and error != 'client':
+                # A started NDJSON response cannot change its HTTP status.
+                # Tell the gateway the stream failed instead of silently ending it.
+                try:
+                    self.wfile.write((json.dumps({'error': error}) + '\n').encode())
+                    self.wfile.flush()
+                except OSError:
+                    pass
         finally:
             client_done.set()
             report = trace.report(decision, final, ttft, error)

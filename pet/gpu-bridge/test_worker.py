@@ -1,5 +1,6 @@
 import json
 import base64
+import io
 import tempfile
 import threading
 import time
@@ -184,12 +185,16 @@ class VideoBudgetTests(unittest.TestCase):
         admission = Admission(Path('.'), read_policy(Path('.')))
         metrics = {'encoder_percent': 5, 'decoder_percent': 0, 'vram_free_mib': 5000,
                    'gpu_percent': 0, 'ram_free_mib': 4000}
-        self.assertIsNone(admission.resource_block(metrics))
-        self.assertEqual(admission.resource_block(metrics | {'encoder_percent': 6}), 'video_engine_busy')
-        self.assertEqual(admission.resource_block(metrics | {'decoder_percent': 6}), 'video_engine_busy')
+        with patch("worker.urlopen", return_value=io.BytesIO(b'{"models":[]}')):
+            self.assertIsNone(admission.resource_block(metrics))
+        with patch("worker.urlopen", return_value=io.BytesIO(b'{"models":[]}')):
+            self.assertEqual(admission.resource_block(metrics | {'encoder_percent': 6}), 'video_engine_busy')
+        with patch("worker.urlopen", return_value=io.BytesIO(b'{"models":[]}')):
+            self.assertEqual(admission.resource_block(metrics | {'decoder_percent': 6}), 'video_engine_busy')
         edge = metrics | {'edge_fullscreen_exception': True, 'game_process_present': False,
                           'stream_process_present': False, 'decoder_percent': 50}
-        self.assertIsNone(admission.resource_block(edge))
+        with patch("worker.urlopen", return_value=io.BytesIO(b'{"models":[]}')):
+            self.assertIsNone(admission.resource_block(edge))
         self.assertEqual(admission.resource_block(edge | {'encoder_percent': 6}), 'video_engine_busy')
         self.assertEqual(admission.resource_block(edge | {'stream_process_present': True}), 'video_engine_busy')
         self.assertEqual(admission.resource_block(edge | {'game_process_present': True}), 'video_engine_busy')
