@@ -16,7 +16,9 @@ la inferencia por proxy volvió a responder. No se instaló ni cambió ningún m
   `keep_alive:"10m"` y contexto de 4096. No hay fallback silencioso. Para
   perfiles breves ya revisados, reutiliza el prompt ligero existente de Karen,
   sin herramientas. En tareas que requieren herramientas conserva sus schemas
-  y reduce historial antiguo; si aun así no cabe, devuelve un error claro.
+  y reduce historial antiguo. El límite HTTP no sustituye el límite real de
+  tokens: Ollama decide si la entrada cabe en contexto 4096 y sus errores se
+  traducen a un aviso claro.
 - El comando requiere el mismo chat privado y la verificación de propietario que
   el relay existente. El estado persistente usa una lista cerrada de tres modos;
   estado ausente o inválido equivale a `auto`.
@@ -45,10 +47,13 @@ sintéticas grandes, respondió por el PC en 6.267 s y 30 tokens. Ollama report�
 en VRAM de 2.990 MiB de tamaño del modelo, contexto 4096. Prueba sin benchmark
 y sin comandos `curl`, `ollama` o `nvidia-smi`. Tras aislar la clasificación del
 último turno de un historial largo con 12 ciclos de herramientas, la prueba real
-respondió HTTP 200 en 794 ms y 47 tokens; la VRAM siguió en 2.990 MiB. Antes del ajuste, CT101 registró
+respondió HTTP 200 en 794 ms y 47 tokens; la VRAM siguió en 2.990 MiB. Después
+se envió el texto exacto del aviso de contexto al proxy con un historial de 5
+mensajes, dos bloques de sistema y 32 schemas de herramientas sintéticos grandes;
+respondió HTTP 200 en 7.593 s. Antes del ajuste, CT101 registró
 solicitudes GPU fallidas con 33.5–33.9k caracteres de historial y `gpu_unavailable`;
 el endpoint privado y Qwen 4B estaban disponibles. Se añadió recorte de historial
-GPU y una respuesta de error legible. Tests locales: 6 pruebas del modo GPU OK.
+GPU y una respuesta de error legible. Tests locales: 10 pruebas del modo GPU OK.
 Servicios inference, resident-relay y assistant activos; estado `gpu`.
 
 Prueba de CS2: proceso activo, actividad 3D del juego de 13–23% en muestras
@@ -62,7 +67,7 @@ de WhatsApp. Después del juego, prueba real de CT101 → RTX con respuesta
 del Qwen 3.5 4B. Karen PET está abierta y se creó `C:\Users\Dayve\Desktop\Karen PET.lnk`.
 
 Respaldo anterior: `/var/lib/karen/backups/owner-compute-mode-20261221T180906963560Z`.
-Respaldo del ajuste final de contexto: `/var/lib/karen/backups/owner-compute-mode-20261221T193310917927Z`.
+Respaldo del ajuste final de contexto: `/var/lib/karen/backups/owner-compute-mode-20261221T202239459067Z`.
 
 El publicador valida hashes actuales exactos y hace rollback si falla una
 comprobación. Rollback manual: `python runtime/deploy/server/publish_owner_compute.py
