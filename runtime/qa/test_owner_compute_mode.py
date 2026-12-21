@@ -1,0 +1,145 @@
+import http.client
+import io
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Thread
+import unittest
+from unittest.mock import patch
+
+from compute_mode import ComputeModeStore
+from server_inference_proxy import Proxy, pc_gpu_payload
+
+
+class Response:
+    status = 200
+
+    def __init__(self, value):
+        self.body = json.dumps(value).encode()
+
+    def __enter__(self): return self
+    def __exit__(self, *_args): return False
+    def read(self, _limit): return self.body
+
+
+class OwnerComputeModeTests(unittest.TestCase):
+    def test_mode_is_persistent_closed_and_defaults_to_auto(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'mode.json'
+            store = ComputeModeStore(path)
+            self.assertEqual(store.get(), 'auto')
+            for mode in ('gpu', 'cpu', 'auto'):
+                self.assertEqual(store.set(mode), mode)
+                self.assertEqual(ComputeModeStore(path).get(), mode)
+            with self.assertRaises(ValueError):
+                store.set('force')
+
+    def test_gpu_payload_pins_4b_and_removes_server_cpu_override(self):
+        request = pc_gpu_payload({'model': 'qwen3.5:9b', 'think': True, 'keep_alive': 0,
+                                  'options': {'num_gpu': 0, 'num_ctx': 16384},
+                                  'messages': [{'role': 'user', 'content': 'prueba'}]})
+        self.assertEqual(request['model'], 'qwen3.5:4b')
+        self.assertFalse(request['think'])
+        self.assertEqual(request['keep_alive'], '10m')
+        self.assertEqual(request['options']['num_ctx'], 4096)
+        self.assertNotIn('num_gpu', request)
+        self.assertNotIn('num_gpu', request['options'])
+
+    def test_gpu_mode_uses_configured_pc_endpoint(self):
+        result = {'model': 'qwen3.5:4b', 'done': True, 'done_reason': 'stop',
+                  'message': {'role': 'assistant', 'content': 'Resultado.'},
+                  'load_duration': 1_000_000, 'prompt_eval_duration': 2_000_000,
+                  'eval_duration': 3_000_000, 'eval_count': 3}
+        with TemporaryDirectory() as directory, Proxy(
+                ('127.0.0.1', 0), 'p' * 40, compute_mode_path=Path(directory) / 'mode.json',
+                pc_ollama_url='http://192.168.100.184:11434') as proxy:
+            proxy.compute_mode.set('gpu')
+            thread = Thread(target=proxy.serve_forever, daemon=True)
+            thread.start()
+            try:
+                with patch.object(proxy.opener, 'open', return_value=Response(result)) as upstream, \
+                        patch('builtins.print'):
+                    client = http.client.HTTPConnection('127.0.0.1', proxy.server_port, timeout=3)
+                    try:
+                        client.request('POST', '/api/chat', json.dumps({'model': 'qwen3.5:9b',
+                            'stream': False, 'options': {'num_gpu': 0},
+                            'messages': [{'role': 'user', 'content': 'Analiza el dato.'}]}),
+                            {'Authorization': 'Bearer ' + 'p' * 40})
+                        with client.getresponse() as response:
+                            self.assertEqual(response.status, 200)
+                            self.assertEqual(json.load(response), result)
+                    finally:
+                        client.close()
+                    upstream.assert_called_once()
+                    request = upstream.call_args.args[0]
+                    self.assertEqual(request.full_url, 'http://192.168.100.184:11434/api/chat')
+                    sent = json.loads(request.data)
+                    self.assertEqual(sent['model'], 'qwen3.5:4b')
+                    self.assertFalse(sent['think'])
+                    self.assertEqual(sent['keep_alive'], '10m')
+                    self.assertNotIn('num_gpu', sent['options'])
+            finally:
+                proxy.shutdown()
+                thread.join(2)
+
+    def test_gpu_failure_is_explicit_and_never_calls_ct101_ollama(self):
+        with TemporaryDirectory() as directory, Proxy(
+                ('127.0.0.1', 0), 'p' * 40, compute_mode_path=Path(directory) / 'mode.json') as proxy:
+            proxy.compute_mode.set('gpu')
+            thread = Thread(target=proxy.serve_forever, daemon=True)
+            thread.start()
+            try:
+                with patch.object(proxy.opener, 'open', side_effect=OSError('unavailable')) as upstream, \
+                        patch('builtins.print'):
+                    client = http.client.HTTPConnection('127.0.0.1', proxy.server_port, timeout=3)
+                    try:
+                        client.request('POST', '/api/chat', json.dumps({'model': 'qwen3.5:4b',
+                            'stream': False, 'messages': [{'role': 'user', 'content': 'consulta'}]}),
+                            {'Authorization': 'Bearer ' + 'p' * 40})
+                        with client.getresponse() as response:
+                            self.assertEqual(response.status, 503)
+                            self.assertEqual(json.load(response)['error'], 'gpu_unavailable')
+                    finally:
+                        client.close()
+                    upstream.assert_called_once()
+                    self.assertEqual(upstream.call_args.args[0].full_url,
+                                     'http://192.168.100.184:11434/api/chat')
+            finally:
+                proxy.shutdown()
+                thread.join(2)
+
+    def test_auto_and_cpu_keep_the_local_num_gpu_zero_route(self):
+        result = {'model': 'qwen3.5:9b', 'done': True, 'done_reason': 'stop',
+                  'message': {'role': 'assistant', 'content': 'Local.'}}
+        for mode in ('auto', 'cpu'):
+            with self.subTest(mode=mode), TemporaryDirectory() as directory, Proxy(
+                    ('127.0.0.1', 0), 'p' * 40, compute_mode_path=Path(directory) / 'mode.json') as proxy:
+                proxy.compute_mode.set(mode)
+                proxy.catalog = {'qwen3.5:9b', 'qwen3.5:4b', 'qwen3.5:2b'}
+                proxy.catalog_until = float('inf')
+                thread = Thread(target=proxy.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    with patch.object(proxy.opener, 'open', return_value=Response(result)) as upstream, \
+                            patch('builtins.print'):
+                        client = http.client.HTTPConnection('127.0.0.1', proxy.server_port, timeout=3)
+                        try:
+                            client.request('POST', '/api/chat', json.dumps({'model': 'qwen3.5:9b',
+                                'stream': False, 'messages': [{'role': 'user',
+                                'content': 'Analiza este problema técnico.'}]}),
+                                {'Authorization': 'Bearer ' + 'p' * 40})
+                            with client.getresponse() as response:
+                                self.assertEqual(response.status, 200)
+                                json.load(response)
+                        finally:
+                            client.close()
+                        request = upstream.call_args.args[0]
+                        self.assertEqual(request.full_url, 'http://127.0.0.1:11434/api/chat')
+                        self.assertEqual(json.loads(request.data)['options']['num_gpu'], 0)
+                finally:
+                    proxy.shutdown()
+                    thread.join(2)
+
+
+if __name__ == '__main__':
+    unittest.main()
