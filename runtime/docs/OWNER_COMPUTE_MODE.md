@@ -13,12 +13,13 @@ la inferencia por proxy volvió a responder. No se instaló ni cambió ningún m
 - `/karen cpu`: fuerza la ruta local de CT101 con `num_gpu: 0`.
 - `/karen gpu`: una petición a `KAREN_PC_OLLAMA_URL`, por defecto
   `http://192.168.100.184:11434/api/chat`, con Qwen 3.5 4B, `think:false`,
-  `keep_alive:"10m"` y contexto de 4096. No hay fallback silencioso. Para
+  `keep_alive:"10m"` y contexto de 4096. Si la GPU no puede responder, la
+  petición continúa en la CPU de CT101 (véase «Paso automático a CPU»). Para
   perfiles breves ya revisados, reutiliza el prompt ligero existente de Karen,
   sin herramientas. En tareas que requieren herramientas conserva sus schemas
   y reduce historial antiguo. El límite HTTP no sustituye el límite real de
-  tokens: Ollama decide si la entrada cabe en contexto 4096 y sus errores se
-  traducen a un aviso claro. El aviso conocido de overflow, cuando se pega como
+  tokens: Ollama decide si la entrada cabe en contexto 4096 y, si no cabe, la
+  petición pasa a CPU. El aviso conocido de overflow, cuando se pega como
   consulta de texto sin pedir una acción, usa el perfil resumido revisado; el
   turno original se restaura íntegro y una petición con acción conserva sus
   herramientas.
@@ -35,10 +36,26 @@ servicio `DynamicUser`, porque systemd lo ubica bajo `/var/lib/private`. La actu
 tokens, configuración del gateway, canales, modelos, reglas de Guardian ni
 Ollama. Se reinician relay, inferencia y asistente para cargar el comando.
 
-Este Core instalado no tiene un detector de juegos conectado a su proxy. El modo
-GPU explícito no cambia a CPU silenciosamente. Si Ollama rechaza la solicitud,
-Karen ahora devuelve una explicación legible en vez del error genérico del
-proveedor.
+Este Core instalado no tiene un detector de juegos conectado a su proxy.
+
+## Paso automático a CPU
+
+Desde el 2026-12-24, el modo GPU continúa por la ruta local existente, con la
+petición original, cuando el PC no responde, el contexto no cabe o la inferencia
+falla. La conexión al PC se limita a 3 s y cada lectura a 90 s. El plazo de CPU
+no descuenta el tiempo gastado en la GPU. No hay segunda inferencia si la
+respuesta de la GPU ya empezó a enviarse o si el cliente se desconectó.
+
+Karen no avisa del cambio en el chat. Queda en el log de `karen-inference` como
+`kind: gpu_fallback` con su motivo, y en la traza como `fallback: true` y
+`backend: server-cpu`.
+
+Mediciones en CT101 con una instancia temporal del proxy: con una dirección de PC
+sin equipo respondió en 10,9 s; con unos 20.000 caracteres de entrada respondió
+en 99,2 s. El tiempo de espera del gateway no se probó con esa duración.
+
+Despliegue solo de `server_inference_proxy.py`, con reinicio de `karen-inference`.
+Respaldo: `/var/lib/karen/backups/gpu-fallback-20261224T154514Z`.
 
 ## Evidencia
 

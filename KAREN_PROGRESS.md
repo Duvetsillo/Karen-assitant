@@ -1,5 +1,13 @@
 # Karen — repositorio e integración del runtime
 
+## Paso automático de GPU a CPU · 2026-12-24
+
+Desplegado en CT101. El modo `gpu` continúa en la CPU local si el PC no responde,
+el contexto no cabe o la inferencia falla. 19 pruebas de modo de cómputo y 15 de
+cola e instaladores correctas. `test_server_inference` conserva 3 fallos, iguales
+en la versión anterior. Sin prueba desde WhatsApp. Detalle en
+[OWNER_COMPUTE_MODE](runtime/docs/OWNER_COMPUTE_MODE.md).
+
 ## Modo RTX por orden del propietario · 2026-12-21
 
 Desplegado desde rama aislada sobre el código verificado en CT101.
