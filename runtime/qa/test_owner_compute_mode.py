@@ -103,11 +103,26 @@ class OwnerComputeModeTests(unittest.TestCase):
             request = pc_gpu_payload({'messages': [
                 {'role': 'system', 'content': '\n'.join(files.values())},
                 {'role': 'user', 'content': '¿Qué tal estás hoy?'}, self.CARRIER],
-                'tools': [{'type': 'function', 'function': {'name': 'x', 'description': 'z' * 9000}}]},
+                'tools': [{'type': 'function', 'function': {'name': 'x', 'description': 'z' * 40000}}]},
                 Path(directory))
             self.assertNotIn('tools', request)
             self.assertEqual([m['content'] for m in request['messages'][1:]],
                              ['¿Qué tal estás hoy?', self.CARRIER['content']])
+
+    def test_short_turn_that_fits_keeps_tools_and_history(self):
+        with TemporaryDirectory() as directory:
+            files = {'AGENTS.md': 'Permisos y herramientas.', 'SOUL.md': 'Serena.',
+                     'IDENTITY.md': 'Eres Karen.', 'USER.md': 'Usuario: Dayve.'}
+            for name, content in files.items():
+                (Path(directory) / name).write_text(content, encoding='utf-8')
+            tools = [{'type': 'function', 'function': {'name': 'agenda'}}]
+            messages = [{'role': 'system', 'content': '\n'.join(files.values())},
+                        {'role': 'user', 'content': 'Quiero una app de gastos.'},
+                        {'role': 'assistant', 'content': 'Buena idea.'},
+                        {'role': 'user', 'content': '¿Qué te dije que quería?'}, self.CARRIER]
+            request = pc_gpu_payload({'messages': messages, 'tools': tools}, Path(directory))
+            self.assertEqual(request['messages'], messages)
+            self.assertEqual(request['tools'], tools)
 
     def test_quoted_or_isolated_gateway_markers_stay_ordinary_text(self):
         quoted = {'role': 'user', 'content': '¿Qué es <<<BEGIN_OPENCLAW_INTERNAL_CONTEXT>>>?'}
@@ -134,7 +149,7 @@ class OwnerComputeModeTests(unittest.TestCase):
             request = pc_gpu_payload({'messages': [{'role': 'system', 'content': system},
                                                   {'role': 'user', 'content': '¿Qué tal estás hoy?'}],
                                       'tools': [{'type': 'function', 'function':
-                                                 {'name': 'herramienta', 'description': 'z' * 30000}}]},
+                                                 {'name': 'herramienta', 'description': 'z' * 40000}}]},
                                      workspace)
             self.assertEqual(len(request['messages']), 2)
             self.assertNotIn('tools', request)
@@ -158,7 +173,7 @@ class OwnerComputeModeTests(unittest.TestCase):
             messages.append({'role': 'user', 'content': '¿Qué tal estás hoy?'})
             request = pc_gpu_payload({'messages': messages,
                                       'tools': [{'type': 'function', 'function':
-                                                 {'name': 'tool', 'description': 'z' * 30000}}]},
+                                                 {'name': 'tool', 'description': 'z' * 40000}}]},
                                      workspace)
             self.assertEqual(request['messages'][-1]['content'], '¿Qué tal estás hoy?')
             self.assertNotIn('tools', request)
@@ -178,7 +193,7 @@ class OwnerComputeModeTests(unittest.TestCase):
                 {'role': 'system', 'content': files['IDENTITY.md'] + '\n' + files['USER.md']},
                 {'role': 'user', 'content': 'Me sale este aviso: ' + error_text}],
                 'tools': [{'type': 'function', 'function':
-                           {'name': 'consulta', 'description': 'z' * 30000}}],
+                           {'name': 'consulta', 'description': 'z' * 40000}}],
                 'format': {'type': 'json'}, 'tool_choice': 'required'}, workspace)
             self.assertNotIn('tools', request)
             self.assertIn('/karen auto', request['messages'][-1]['content'])
@@ -197,7 +212,7 @@ class OwnerComputeModeTests(unittest.TestCase):
                                                   {'role': 'system', 'content': 'Gateway runtime and tools.'},
                                                   {'role': 'user', 'content': notice}],
                                       'tools': [{'type': 'function', 'function':
-                                                 {'name': 'consulta', 'description': 'z' * 30000}}]},
+                                                 {'name': 'consulta', 'description': 'z' * 40000}}]},
                                      workspace)
             self.assertNotIn('tools', request)
             self.assertEqual(request['messages'][-1]['content'], notice)

@@ -88,7 +88,11 @@ def pc_gpu_payload(payload, workspace=None):
     if carriers and messages[-1].get('role') != 'user':
         messages, carriers = messages + carriers, []
     value['messages'] = messages
-    if workspace is not None and messages and messages[-1].get('role') == 'user':
+    # The light profile drops tools and history. Use it only when the complete
+    # request does not fit, not for every short message.
+    oversized = (len(json.dumps(payload, ensure_ascii=False, separators=(',', ':')))
+                 > COMPACT_GPU_HISTORY_AT_CHARS)
+    if oversized and workspace is not None and messages and messages[-1].get('role') == 'user':
         # Old WhatsApp tool exchanges can prevent the regular classifier from
         # recognizing a self-contained short request. Classify only the latest
         # turn; the reviewed profile itself rejects requests needing context.
