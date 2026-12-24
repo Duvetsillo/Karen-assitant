@@ -8,14 +8,19 @@ resultados con similitud de 0,45 o más cuyo hash coincide con la nota actual de
 local; las versiones viejas se descartan. Si Hindsight no responde en 1,5 s, Karen sigue
 sin él y lo reintenta pasado un minuto.
 
-**Sincronización, instalada y apagada.** `karen-hindsight-sync.timer` ejecutará una ronda
-cada cinco minutos: sube notas nuevas o cambiadas, las verifica por hash y borra la
-versión anterior. No escribe en Obsidian. Se detiene sin borrar nada si faltan de golpe
-más de 25 notas y del 10 %. Estado en `/var/lib/hindsight-migration/sync-status.json`.
-Para activarla faltan la identidad `obsidian-sync` en la pasarela, su clave en
-`/etc/karen-hindsight/sync.key` y desplegar `gateway.py` y `bulk_gateway.py`.
+**Sincronización, activa.** `karen-hindsight-sync.timer` ejecuta una ronda cada cinco
+minutos: sube notas nuevas o cambiadas, las verifica por hash y borra la versión
+anterior. No escribe en Obsidian. Se detiene sin borrar nada si faltan de golpe más de
+25 notas y del 10 %. Estado en `/var/lib/hindsight-migration/sync-status.json`.
+No detecta cambios hechos a mano en el banco `obsidian`.
 
-Ensayo en seco: 699 notas válidas, 183 por subir y 26 versiones viejas por borrar.
+La identidad `obsidian-sync` solo lee, sube y borra en ese banco; el usuario autorizó
+su clave permanente (`/etc/karen-hindsight/sync.key`). Para retirarla: deshabilitar el
+timer, quitarla de `gateway-keys.json` y reiniciar la pasarela.
+
+Primera ronda: 184 subidas, 26 versiones viejas borradas, 0 fallos, 700 notas en 375 s.
+Respaldos en el servidor Docker: `backups/20261224T165048Z.dump` y
+`backups/sync-20261224T165052Z`.
 
 ## Estado — 2026-12-12
 

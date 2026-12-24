@@ -1,5 +1,11 @@
 # Karen — repositorio e integración del runtime
 
+## Hindsight combinado y sincronizado · 2026-12-24
+
+Hindsight se actualiza desde Obsidian cada cinco minutos y Karen lo consulta por
+significado en modo GPU. Primera ronda: 700 notas, 0 fallos.
+Detalle en [HINDSIGHT](runtime/docs/HINDSIGHT.md).
+
 ## Obsidian y memoria en cada turno · 2026-12-24
 
 Desplegado en CT101 para el modo GPU. Un solo índice reúne Obsidian y la memoria de
