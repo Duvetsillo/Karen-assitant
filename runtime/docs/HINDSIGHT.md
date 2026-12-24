@@ -1,6 +1,23 @@
 # Hindsight — estado verificado y operación
 
-## Estado actual — 2026-12-12
+## Lectura en el chat y sincronización — 2026-12-24
+
+**Lectura, desplegada.** En modo GPU, cada mensaje con tema consulta también el banco
+`obsidian` con la clave de lectura de Karen (`96-hindsight-recall.conf`). Solo se usan
+resultados con similitud de 0,45 o más cuyo hash coincide con la nota actual del índice
+local; las versiones viejas se descartan. Si Hindsight no responde en 1,5 s, Karen sigue
+sin él y lo reintenta pasado un minuto.
+
+**Sincronización, instalada y apagada.** `karen-hindsight-sync.timer` ejecutará una ronda
+cada cinco minutos: sube notas nuevas o cambiadas, las verifica por hash y borra la
+versión anterior. No escribe en Obsidian. Se detiene sin borrar nada si faltan de golpe
+más de 25 notas y del 10 %. Estado en `/var/lib/hindsight-migration/sync-status.json`.
+Para activarla faltan la identidad `obsidian-sync` en la pasarela, su clave en
+`/etc/karen-hindsight/sync.key` y desplegar `gateway.py` y `bulk_gateway.py`.
+
+Ensayo en seco: 699 notas válidas, 183 por subir y 26 versiones viejas por borrar.
+
+## Estado — 2026-12-12
 
 Hindsight 1.3.2 funciona en sombra, con PostgreSQL pg17/pgvector y embeddings
 multilingües CPU. No reemplaza MemoryStore, OpenClaw, las conversaciones Mindspace ni

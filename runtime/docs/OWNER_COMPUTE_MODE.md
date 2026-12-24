@@ -92,7 +92,7 @@ La búsqueda es por palabras, no por significado. Un turno sin tema conocido no
 añade nada. Las preguntas sobre proyectos incluyen el registro completo y nombrar
 un proyecto añade su ficha. Los turnos automáticos no se modifican. La ruta CPU
 mantiene su consulta anterior, que solo se activa con palabras como «obsidian».
-Hindsight no participa: conserva una copia del 2026-12-12.
+Hindsight añade hasta dos notas halladas por significado; véase [HINDSIGHT](HINDSIGHT.md).
 
 Respaldo: `/var/lib/karen/backups/vault-context-20261224T161937Z`.
 
