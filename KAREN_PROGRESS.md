@@ -5,7 +5,9 @@
 Desplegado en CT101. El modo `gpu` continúa en la CPU local si el PC no responde,
 el contexto no cabe o la inferencia falla. 19 pruebas de modo de cómputo y 15 de
 cola e instaladores correctas. `test_server_inference` conserva 3 fallos, iguales
-en la versión anterior. Sin prueba desde WhatsApp. Detalle en
+en la versión anterior. El contexto de GPU subió de 4096 a 16384 porque un turno
+real de WhatsApp fue rechazado y tardó 177 s en CPU. Falta confirmar un turno
+de WhatsApp por la RTX tras el ajuste. Detalle en
 [OWNER_COMPUTE_MODE](runtime/docs/OWNER_COMPUTE_MODE.md).
 
 ## Modo RTX por orden del propietario · 2026-12-21

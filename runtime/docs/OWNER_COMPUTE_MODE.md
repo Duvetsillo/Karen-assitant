@@ -13,12 +13,12 @@ la inferencia por proxy volvió a responder. No se instaló ni cambió ningún m
 - `/karen cpu`: fuerza la ruta local de CT101 con `num_gpu: 0`.
 - `/karen gpu`: una petición a `KAREN_PC_OLLAMA_URL`, por defecto
   `http://192.168.100.184:11434/api/chat`, con Qwen 3.5 4B, `think:false`,
-  `keep_alive:"10m"` y contexto de 4096. Si la GPU no puede responder, la
+  `keep_alive:"10m"` y contexto de 16384. Si la GPU no puede responder, la
   petición continúa en la CPU de CT101 (véase «Paso automático a CPU»). Para
   perfiles breves ya revisados, reutiliza el prompt ligero existente de Karen,
   sin herramientas. En tareas que requieren herramientas conserva sus schemas
   y reduce historial antiguo. El límite HTTP no sustituye el límite real de
-  tokens: Ollama decide si la entrada cabe en contexto 4096 y, si no cabe, la
+  tokens: Ollama decide si la entrada cabe en contexto 16384 y, si no cabe, la
   petición pasa a CPU. El aviso conocido de overflow, cuando se pega como
   consulta de texto sin pedir una acción, usa el perfil resumido revisado; el
   turno original se restaura íntegro y una petición con acción conserva sus
@@ -53,6 +53,13 @@ Karen no avisa del cambio en el chat. Queda en el log de `karen-inference` como
 Mediciones en CT101 con una instancia temporal del proxy: con una dirección de PC
 sin equipo respondió en 10,9 s; con unos 20.000 caracteres de entrada respondió
 en 99,2 s. El tiempo de espera del gateway no se probó con esa duración.
+
+El límite inicial de 4096 rechazaba los turnos reales de WhatsApp: el del
+2026-12-24 a las 11:50 tenía 21.185 caracteres, pasó a CPU y tardó 177 s. Con
+16384, el modelo ocupa 3.550.509.792 bytes, todos en VRAM. Una petición por el
+proxy de producción con 5.405 tokens y 12 herramientas sintéticas respondió por
+la RTX en 3,77 s. Respaldo previo a ese ajuste:
+`/var/lib/karen/backups/gpu-context-20261224T160029Z`.
 
 Despliegue solo de `server_inference_proxy.py`, con reinicio de `karen-inference`.
 Respaldo: `/var/lib/karen/backups/gpu-fallback-20261224T154514Z`.
