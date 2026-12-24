@@ -63,6 +63,21 @@ class KnowledgeTests(unittest.TestCase):
             self.assertEqual([r['path'] for r in index.recall('¿cómo tengo AdGuard?')], ['Red.md'])
             self.assertEqual(index.refresh()['changed'], 0)
 
+    def test_weekly_vault_copy_replaces_the_identical_memory_note(self):
+        with tempfile.TemporaryDirectory() as directory:
+            index = self.combined(directory)
+            original = Path(directory) / 'workspace/MEMORY.md'
+            copy = Path(directory) / 'vault/Copia/MEMORY.md'
+            copy.parent.mkdir()
+            copy.write_bytes(original.read_bytes())
+            index.refresh()
+            self.assertEqual([r['path'] for r in index.recall('jardinería')], ['Copia/MEMORY.md'])
+            original.write_text('# Preferencias\nLa jardinería ahora se riega por la noche y sin automatismos.',
+                                encoding='utf-8')
+            index.refresh()
+            self.assertEqual({r['path'] for r in index.recall('jardinería')},
+                             {'Copia/MEMORY.md', 'Memoria de Karen/MEMORY.md'})
+
     def test_chat_without_a_known_topic_adds_nothing(self):
         with tempfile.TemporaryDirectory() as directory:
             index = self.combined(directory)

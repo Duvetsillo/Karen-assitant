@@ -166,7 +166,7 @@ class VaultIndex:
         started = time.monotonic()
         changed = removed = skipped = 0
         with self.lock, closing(self.connect()) as db, db:
-            seen = set()
+            seen, copies = set(), set()
             version = db.execute("SELECT value FROM settings WHERE key='parser_version'").fetchone()
             rebuild = not version or version[0] != '2'
             for path, relative in self.candidates():
@@ -186,6 +186,11 @@ class VaultIndex:
                     if SENSITIVE_TEXT.search(text):
                         skipped += 1
                         continue
+                    # The PC copies Karen's memory into the vault every week. Index
+                    # an identical note once, under its vault path.
+                    if relative.startswith(MEMORY_PREFIX) and digest in copies:
+                        continue
+                    copies.add(digest)
                     seen.add(relative)
                     previous = db.execute('SELECT digest FROM notes WHERE path=?', (relative,)).fetchone()
                     modified = path.stat().st_mtime
