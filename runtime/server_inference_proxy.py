@@ -81,6 +81,24 @@ def user_turns(messages):
             and not is_gateway_context(message)]
 
 
+def written_text(content):
+    """Return what the user wrote, without the block karen-pre-recall prepends."""
+    text = intent_text(content, preserve=True)
+    if text.startswith('Recuerdos recuperados del índice local. '):
+        start = text.find('\n') + 1
+        try:
+            _, end = json.JSONDecoder().raw_decode(text, start)
+        except ValueError:
+            return text
+        rest = text[end:]
+    elif text.startswith(('La búsqueda local no recuperó recuerdos pertinentes. ',
+                          'La recuperación de memoria falló o quedó incompleta. ')):
+        rest = text[text.find('\n'):] if '\n' in text else ''
+    else:
+        return text
+    return intent_text(rest, preserve=True) if rest.startswith('\n\n') else text
+
+
 def with_memory_request(payload):
     """Narrow an explicit "remember this" turn to the append-only memory tool.
 
@@ -94,7 +112,8 @@ def with_memory_request(payload):
     turns = user_turns(messages)
     if not tools or not turns:
         return None
-    text = normalized(intent_text(messages[turns[-1]]['content'], preserve=True))
+    written = written_text(messages[turns[-1]]['content'])
+    text = normalized(written)
     if len(text) > 1500 or text.endswith('?') or not SAVE_REQUEST.match(text):
         return None
     # Recent turns stay, because "anota eso" refers to them.
@@ -103,7 +122,7 @@ def with_memory_request(payload):
             if message.get('role') == 'system' or (index >= start and not is_gateway_context(message))]
     answered = any(message.get('role') == 'tool' for message in messages[turns[-1]:])
     turn = kept[user_turns(kept)[-1]]
-    turn['content'] += '\n\n' + (
+    turn['content'] = written + '\n\n' + (
         '[memory_note ya respondió. Si indica saved=true, confirma en una frase corta qué guardaste. '
         'Si indica un error, di que no se guardó y el motivo.]' if answered else
         '[Dayver pide guardar un recuerdo. Llama ahora a memory_note con una sola frase completa, en tercera '
@@ -124,10 +143,10 @@ def with_vault_context(payload, vault):
     if vault is None or not turns:
         return payload, 0
     turn = messages[turns[-1]]
-    text = intent_text(turn['content'], preserve=True)
+    text = written_text(turn['content'])
     if len(text) > 1500 or text.startswith(('[cron:', '<<<', 'System:')) or 'HEARTBEAT' in text:
         return payload, 0
-    previous = intent_text(messages[turns[-2]]['content'], preserve=True)[:1500] if len(turns) > 1 else ''
+    previous = written_text(messages[turns[-2]]['content'])[:1500] if len(turns) > 1 else ''
     if SMALL_TALK.match(normalized(text)):
         previous = ''  # A greeting does not continue the previous topic.
     try:
