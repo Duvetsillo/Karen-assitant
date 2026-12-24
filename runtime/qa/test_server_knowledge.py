@@ -89,7 +89,7 @@ class KnowledgeTests(unittest.TestCase):
     def test_chat_without_a_known_topic_adds_nothing(self):
         with tempfile.TemporaryDirectory() as directory:
             index = self.combined(directory)
-            for text in ('hola karen', '¿todo bien?', 'quiero empezar un proyecto nuevo', 'capital de Francia'):
+            for text in ('hola karen', 'hola karen, que tal?', '¿todo bien?', 'quiero empezar un proyecto nuevo', 'capital de Francia'):
                 self.assertEqual(index.context_for(text), ('', 0))
 
     def test_context_names_projects_and_marks_notes_as_data(self):

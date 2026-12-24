@@ -49,7 +49,7 @@ CHAT_STOP = STOP | set(normalized(
     'nuevo nueva empezar resume resumen resumir frase frases breve lista favor cosa cosas sea sin sus tus mio mia '
     'desde hasta entre tambien solo segun hablame acerca trata tema temas informacion info estado actual ultimo '
     'ultima ultimos ultimas usar uso usa usando seguir sigue vamos hicimos decidimos tuvo paso pasó problema '
-    'problemas estaban hiciste').split())
+    'problemas estaban hiciste tal tales').split())
 PROJECT_QUESTION = re.compile(r'\b(proyectos|pendientes?|trabajando|obsidian|vault|boveda|mis notas)\b')
 
 

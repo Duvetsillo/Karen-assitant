@@ -28,9 +28,12 @@ test('a note is one plain line', () => {
 });
 
 test('rejects credentials, card numbers and invalid sizes', () => {
-  for (const text of ['La contraseña del wifi es abc12345', 'password: abcd', 'token=abcdef', 'Tarjeta 4111 1111 1111 1111',
+  for (const text of ['La contraseña del wifi es abc12345', 'password: abcd', 'Dayver indicó que la clave de prueba del wifi era Sintetica-4821.',
+    'El 24 de diciembre, Sintetica-4821 quedó como contraseña del wifi', 'La clave fue caballo batería grapa',
+    'Usa el PIN 4821 en la puerta', 'El código de la alarma: gato', 'token=abcdef', 'Tarjeta 4111 1111 1111 1111',
     'ghp_abcdefghijklmnopqrstu', 'hola', 'x'.repeat(401), 7, null]) assert.throws(() => clean(text));
-  assert.ok(clean('Dayver quiere cambiar la contraseña del router este mes'));
+  for (const text of ['Dayver quiere cambiar la contraseña del router este mes', 'Decidió guardar sus claves en Vaultwarden en 2026',
+    'Su reunión es el 24 de diciembre a las 15:30', 'Usa Proxmox en 192.168.100.242']) assert.ok(clean(text), text);
 });
 
 test('stops at the daily limit', async t => {

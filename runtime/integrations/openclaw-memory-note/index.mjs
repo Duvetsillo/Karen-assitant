@@ -6,9 +6,18 @@ const FOLDER = '/var/lib/karen/workspace/memory';
 const MAX_TEXT = 400, MAX_FILE = 16 * 1024, MAX_ENTRIES = 40;
 const SECRET = new RegExp([
   '-----BEGIN', '\\b(?:sk-|gh[pousr]_|github_pat_)[A-Za-z0-9_-]{15,}', '\\bAKIA[0-9A-Z]{16}\\b', 'bearer\\s+\\S{12,}',
-  '\\b(?:password|passwd|contrase[nñ]a|clave|token|secret|api[ _-]?key|pin)\\b[^.\\n]{0,24}?(?:[:=]|\\bes\\b|\\bis\\b)\\s*\\S+',
   '\\b(?:\\d[ -]?){13,19}\\b',
 ].join('|'), 'i');
+const CREDENTIAL = /(?<!\p{L})(?:passwords?|passwd|passphrase|contrase[nñ]as?|claves?|tokens?|secretos?|secrets?|api[ _-]?keys?|pin|c[oó]digos?|credencial(?:es)?)(?!\p{L})/iu;
+
+// The model rewords what it saves, so look for a value anywhere in the line.
+function mayRevealCredential(line) {
+  if (SECRET.test(line)) return true;
+  const word = CREDENTIAL.exec(line);
+  if (!word) return false;
+  if (/[:=]|(?<!\p{L})(?:es|era|fue|ser[aá]|son|is|was)(?!\p{L})/iu.test(line.slice(word.index))) return true;
+  return line.split(/[\s,;()"']+/).some(part => /\d/.test(part) && !/^(?:\d{1,2}|(?:19|20)\d\d)[.:]?$/.test(part));
+}
 
 export function clean(text) {
   if (typeof text !== 'string') throw new Error('Invalid note');
@@ -16,7 +25,7 @@ export function clean(text) {
   const line = text.normalize('NFC').replace(/[\p{Cc}\p{Cf}\u2028\u2029]+/gu, ' ').replace(/[<>`[\]]/g, '')
     .replace(/\s+/g, ' ').trim().replace(/^[-#*>\s]+/, '');
   if (line.length < 5 || line.length > MAX_TEXT) throw new Error('Invalid note length');
-  if (SECRET.test(line)) throw new Error('Possible credential; not saved');
+  if (mayRevealCredential(line)) throw new Error('Possible credential; not saved');
   return line;
 }
 
