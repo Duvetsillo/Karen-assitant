@@ -33,6 +33,9 @@ class GPUUnavailable(Exception):
 
 COMPACT_GPU_HISTORY_AT_CHARS = 12000
 MAX_GPU_REQUEST_CHARS = 65536
+# A PC that is off, asleep or filtered must not delay the CT101 fallback.
+GPU_CONNECT_TIMEOUT_SECONDS = 3
+GPU_READ_TIMEOUT_SECONDS = 90
 
 
 def is_context_notice_only(text):
@@ -138,7 +141,16 @@ class ClientAwareHTTPHandler(urllib.request.HTTPHandler):
 
         class Connection(http.client.HTTPConnection):
             def connect(connection):
-                super().connect()
+                connect_timeout = getattr(request, 'connect_timeout', None)
+                if connect_timeout is None:
+                    super().connect()
+                else:
+                    read_timeout, connection.timeout = connection.timeout, connect_timeout
+                    try:
+                        super().connect()
+                    finally:
+                        connection.timeout = read_timeout
+                    connection.sock.settimeout(read_timeout)
                 upstream = connection.sock.dup()
 
                 def monitor():
@@ -297,7 +309,7 @@ class Handler(BaseHTTPRequestHandler):
         except (OSError, ValueError):
             self.respond(503, {'error': 'ollama_unavailable'})
 
-    def owner_gpu_request(self, payload, trace):
+    def owner_gpu_request(self, payload, trace, client_cancelled):
         body = json.dumps(pc_gpu_payload(payload, self.server.workspace), allow_nan=False).encode()
         trace.calls = 1
         trace.prompt_chars = sum(len(message.get('content', '')) for message in payload['messages']
@@ -305,14 +317,14 @@ class Handler(BaseHTTPRequestHandler):
         request = urllib.request.Request(self.server.pc_ollama_url + '/api/chat', data=body,
             headers={'Content-Type': 'application/json'})
         client_done = threading.Event()
-        client_cancelled = threading.Event()
+        request.connect_timeout = GPU_CONNECT_TIMEOUT_SECONDS
         request.client_socket, request.client_done, request.client_cancelled = (
             self.connection, client_done, client_cancelled)
         final = None
         first_text = None
         with trace.stage('upstream'):
             try:
-                with self.server.opener.open(request, timeout=240) as response:
+                with self.server.opener.open(request, timeout=GPU_READ_TIMEOUT_SECONDS) as response:
                     if response.status != 200:
                         raise GPUUnavailable('pc_status')
                     size = 0
@@ -336,6 +348,7 @@ class Handler(BaseHTTPRequestHandler):
                             frames.append((json.dumps(frame, ensure_ascii=False) + '\n').encode())
                         if final is None:
                             raise GPUUnavailable('pc_incomplete_stream')
+                        self.gpu_reply_started = True
                         with trace.stage('send'):
                             self.send_response(200)
                             self.send_header('Content-Type', 'application/x-ndjson')
@@ -352,6 +365,7 @@ class Handler(BaseHTTPRequestHandler):
                         if not isinstance(final, dict) or final.get('done') is not True or final.get('error'):
                             raise GPUUnavailable('pc_inference_failed')
                         first_text = round((time.monotonic() - trace.started) * 1000, 3)
+                        self.gpu_reply_started = True
                         with trace.stage('send'):
                             self.respond(200, final)
             except urllib.error.HTTPError as error:
@@ -367,6 +381,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise GPUUnavailable(detail) from error
             except (OSError, ValueError, TypeError, urllib.error.URLError) as error:
                 raise GPUUnavailable('pc_unavailable') from error
+            finally:
+                client_done.set()
         trace.model_ttft_ms = first_text
         self.server.neural.emit(trace.request_id, 'generating', 'qwen3.5:4b')
         return final, first_text
@@ -447,6 +463,8 @@ class Handler(BaseHTTPRequestHandler):
         client_done = threading.Event()
         client_cancelled = threading.Event()
         compact, cache_key = None, None
+        gpu_elapsed = 0
+        self.gpu_reply_started = False
         self.server.neural.emit(trace.request_id, 'routing')
         try:
             if trace.compute_mode == 'gpu':
@@ -457,10 +475,21 @@ class Handler(BaseHTTPRequestHandler):
                     lease.__enter__()
                 try:
                     trace.backend = 'pc-gpu'
-                    final, ttft = self.owner_gpu_request(payload, trace)
+                    final, ttft = self.owner_gpu_request(payload, trace, client_cancelled)
+                    return
+                except GPUUnavailable as exc:
+                    # Never answer twice, nor spend CPU on a client that left.
+                    if self.gpu_reply_started or client_cancelled.is_set():
+                        raise ConnectionResetError('Client left GPU inference') from exc
+                    gpu_elapsed = time.monotonic() - trace.started
+                    print(json.dumps({'kind': 'gpu_fallback', 'request_id': trace.request_id,
+                                      'reason': str(exc)}), flush=True)
                 finally:
                     lease.__exit__(None, None, None)
-                return
+                # Continue on the reviewed CT101 route with the original payload.
+                trace.backend, trace.fallback = 'server-cpu', True
+                trace.calls, trace.prompt_chars = 0, 0
+                self.server.neural.emit(trace.request_id, 'routing', None, 'fallback')
             with trace.stage('routing'):
                 memory = available_memory() if self.server.fast_enabled else None
                 fast = self.server.fast_enabled and memory is not None and memory >= 8 * 1024**3
@@ -476,6 +505,9 @@ class Handler(BaseHTTPRequestHandler):
                                  instant_greetings=self.server.instant_greetings)
                 if decision.reason in {'quality_preserving_default', 'requires_tools', 'tool_continuation'}:
                     decision = replace(decision, timeout=min(decision.timeout, 180))
+                if gpu_elapsed:
+                    # Deadlines count from the request start; keep the full CPU budget.
+                    decision = replace(decision, timeout=decision.timeout + gpu_elapsed)
             if decision.reply is not None:
                 reply = decision.reply
                 if decision.reason == 'exact_greeting':
@@ -762,41 +794,6 @@ class Handler(BaseHTTPRequestHandler):
                 lease.__exit__(None, None, None)
         except (BrokenPipeError, ConnectionResetError):
             error = 'client'
-        except GPUUnavailable as exc:
-            error = 'gpu_unavailable'
-            if not headers_sent:
-                reason = str(exc)
-                if reason == 'pc_unavailable':
-                    message = ('No pude conectar con el Ollama RTX del PC. No cambié a CPU. '
-                               'Puedes usar /karen auto para continuar en CT101.')
-                elif reason == 'pc_context_too_large':
-                    message = ('La conversación todavía excede el contexto disponible de la RTX '
-                               'después de conservar el turno reciente. Prueba iniciar un chat nuevo '
-                               'o usa /karen auto.')
-                elif reason == 'pc_context_limit':
-                    message = ('La petición supera el contexto 4096 de Qwen 4B en la RTX. '
-                               'No cambié a CPU; usa /karen auto para que CT101 la procese.')
-                elif reason == 'pc_model_missing':
-                    message = ('Qwen 3.5 4B no está disponible en el Ollama del PC. '
-                               'No cambié a CPU; usa /karen auto para continuar en CT101.')
-                else:
-                    message = ('Ollama RTX del PC rechazó la solicitud (' + reason + '). '
-                               'No cambié a CPU; usa /karen auto si quieres continuar en CT101.')
-                result = {'model': decision.model,
-                          'message': {'role': 'assistant', 'content': message},
-                          'done': True, 'done_reason': 'stop', 'eval_count': 0,
-                          'prompt_eval_count': 0, 'total_duration': 0,
-                          'load_duration': 0, 'eval_duration': 0,
-                          'prompt_eval_duration': 0}
-                if payload.get('stream', True):
-                    data = (json.dumps(result, ensure_ascii=False) + '\n').encode()
-                    self.send_response(200)
-                    self.send_header('Content-Type', 'application/x-ndjson')
-                    self.send_header('Content-Length', str(len(data)))
-                    self.end_headers()
-                    self.wfile.write(data)
-                else:
-                    self.respond(200, result)
         except (OSError, ValueError, TypeError, TimeoutError, sqlite3.Error) as exc:
             error = 'client' if client_cancelled.is_set() else (
                 'timeout' if isinstance(exc, (TimeoutError, socket.timeout)) else 'upstream')

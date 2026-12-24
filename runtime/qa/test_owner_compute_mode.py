@@ -2,13 +2,18 @@ import http.client
 import io
 import json
 from pathlib import Path
+import socket
 from tempfile import TemporaryDirectory
-from threading import Thread
+from threading import Event, Thread
+import time
 import unittest
+import urllib.error
+import urllib.request
 from unittest.mock import patch
 
 from compute_mode import ComputeModeStore
-from server_inference_proxy import Proxy, pc_gpu_payload
+from server_inference_proxy import (ClientAwareHTTPHandler, GPU_CONNECT_TIMEOUT_SECONDS, Handler,
+                                    Proxy, pc_gpu_payload)
 
 
 class Response:
@@ -206,31 +211,146 @@ class OwnerComputeModeTests(unittest.TestCase):
                 proxy.shutdown()
                 thread.join(2)
 
-    def test_gpu_failure_is_explicit_and_never_calls_ct101_ollama(self):
+    def ask_in_gpu_mode(self, upstream):
+        """Send one turn in GPU mode; return status, body, upstream URLs/bodies and trace."""
+        calls, printed = [], []
+
+        def open_request(request, timeout=None):
+            calls.append((request.full_url, json.loads(request.data)))
+            return upstream(request)
+
         with TemporaryDirectory() as directory, Proxy(
                 ('127.0.0.1', 0), 'p' * 40, compute_mode_path=Path(directory) / 'mode.json') as proxy:
             proxy.compute_mode.set('gpu')
+            proxy.catalog = {'qwen3.5:9b', 'qwen3.5:4b', 'qwen3.5:2b'}
+            proxy.catalog_until = float('inf')
             thread = Thread(target=proxy.serve_forever, daemon=True)
             thread.start()
             try:
-                with patch.object(proxy.opener, 'open', side_effect=OSError('unavailable')) as upstream, \
-                        patch('builtins.print'):
-                    client = http.client.HTTPConnection('127.0.0.1', proxy.server_port, timeout=3)
+                with patch.object(proxy.opener, 'open', side_effect=open_request), \
+                        patch('builtins.print', side_effect=lambda text, **_: printed.append(json.loads(text))):
+                    client = http.client.HTTPConnection('127.0.0.1', proxy.server_port, timeout=5)
                     try:
                         client.request('POST', '/api/chat', json.dumps({'model': 'qwen3.5:4b',
-                            'stream': False, 'messages': [{'role': 'user', 'content': 'consulta'}]}),
+                            'stream': False, 'messages': [
+                                {'role': 'system', 'content': 'Identidad y permisos.'},
+                                {'role': 'user', 'content': 'Analiza este problema técnico.'}]}),
                             {'Authorization': 'Bearer ' + 'p' * 40})
                         with client.getresponse() as response:
-                            self.assertEqual(response.status, 200)
-                            self.assertIn('No pude conectar', json.load(response)['message']['content'])
+                            status, body = response.status, response.read()
                     finally:
                         client.close()
-                    upstream.assert_called_once()
-                    self.assertEqual(upstream.call_args.args[0].full_url,
-                                     'http://192.168.100.184:11434/api/chat')
+                    # The report is printed after the reply is sent.
+                    deadline = time.monotonic() + 3
+                    while not any('total_ms' in row for row in printed) and time.monotonic() < deadline:
+                        time.sleep(.01)
             finally:
                 proxy.shutdown()
                 thread.join(2)
+        return status, body, calls, printed
+
+    def assert_cpu_fallback(self, outcome, reason):
+        status, body, calls, printed = outcome
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)['message']['content'], 'Local.')
+        self.assertEqual([url for url, _ in calls], ['http://192.168.100.184:11434/api/chat',
+                                                     'http://127.0.0.1:11434/api/chat'])
+        self.assertEqual(calls[1][1]['options']['num_gpu'], 0)
+        self.assertEqual(len(calls[1][1]['messages']), 2)
+        self.assertEqual([row['reason'] for row in printed if row.get('kind') == 'gpu_fallback'], [reason])
+        report = next(row for row in printed if 'total_ms' in row)
+        self.assertTrue(report['fallback'])
+        self.assertEqual(report['backend'], 'server-cpu')
+        self.assertEqual(report['mode'], 'gpu')
+        self.assertNotIn('error', report)
+
+    @staticmethod
+    def upstream(gpu):
+        local = {'model': 'qwen3.5:4b', 'done': True, 'done_reason': 'stop',
+                 'message': {'role': 'assistant', 'content': 'Local.'}}
+
+        def open_request(request):
+            if request.full_url.startswith('http://127.0.0.1:'):
+                return Response(local)
+            if isinstance(gpu, Exception):
+                raise gpu
+            return Response(gpu)
+        return open_request
+
+    def test_unreachable_pc_falls_back_to_ct101_cpu(self):
+        self.assert_cpu_fallback(self.ask_in_gpu_mode(
+            self.upstream(urllib.error.URLError(OSError('no route')))), 'pc_unavailable')
+
+    def test_context_limit_falls_back_to_ct101_cpu(self):
+        error = urllib.error.HTTPError('http://192.168.100.184:11434/api/chat', 400, 'bad', {},
+                                       io.BytesIO(b'{"error":"prompt exceeds context length"}'))
+        self.assert_cpu_fallback(self.ask_in_gpu_mode(self.upstream(error)), 'pc_context_limit')
+
+    def test_failed_gpu_inference_falls_back_to_ct101_cpu(self):
+        self.assert_cpu_fallback(self.ask_in_gpu_mode(self.upstream({'error': 'gpu crashed'})),
+                                 'pc_inference_failed')
+
+    def test_gpu_success_never_calls_ct101_ollama(self):
+        result = {'model': 'qwen3.5:4b', 'done': True, 'done_reason': 'stop',
+                  'message': {'role': 'assistant', 'content': 'RTX.'}}
+        status, body, calls, printed = self.ask_in_gpu_mode(self.upstream(result))
+        self.assertEqual((status, json.loads(body)), (200, result))
+        self.assertEqual(len(calls), 1)
+        report = next(row for row in printed if 'total_ms' in row)
+        self.assertFalse(report['fallback'])
+        self.assertEqual(report['backend'], 'pc-gpu')
+
+    def test_failure_while_sending_gpu_reply_never_answers_twice(self):
+        result = {'model': 'qwen3.5:4b', 'done': True,
+                  'message': {'role': 'assistant', 'content': 'RTX.'}}
+        with patch.object(Handler, 'respond', side_effect=BrokenPipeError('client left')):
+            with self.assertRaises((http.client.HTTPException, OSError)):
+                self.ask_in_gpu_mode(self.upstream(result))
+
+    def test_cancelled_client_never_starts_cpu_inference(self):
+        calls = []
+
+        def cancelled(request):
+            calls.append(request.full_url)
+            request.client_cancelled.set()
+            raise OSError('socket shut down')
+        with self.assertRaises((http.client.HTTPException, OSError)):
+            self.ask_in_gpu_mode(cancelled)
+        self.assertEqual(calls, ['http://192.168.100.184:11434/api/chat'])
+
+    def test_connect_timeout_is_short_and_read_timeout_is_restored(self):
+        seen = {}
+        with socket.create_server(('127.0.0.1', 0)) as listener:
+            original = http.client.HTTPConnection.connect
+
+            def connect(connection):
+                seen['connect'] = connection.timeout
+                original(connection)
+
+            def reply():
+                peer, _ = listener.accept()
+                with peer:
+                    peer.recv(65536)
+                    peer.sendall(b'HTTP/1.0 200 OK\r\nContent-Length: 2\r\n\r\n{}')
+            Thread(target=reply, daemon=True).start()
+            client, other = socket.socketpair()
+            done = Event()
+            with client, other, patch.object(http.client.HTTPConnection, 'connect', connect):
+                request = urllib.request.Request('http://127.0.0.1:%d/' % listener.getsockname()[1])
+                request.client_socket, request.client_done = client, done
+                request.connect_timeout = GPU_CONNECT_TIMEOUT_SECONDS
+                opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), ClientAwareHTTPHandler())
+                set_timeout, timeouts = socket.socket.settimeout, []
+
+                def settimeout(sock, value):
+                    timeouts.append(value)
+                    set_timeout(sock, value)
+                with patch.object(socket.socket, 'settimeout', settimeout):
+                    with opener.open(request, timeout=42) as response:
+                        self.assertEqual(response.read(), b'{}')
+                done.set()
+                self.assertEqual(seen['connect'], GPU_CONNECT_TIMEOUT_SECONDS)
+                self.assertEqual(timeouts[:2], [GPU_CONNECT_TIMEOUT_SECONDS, 42])
 
     def test_auto_and_cpu_keep_the_local_num_gpu_zero_route(self):
         result = {'model': 'qwen3.5:9b', 'done': True, 'done_reason': 'stop',
