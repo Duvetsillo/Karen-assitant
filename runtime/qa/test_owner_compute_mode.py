@@ -41,12 +41,12 @@ class OwnerComputeModeTests(unittest.TestCase):
 
     def test_gpu_payload_pins_4b_and_removes_server_cpu_override(self):
         request = pc_gpu_payload({'model': 'qwen3.5:9b', 'think': True, 'keep_alive': 0,
-                                  'options': {'num_gpu': 0, 'num_ctx': 16384},
+                                  'options': {'num_gpu': 0, 'num_ctx': 2048},
                                   'messages': [{'role': 'user', 'content': 'prueba'}]})
         self.assertEqual(request['model'], 'qwen3.5:4b')
         self.assertFalse(request['think'])
         self.assertEqual(request['keep_alive'], '10m')
-        self.assertEqual(request['options']['num_ctx'], 4096)
+        self.assertEqual(request['options']['num_ctx'], 16384)
         self.assertNotIn('num_gpu', request)
         self.assertNotIn('num_gpu', request['options'])
 

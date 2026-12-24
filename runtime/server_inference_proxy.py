@@ -33,6 +33,9 @@ class GPUUnavailable(Exception):
 
 COMPACT_GPU_HISTORY_AT_CHARS = 12000
 MAX_GPU_REQUEST_CHARS = 65536
+# A real WhatsApp turn needs about 6K tokens. 16K matches the CT101 route and
+# keeps Qwen 3.5 4B fully in the 6 GB RTX 2060.
+GPU_CONTEXT_TOKENS = 16384
 # A PC that is off, asleep or filtered must not delay the CT101 fallback.
 GPU_CONNECT_TIMEOUT_SECONDS = 3
 GPU_READ_TIMEOUT_SECONDS = 90
@@ -62,7 +65,7 @@ def pc_gpu_payload(payload, workspace=None):
     value['keep_alive'] = '10m'
     options = dict(payload.get('options', {}))
     options.pop('num_gpu', None)
-    options['num_ctx'] = 4096
+    options['num_ctx'] = GPU_CONTEXT_TOKENS
     value.pop('num_gpu', None)
     value['options'] = options
 
@@ -468,7 +471,7 @@ class Handler(BaseHTTPRequestHandler):
         self.server.neural.emit(trace.request_id, 'routing')
         try:
             if trace.compute_mode == 'gpu':
-                decision = Decision(3, 'qwen3.5:4b', 'owner_gpu', context=4096, output=4096)
+                decision = Decision(3, 'qwen3.5:4b', 'owner_gpu', context=GPU_CONTEXT_TOKENS, output=4096)
                 with trace.stage('queue'):
                     lease = self.server.admission.lease(
                         priority=int(self.headers.get('X-Karen-Priority', '0')), timeout=30)
