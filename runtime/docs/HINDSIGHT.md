@@ -22,6 +22,19 @@ Primera ronda: 184 subidas, 26 versiones viejas borradas, 0 fallos, 700 notas en
 Respaldos en el servidor Docker: `backups/20261224T165048Z.dump` y
 `backups/sync-20261224T165052Z`.
 
+## Copia semanal de las notas de Karen en la PC
+
+La tarea de Windows «Karen - Copia semanal a Obsidian» se ejecuta los domingos a las
+10:00, o al volver a estar disponible la PC. Lee por SSH `MEMORY.md` y `memory/*.md` y copia lo nuevo o
+cambiado en `Karen Asistant/Memoria del servidor`. No borra, no sobrescribe ediciones
+del usuario y omite notas vacías o con posibles credenciales. No incluye
+`DREAMS.md` ni `memory/dreaming`, que son narrativa generada.
+
+Código en `deploy/desktop/mirror_karen_memory.py`, instalado en
+`C:\Tools\karen-memory-mirror`. Historial y versiones anteriores en
+`Documents\Respaldos\karen-memoria`. El índice de Karen guarda una sola vez las copias
+idénticas.
+
 ## Estado — 2026-12-12
 
 Hindsight 1.3.2 funciona en sombra, con PostgreSQL pg17/pgvector y embeddings
