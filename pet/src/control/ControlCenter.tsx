@@ -1,4 +1,4 @@
-import { ArrowUpRight, AudioLines, Bell, Brain, Database, Eye, Gauge, Layers, Music2, Palette, ShieldCheck, Sparkles, Workflow } from 'lucide-react';
+import { AlarmClock, ArrowUpRight, AudioLines, Bell, Brain, Database, Eye, Gauge, Layers, Music2, Palette, ShieldCheck, Sparkles, Workflow } from 'lucide-react';
 import { useStore } from '../state/store';
 
 export const controlSections = [
@@ -13,6 +13,7 @@ export const controlSections = [
   { title: 'Obsidian', description: 'Notas y proyectos con permisos del Core.', target: 'Obsidian', icon: Layers },
   { title: 'Agentes y herramientas', description: 'Conexiones y aprobaciones para actuar.', target: 'Herramientas', icon: Workflow },
   { title: 'Proactividad', description: 'Sugerencias y horarios de tranquilidad.', target: 'Iniciativa', icon: Bell },
+  { title: 'Recordatorios', description: 'Avisos y temporizadores en este equipo.', target: 'Recordatorios', icon: AlarmClock },
   { title: 'Rendimiento', description: 'Recursos, modo Gaming y disponibilidad.', target: 'Sistema', icon: Gauge },
   { title: 'Privacidad y seguridad', description: 'Percepción, voz y acceso bajo tu control.', target: 'Privacidad', icon: ShieldCheck },
 ];

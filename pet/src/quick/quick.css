@@ -1,0 +1,21 @@
+html[data-view="quick"],html[data-view="quick"] body,html[data-view="quick"] #root { background: transparent; overflow: hidden; }
+.quick-shell { padding: 12px; color: #eef1f8; }
+.quick-bar { max-height: 536px; display: flex; flex-direction: column; border: 1px solid var(--r-hair-strong); border-radius: 22px; background: var(--r-glass); box-shadow: 0 1px 0 #ffffff12 inset, 0 3px 10px #05070d80; }
+.quick-bar button { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 5px 13px; border: 1px solid var(--r-hair-strong); border-radius: 16px; background: var(--r-veil); color: inherit; font-size: 12px; }
+.quick-bar button:hover:not(:disabled) { background: #dfe6ff1a; }
+.quick-bar button:disabled { opacity: .45; }
+.quick-bar form { display: flex; align-items: center; gap: 10px; flex: none; padding: 11px 12px 5px 19px; }
+.quick-bar textarea { flex: 1; min-width: 0; min-height: 38px; max-height: 130px; field-sizing: content; padding: 8px 0; border: 0; outline: 0; resize: none; background: transparent; color: inherit; font: inherit; font-size: 16px; line-height: 1.4; }
+.quick-bar textarea::placeholder { color: #a5b0c4; }
+.quick-bar .quick-send { flex: none; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 18px; background: linear-gradient(180deg, #c3eff3, #98dce4); color: #10202a; }
+.quick-bar .quick-send:hover:not(:disabled) { background: linear-gradient(180deg, #d5f6f8, #a9e5eb); }
+.quick-copied { flex: none; margin: 4px 19px 8px; }
+.quick-copied > p { max-height: 62px; overflow: auto; padding-left: 12px; border-left: 1px solid #bdb5f2a6; font-size: 12px; line-height: 1.65; color: #c5cede; white-space: pre-wrap; overflow-wrap: anywhere; }
+.quick-copied > small { display: block; margin-top: 7px; font-size: 11px; color: #f1d58a; }
+.quick-copied > div { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 11px; }
+.quick-error { flex: none; margin: 5px 19px 8px; font-size: 13px; line-height: 1.6; color: #ffb7bd; }
+.quick-bar .quick-answer { width: auto; max-width: none; min-height: 0; margin: 4px 19px 8px; padding: 0 4px 0 0; overflow: auto; border: 0; background: transparent; font-size: 14px; line-height: 1.7; }
+.quick-waiting { color: #a5b0c4; }
+.quick-bar footer { display: flex; align-items: center; gap: 2px; flex: none; padding: 3px 12px 9px 9px; }
+.quick-bar footer span { margin-left: auto; padding-right: 6px; font-size: 11px; color: #a5b0c4; }
+.quick-bar .quick-plain { border-color: transparent; background: transparent; padding-inline: 10px; color: #c5cede; }

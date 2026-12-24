@@ -12,6 +12,7 @@ import {
   dialog,
   clipboard,
   shell,
+  Notification,
 } from "electron";
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
@@ -28,6 +29,9 @@ import type { CoreState } from './core-store.js';
 import { CoreActivityState } from '../shared/core-activity.js';
 import { randomUUID } from 'node:crypto';
 import { InitiativeService } from './initiative.js';
+import { ReminderService } from './reminders.js';
+import { reminderCommand, describeTime } from '../shared/reminders.js';
+import { COPIED_TEXT_LIMIT, textHelpPrompt } from '../shared/text-help.js';
 import { localDay } from '../shared/initiative-policy.js';
 import { MicrophoneArbiter } from './core-resource.js';
 import { applyCoreMode, applyCoreVoiceStyle } from './core-style-sync.js';
@@ -71,6 +75,8 @@ const desktopClient = process.argv.includes('--desktop-client');
 const desktopVoiceRoot = process.argv.find(argument => argument.startsWith('--voice-root='))?.slice('--voice-root='.length);
 if (qa) app.setPath("userData", resolve(process.env.KAREN_QA_PROFILE || ".qa-profile"));
 else if (desktopClient) app.setPath('userData', join(app.getPath('userData'), 'desktop-client'));
+// Windows asocia las notificaciones al acceso directo del instalador mediante este identificador.
+if (app.isPackaged && process.platform === 'win32') app.setAppUserModelId('com.karen.desktoppet');
 const desktopControl = new DesktopControl(
   app.getPath('userData'),
   !qa && process.platform === 'win32' && process.env.LOCALAPPDATA
@@ -103,6 +109,11 @@ function environmentQuiet(){return Boolean(storage&&interpretEnvironment(environ
 let coreStyleTimer: ReturnType<typeof setInterval> | undefined;
 let coreStyleFailed = false;
 let initiative: InitiativeService | undefined;
+let reminders: ReminderService | undefined;
+let reminderTimer: ReturnType<typeof setInterval> | undefined;
+let reminderFailed = false;
+const notifications = new Set<Notification>();
+let quick: BrowserWindow | undefined;
 let initiativeTimer: ReturnType<typeof setInterval> | undefined;
 let initiativeFailed = false;
 let initiativeTasksFailed = false;
@@ -199,12 +210,38 @@ function emit(event: DesktopEvent) {
     try { coreStore?.setActivity(coreClientId, state); }
     catch { /* The bounded heartbeat retry reports unavailable Core. */ }
   }
-  for (const w of [pet, panel])
+  for (const w of [pet, panel, quick])
     if (w && !w.isDestroyed()) w.webContents.send("desktop-event", event);
   if (event.type === 'music' && musicWindow && !musicWindow.isDestroyed()) musicWindow.webContents.send('desktop-event', event);
 }
 function cancelInitiativeSpeech() {
   if(initiativeSpeaking){initiativeSpeaking=false;stopPerception();}
+}
+/** Un recordatorio lo pediste tú: aparece siempre, y solo guarda silencio en Gaming, No molestar o bloqueo. */
+function reminderTick() {
+  let due;
+  try { due = reminders?.tick(); reminderFailed = false; }
+  catch {
+    if (!reminderFailed) log('error', 'Recordatorios', 'No se pudo guardar un recordatorio vencido. Se volverá a intentar.');
+    reminderFailed = true;
+  }
+  for (const item of due ?? []) {
+    const late = Date.now() - item.at > 60000;
+    const body = late ? `${item.text} · Era para ${describeTime(item.at)}` : item.text;
+    const quiet = storage.settings.mode !== 'normal' || sessionLocked;
+    if (Notification.isSupported()) {
+      const toast = new Notification({ title: item.kind === 'timer' ? 'Karen · Temporizador' : 'Karen · Recordatorio', body, silent: quiet });
+      notifications.add(toast);
+      const release = () => notifications.delete(toast);
+      toast.on('click', () => { release(); recover(); });
+      toast.on('close', release);
+      toast.on('failed', () => { release(); log('warn', 'Recordatorios', 'Windows no mostró la notificación. El aviso sigue visible junto a Karen.'); });
+      toast.show();
+    }
+    emit({ type: 'pet', state: 'SURPRISED', reason: 'Recordatorio' });
+    if (!quiet && !environmentQuiet() && capture.phase === 'idle' && effectiveSettings(storage.settings).voiceEnabled)
+      pet?.webContents.send('desktop-event', { type: 'voice-speak', text: item.kind === 'timer' ? body : `Te recuerdo: ${body}` } satisfies DesktopEvent);
+  }
 }
 function initiativeTick(explicit=false) {
   if(!initiative || !storage.settings.initiativeEnabled) return null;
@@ -325,8 +362,8 @@ function log(level: Diagnostic["level"], area: string, message: string) {
   if (diagnostics.length > 120) diagnostics.shift();
   emit({ type: "diagnostic", item });
 }
-function loadWindow(w: BrowserWindow, view: string) {
-  return w.loadFile(join(here, "../../dist/index.html"), { query: { view } });
+function loadWindow(w: BrowserWindow, view: string, tab?: string) {
+  return w.loadFile(join(here, "../../dist/index.html"), { query: { view, ...(tab ? { tab } : {}) } });
 }
 function prefs() {
   return {
@@ -370,10 +407,13 @@ function recover() {
   if (pet) pet.setBounds(clampBounds(pet.getBounds()));
   emit({ type: "wake" });
 }
-function openSettings() {
+/** También se usa como manejador de menú y bandeja: solo un texto cuenta como sección. */
+function openSettings(target?: unknown) {
+  const tab = typeof target === 'string' && target.length <= 40 ? target : undefined;
   if (panel && !panel.isDestroyed()) {
     panel.show();
     panel.focus();
+    if (tab) panel.webContents.send('desktop-event', { type: 'open-tab', tab } satisfies DesktopEvent);
     return;
   }
   panel = new BrowserWindow({
@@ -389,11 +429,31 @@ function openSettings() {
     webPreferences: prefs(),
   });
   protect(panel);
-  void loadWindow(panel, "settings");
+  void loadWindow(panel, "settings", tab);
   panel.on("closed", () => {
     if (capture.kind === "system") stopPerception();
     panel = undefined;
   });
+}
+const QUICK_WIDTH = 640, QUICK_HEIGHT = 132;
+function hideQuickBar() { if (quick && !quick.isDestroyed()) quick.hide(); }
+function showQuickBar() {
+  if (desktopControl.closing || quitting) return;
+  if (quick?.isVisible()) { hideQuickBar(); return; }
+  const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
+  const width = Math.min(QUICK_WIDTH, area.width - 32);
+  const place = (height: number) => ({ width, height, x: Math.round(area.x + (area.width - width) / 2), y: Math.round(area.y + area.height * .2) });
+  if (quick && !quick.isDestroyed()) {
+    quick.setBounds(place(quick.getBounds().height)); quick.show(); quick.focus(); return;
+  }
+  const w = quick = new BrowserWindow({ ...place(QUICK_HEIGHT), frame: false, transparent: true, backgroundColor: '#00000000', resizable: false,
+    maximizable: false, minimizable: false, skipTaskbar: true, alwaysOnTop: true, show: false, title: 'Karen · Barra rápida', webPreferences: prefs() });
+  protect(w); w.setMenuBarVisibility(false);
+  w.once('ready-to-show', () => { w.show(); w.focus(); });
+  w.on('blur', () => { if (!qa) hideQuickBar(); });
+  w.on('close', event => { if (!quitting) { event.preventDefault(); hideQuickBar(); } });
+  w.on('closed', () => { if (quick === w) quick = undefined; });
+  void loadWindow(w, 'quick');
 }
 function openMusicPlayer() { mediaWindow?.openManual(); }
 function hideMusicWindow() {
@@ -457,7 +517,9 @@ async function confirmDesktopClose() {
 function contextMenu() {
   const workspaceLink = join(app.getPath('desktop'), 'Karen - Sala de trabajo.lnk');
   Menu.buildFromTemplate([
-    { label: "Conversar y ajustar Karen", click: openSettings },
+    { label: "Conversar y ajustar Karen", click: () => openSettings() },
+    { label: 'Barra rápida · Ctrl+Alt+J', click: showQuickBar },
+    { label: 'Recordatorios', click: () => openSettings('Recordatorios') },
     { label: 'Abrir Sala de trabajo de Karen', enabled: process.platform === 'win32' && existsSync(workspaceLink),
       click: async () => {
         if (await shell.openPath(workspaceLink)) dialog.showErrorBox('Karen', 'No se pudo abrir la Sala de trabajo.');
@@ -609,10 +671,12 @@ function syncCoreVoiceStyle() {
     coreStyleFailed = true;
   }
 }
+/** La barra rápida solo alcanza lo que muestra: ni ajustes, ni credenciales, ni capturas. */
+const quickChannels = new Set(['snapshot', 'send', 'abort', 'copy-text', 'open-link', 'open-settings', 'quick-bar', 'read-copied-text', 'ask-about-text']);
 function handle(name: string, callback: (...args: unknown[]) => unknown) {
   ipcMain.handle(name, (event, ...args: unknown[]) => {
     if (
-      ![pet?.webContents.id, panel?.webContents.id].includes(event.sender.id) ||
+      ![pet?.webContents.id, panel?.webContents.id, ...(quickChannels.has(name) ? [quick?.webContents.id] : [])].includes(event.sender.id) ||
       event.senderFrame !== event.sender.mainFrame
     )
       throw new Error("Origen no autorizado.");
@@ -646,6 +710,8 @@ async function ready() {
       }
     });
   } catch { log('warn','Iniciativa','No se pudo abrir el diario de iniciativa. Se conserva el archivo; iniciativa desactivada.'); }
+  try { reminders = new ReminderService(app.getPath('userData'), items => emit({ type: 'reminders', items })); }
+  catch { log('warn', 'Recordatorios', 'No se pudo abrir el archivo de recordatorios. Se conserva sin cambios; los recordatorios están desactivados.'); }
   voice = new NativeVoice(
     process.env.KAREN_PROJECT_ROOT || join(app.getPath("userData"), "voice"),
     () => effectiveSettings(storage.settings),
@@ -794,6 +860,8 @@ async function ready() {
       "Windows",
       "Ctrl+Alt+K está ocupado. Usa el icono de bandeja para recuperar a Karen.",
     );
+  if (!globalShortcut.register('CommandOrControl+Alt+J', showQuickBar))
+    log('warn', 'Windows', 'Ctrl+Alt+J está ocupado. Abre la barra rápida desde el icono de bandeja.');
   screen.on("display-removed", () => {
     startupIntros?.cancel();
     if (pet) pet.setBounds(clampBounds(pet.getBounds()));
@@ -841,12 +909,51 @@ async function ready() {
     if (typeof value !== 'string' || value.length > 65536) throw new Error('El texto supera el límite de copia.');
     return clipboard.writeText(value);
   });
+  handle('open-link', async value => {
+    let url: URL;
+    try { url = new URL(String(value)); } catch { throw new Error('Enlace inválido.'); }
+    if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || url.href.length > 2048) throw new Error('Karen solo abre enlaces web sin credenciales.');
+    const { response } = await dialog.showMessageBox({ type: 'question', title: 'Abrir enlace', message: `¿Abrir ${url.hostname} en tu navegador?`, detail: url.href,
+      buttons: ['Cancelar', 'Abrir enlace'], defaultId: 0, cancelId: 0, noLink: true });
+    if (response === 1) await shell.openExternal(url.href);
+  });
+  handle('reminders', (action, value, minutes) => {
+    if (!reminders) throw new Error('Los recordatorios no están disponibles. Consulta Diagnóstico.');
+    if (typeof value !== 'string' || !value || value.length > 1000) throw new Error('Recordatorio inválido.');
+    if (action === 'create') {
+      const command = reminderCommand(value) ?? reminderCommand('recuérdame ' + value);
+      if (command?.action !== 'create') throw new Error(command?.action === 'explain' ? command.message : 'Dime qué recordar y cuándo.');
+      return reminders.run(command);
+    }
+    if (action === 'remove') return reminders.remove(value);
+    if (action === 'snooze' && typeof minutes === 'number' && Number.isInteger(minutes) && minutes >= 1 && minutes <= 1440) return reminders.snooze(value, minutes);
+    throw new Error('Acción de recordatorio inválida.');
+  });
+  handle('quick-bar', (action, height) => {
+    if (action === 'show') return showQuickBar();
+    if (action === 'hide') return hideQuickBar();
+    if (action !== 'layout' || typeof height !== 'number' || !Number.isFinite(height)) throw new Error('Acción de barra inválida.');
+    if (quick && !quick.isDestroyed()) quick.setBounds({ ...quick.getBounds(), height: Math.round(Math.min(560, Math.max(80, height))) });
+  });
+  // El portapapeles solo se lee cuando pulsas «Usar texto copiado».
+  handle('read-copied-text', async () => {
+    const text = (await clipboard.readText()).trim();
+    return { text: text.slice(0, COPIED_TEXT_LIMIT), total: text.length };
+  });
+  handle('ask-about-text', (request, text) => {
+    if (typeof request !== 'string' || typeof text !== 'string') throw new Error('Petición inválida.');
+    const prompt = textHelpPrompt(request, text);
+    lastInteraction = Date.now(); cancelInitiativeSpeech();
+    // Va directo al modelo: no se interpreta como orden local ni se archiva en el Core.
+    return gateway.send(prompt, undefined, true);
+  });
   handle(
     "snapshot",
     (): Snapshot => ({
       music: musicPresence?.snapshot(),
       environment:environment?.snapshot,
       initiative: initiative?.snapshot(),
+      reminders: reminders?.snapshot(),
       settings: storage.settings,
       connection: gateway.info,
       diagnostics: [...diagnostics],
@@ -924,6 +1031,13 @@ async function ready() {
   handle("disconnect", () => gateway.disconnect());
   handle("send", async (value, images) => {
     if (typeof value !== "string") throw new Error("Mensaje inválido.");
+    const reminder = !Array.isArray(images) || images.length === 0 ? reminderCommand(value) : undefined;
+    if (reminder) {
+      lastInteraction = Date.now(); cancelInitiativeSpeech();
+      if (!reminders) throw new Error('Los recordatorios no están disponibles. Consulta Diagnóstico.');
+      gateway.localReply(value.trim(), reminders.run(reminder));
+      return;
+    }
     const personal = !Array.isArray(images) || images.length === 0 ? personalIntent(value) : undefined;
     if (personal === 'command-center' || (personal === 'turn' && personalCore.configured())) {
       lastInteraction = Date.now();
@@ -1195,6 +1309,7 @@ async function ready() {
         y: (p.y - b.y) / b.height,
       });
   }, 32);
+  reminderTimer = setInterval(reminderTick, 1000);
   initiativeTimer=setInterval(()=>{
     try { initiative?.expire();initiativeTick();initiativeFailed=false; }
     catch {if(!initiativeFailed)log('warn','Iniciativa','No se pudo comprobar o guardar la iniciativa. No se anunció ninguna propuesta nueva.');initiativeFailed=true;}
@@ -1236,6 +1351,7 @@ else {
     musicPresence?.stop();
     startupIntros?.dispose();
     if(initiativeTimer)clearInterval(initiativeTimer);
+    if (reminderTimer) clearInterval(reminderTimer);
     quitting = true;
     microphoneArbiter?.close();
     modelManager?.dispose();

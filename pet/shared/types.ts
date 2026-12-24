@@ -144,6 +144,8 @@ export type DesktopEvent =
   | { type: 'intro-landing'; token: string | null }
   | { type: 'music'; snapshot: import('./music.js').MusicSnapshot }
   | { type: 'initiative'; snapshot: import('./initiative.js').InitiativeSnapshot; notice?: import('./initiative.js').InitiativeNotice }
+  | { type: 'reminders'; items: import('./reminders.js').Reminder[] }
+  | { type: 'open-tab'; tab: string }
   | { type: 'surface-visibility'; visible: boolean }
   | { type: 'core-activity'; clients: { interface: string; state: string }[] }
   | { type: 'screen-action-proposal'; proposal: ScreenActionProposal | null }
@@ -168,6 +170,7 @@ export interface Snapshot {
   environment?:import('./environment.js').EnvironmentSnapshot;
   music?: import('./music.js').MusicSnapshot;
   initiative?: import('./initiative.js').InitiativeSnapshot;
+  reminders?: import('./reminders.js').Reminder[];
   settings: Settings;
   connection: ConnectionInfo;
   diagnostics: Diagnostic[];
@@ -201,7 +204,12 @@ export interface DesktopBridge {
   send(text: string, images?: ImageAttachment[]): Promise<void>;
   abort(): Promise<void>;
   copyText?(text: string): Promise<void>;
-  openSettings(): Promise<void>;
+  openSettings(tab?: string): Promise<void>;
+  openLink?(url: string): Promise<void>;
+  reminders?(action: 'create' | 'remove' | 'snooze', value: string, minutes?: number): Promise<string | void>;
+  quickBar?(action: 'show' | 'hide' | 'layout', height?: number): Promise<void>;
+  readCopiedText?(): Promise<{ text: string; total: number }>;
+  askAboutText?(request: string, text: string): Promise<void>;
   hide(): Promise<void>;
   show(): Promise<void>;
   contextMenu(): Promise<void>;

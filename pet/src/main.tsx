@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { canSendMessage } from '../shared/local-commands';
 import {
+  AlarmClock,
   MessageCircle,
   MoreHorizontal,
   Search,
@@ -56,6 +57,9 @@ import { StartupIntro } from './intros/StartupIntro';
 import { IntroPreferencesPanel } from './intros/IntroPreferencesPanel';
 import { MusicSettings } from './music/MusicPanel';
 import { MusicCapsule } from './music/MusicCapsule';
+import { QuickBar } from './quick/QuickBar';
+import { DueReminder, RemindersPanel } from './reminders/Reminders';
+import { plainText } from '../shared/plain-text';
 import { chooseMusicSession } from '../shared/music';
 import {InitiativePanel,Notice} from './InitiativePanel';
 import { PresenceHome } from './home/PresenceHome';
@@ -67,9 +71,10 @@ import "./design/refined.css"; // Última: afina los estilos de cada componente.
 
 const isPet = new URLSearchParams(location.search).get("view") === "pet";
 const isIntro = new URLSearchParams(location.search).get('view') === 'intro';
+const isQuick = new URLSearchParams(location.search).get('view') === 'quick';
 const isMusic = new URLSearchParams(location.search).get('view') === 'music';
-document.documentElement.dataset.view = isMusic ? 'music' : isIntro ? 'intro' : isPet ? "pet" : "settings";
-document.title = isMusic ? 'Karen · Música' : isIntro ? 'Karen · Introducción' : isPet ? "Karen Desktop Pet" : "Karen · Ajustes";
+document.documentElement.dataset.view = isMusic ? 'music' : isQuick ? 'quick' : isIntro ? 'intro' : isPet ? "pet" : "settings";
+document.title = isMusic ? 'Karen · Música' : isQuick ? 'Karen · Barra rápida' : isIntro ? 'Karen · Introducción' : isPet ? "Karen Desktop Pet" : "Karen · Ajustes";
 const labels = Object.fromEntries(Object.entries(AVATAR_STATES).map(([state,profile])=>[state,profile.label])) as Record<PetState,string>;
 const audio = isPet ? new AudioDirector() : undefined;
 const replies = audio ? new VoiceReplies(text => audio.speak(text), () => ({ enabled: effectiveSettings(useStore.getState().settings).voiceEnabled, capture: useStore.getState().capture })) : undefined;
@@ -294,6 +299,7 @@ const tabs: { name: string; icon: LucideIcon; group: string }[] = [
   { name: "Privacidad", icon: EyeOff, group: "CONEXIONES Y SISTEMA" },
   { name: "Conversación", icon: MessageCircle, group: "TU ESPACIO" },
   { name: "Iniciativa", icon: Bell, group: "TU ESPACIO" },
+  { name: 'Recordatorios', icon: AlarmClock, group: 'TU ESPACIO' },
   { name: "Música", icon: Music2, group: "TU ESPACIO" },
   { name: "Apariencia", icon: Sparkles, group: "PERSONALIZA" },
   { name: "Comportamiento", icon: SlidersHorizontal, group: "PERSONALIZA" },
@@ -317,6 +323,7 @@ const subtitles: Record<string, string> = {
   Comportamiento: "Encuentra su ritmo en tu escritorio.",
   OpenClaw: "Tu asistente existente, conectado de forma segura.",
   Voz: "Escuchar, responder y dar vida a cada palabra.",
+  Recordatorios: 'Avisos y temporizadores en este equipo.',
   Música: 'Tu música, una presencia discreta y controles locales.',
   Percepción: "Audio y pantalla, cuando tú decidas compartirlos.",
   Sistema: "Un pequeño espacio en Windows.",
@@ -421,6 +428,8 @@ function SettingsApp() {
               <OpenClaw />
             ) : tab === "Voz" ? (
               <Voice />
+            ) : tab === 'Recordatorios' ? (
+              <RemindersPanel/>
             ) : tab === 'Música' ? (
               <MusicSettings />
             ) : tab === "Percepción" ? (
@@ -1145,7 +1154,8 @@ function PetApp() {
     capture = useStore((x) => x.capture),
     error = useStore((x) => x.error),
     native = useStore((x) => x.native),
-    initiative = useStore(x=>x.initiative);
+    initiative = useStore(x=>x.initiative),
+    due = useStore(x => x.reminders)?.find(item => item.firedAt);
   const [bubble, setBubble] = useState(false),
     [compose, setCompose] = useState(false),
     [text, setText] = useState("");
@@ -1153,11 +1163,11 @@ function PetApp() {
   const root = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; started: boolean } | null>(null);
   const last = messages.filter((m) => m.role === "assistant").at(-1);
-  const showReply = Boolean(effectiveSettings(s).bubbles && bubble && last && !compose && !error);
+  const showReply = Boolean(effectiveSettings(s).bubbles && bubble && last && !compose && !error && !due);
   const voiceActive = capture.kind === 'voice' && capture.phase !== 'idle';
   const latestNotice=initiative?.notices.filter(n=>!n.dismissed).at(-1);
-  const showInitiative=Boolean(latestNotice && Date.now()-latestNotice.at<120000 && !showReply && !compose && !error && s.mode==='normal');
-  useEffect(() => { useStore.setState({petDock: Boolean(compose || showReply || showInitiative || error)}); }, [compose,showReply,showInitiative,error]);
+  const showInitiative=Boolean(latestNotice && Date.now()-latestNotice.at<120000 && !showReply && !compose && !error && !due && s.mode==='normal');
+  useEffect(() => { useStore.setState({petDock: Boolean(compose || showReply || showInitiative || error || due)}); }, [compose,showReply,showInitiative,error,due]);
   useEffect(() => {
     if (last) setBubble(true);
   }, [last?.text]);
@@ -1199,7 +1209,7 @@ function PetApp() {
       data-departing={Boolean(departure)}
       data-capturing={capture.phase !== "idle"}
       data-chat-shape={s.petChatShape}
-      data-has-dock={compose || showReply || showInitiative || Boolean(error)}
+      data-has-dock={compose || showReply || showInitiative || Boolean(error || due)}
       onContextMenu={(e) => {
         e.preventDefault();
         void action(() => bridge.contextMenu());
@@ -1209,14 +1219,15 @@ function PetApp() {
       <div className="pet-dialogue">
         <CaptureIndicator />
       </div>
+      {due && !compose && !error && <div className="pet-initiative"><DueReminder item={due}/></div>}
       {showInitiative&&latestNotice&&<div className="pet-initiative"><Notice notice={latestNotice} compact/></div>}
       {showReply && last && (
         <div
           className="pet-bubble"
           role="status"
         >
-          <button className="pet-bubble-open" aria-label="Abrir respuesta completa en Conversación" onClick={() => void bridge.openSettings()}>
-            <small>{last.pending ? "Karen está pensando…" : "Karen · abrir conversación"}</small><span>{last.text.slice(0, 500)}{last.text.length > 500 ? "…" : ""}</span>
+          <button className="pet-bubble-open" aria-label="Abrir respuesta completa en Conversación" onClick={() => void bridge.openSettings('Conversación')}>
+            <small>{last.pending ? "Karen está pensando…" : "Karen · abrir conversación"}</small><span>{plainText(last.text).slice(0, 500)}{last.text.length > 500 ? "…" : ""}</span>
           </button>
           <button aria-label="Cerrar globo" onClick={() => setBubble(false)}>
             <X size={12} />
@@ -1379,6 +1390,7 @@ function Root() {
     let wakeSeen = false;
     let initiativeSeen = false;
     let musicSeen = false;
+    let remindersSeen = false;
     const off = bridge.event((e) => {
       if (e.type === 'music') {
         musicSeen = true;
@@ -1397,6 +1409,7 @@ function Root() {
         }
       }
       if (e.type === "connection") connectionSeen = true;
+      if (e.type === 'reminders') remindersSeen = true;
       if (e.type === "settings") settingsSeen = true;
       if (e.type === "capture") captureSeen = true;
       if (e.type === 'wake-status') wakeSeen = true;
@@ -1441,6 +1454,7 @@ function Root() {
               snapshot.runtime || (snapshot.native ? "desktop" : "preview"),
             hasCredential: snapshot.hasCredential,
             ready: true,
+            reminders: remindersSeen ? useStore.getState().reminders : snapshot.reminders,
             initiative: initiativeSeen ? useStore.getState().initiative : snapshot.initiative,
             capture: captureSeen ? useStore.getState().capture : snapshot.capture || { kind: "microphone", phase: "idle" },
             wakeStatus: wakeSeen ? useStore.getState().wakeStatus : snapshot.wakeStatus || 'off',
@@ -1471,6 +1485,6 @@ function Root() {
       audio?.dispose();
     };
   }, []);
-  return isPet ? <PetApp /> : <SettingsApp />;
+  return isPet ? <PetApp /> : isQuick ? <QuickBar /> : <SettingsApp />;
 }
 createRoot(document.getElementById("root")!).render(isMusic ? <MusicCapsule /> : isIntro ? <StartupIntro /> : <Root />);

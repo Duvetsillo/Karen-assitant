@@ -1,0 +1,20 @@
+.reminders-page { max-width: 680px; display: grid; gap: 30px; }
+.reminder-form > label { font-size: 14px; }
+.reminder-form > div:first-of-type { display: flex; gap: 10px; margin-top: 11px; }
+.reminder-form input { flex: 1; min-width: 0; min-height: 42px; padding: 0 14px; font: inherit; font-size: 14px; color: inherit; }
+.reminder-preview { min-height: 40px; margin-top: 9px; font-size: 12px; line-height: 1.6; color: var(--k-muted); }
+.reminder-timers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.reminder-timers button { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; }
+.reminder-list h2 { font-size: 16px; font-weight: 400; }
+.reminder-list > p { margin-top: 10px; font-size: 13px; color: var(--k-muted); }
+.reminder-list ul { margin: 8px 0 0; padding: 0; list-style: none; }
+.reminder-list li { display: flex; align-items: center; gap: 14px; padding: 12px 2px; border-bottom: 1px solid var(--r-hair); }
+.reminder-list li > svg { flex: none; color: var(--k-ice); stroke-width: 1.5; }
+.reminder-list li > div { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.reminder-list strong { font-size: 14px; font-weight: 400; overflow-wrap: anywhere; }
+.reminder-list time { font-size: 12px; color: var(--k-muted); }
+@media (min-width: 261px) {
+  .pet-initiative .due-reminder > p { font-size: 13px; }
+  .pet-initiative .due-reminder .initiative-notice-heading > span { font-size: 11px; }
+  .pet-initiative .due-reminder .initiative-notice-actions > button { min-height: 30px; font-size: 11px; }
+}

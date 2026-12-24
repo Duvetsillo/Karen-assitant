@@ -1,0 +1,26 @@
+.message ol { padding-left: 23px; line-height: 1.8; font-size: 14px; overflow-wrap: anywhere; }
+.message li > ul,.message li > ol { margin-top: 2px; }
+.message > * + p,.message > * + ul,.message > * + ol { margin-top: 10px; }
+.message .message-meta + * { margin-top: 0; }
+.message h3,.message h4,.message h5 { margin: 18px 0 0; font-size: 16px; font-weight: 600; line-height: 1.5; letter-spacing: 0; }
+.message h4 { font-size: 15px; } .message h5 { font-size: 14px; }
+.message strong { font-weight: 600; }
+.message :not(pre) > code { padding: 1px 5px; border-radius: 5px; background: #dfe6ff17; font-size: .9em; }
+.message a { color: var(--k-ice, #9be1e8); text-underline-offset: 3px; overflow-wrap: anywhere; }
+.message hr { margin: 16px 0; border: 0; border-top: 1px solid #dfe6ff24; }
+.message blockquote { margin: 12px 0; padding-left: 14px; border-left: 1px solid #bdb5f280; color: var(--k-muted, #aebfd0); }
+.message mark,.quick-answer mark { border-radius: 3px; background: #f1d58a; color: #1a1a1a; }
+.table-scroll { max-width: 100%; margin: 12px 0; overflow: auto; }
+.message table { border-collapse: collapse; font-size: 13px; line-height: 1.6; }
+.message th,.message td { padding: 7px 14px 7px 0; border-bottom: 1px solid #dfe6ff1f; text-align: left; vertical-align: top; }
+.message th { font-weight: 600; }
+.code-block { margin: 12px 0; overflow: hidden; border: 1px solid #dfe6ff1f; border-radius: 14px; background: #090c14b3; }
+.code-block > div { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px 0 15px; font-size: 11px; color: var(--k-muted, #aebfd0); }
+.code-block > div button { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 3px 9px; border: 0; background: transparent; font-size: 11px; }
+.experience-shell .message .code-block pre,.quick-answer .code-block pre { margin: 0; padding: 6px 15px 14px; border: 0; border-radius: 0; background: transparent; }
+.conversation-tools { display: flex; align-items: center; gap: 8px; }
+.message-search { display: flex; align-items: center; gap: 10px; padding: 8px 0; font-size: 12px; color: var(--k-muted); }
+.message-search input { flex: 1; min-width: 0; min-height: 36px; padding: 0 12px; font: inherit; font-size: 13px; color: var(--k-text); }
+.message-search input::-webkit-search-cancel-button { display: none; }
+.message-locate { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; min-height: 26px; padding: 2px 8px; border: 0 !important; background: transparent !important; font-size: 11px; }
+.message.located { outline: 1px solid #9be1e8a6; outline-offset: 4px; }

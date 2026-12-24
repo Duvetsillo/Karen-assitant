@@ -30,6 +30,7 @@ interface Store {
   petDock?: boolean;
   music?: import('../../shared/music').MusicSnapshot;
   initiative?: InitiativeSnapshot;
+  reminders?: import('../../shared/reminders').Reminder[];
   screenActionProposal?: ScreenActionProposal;
   surfaceVisible: boolean;
   coreActivity: { interface: string; state: string }[];
@@ -71,7 +72,7 @@ export const useStore = create<Store>((set, get) => ({
   hasCredential: false,
   ready: false,
   error: "",
-  tab: "Presencia",
+  tab: (typeof location !== 'undefined' && new URLSearchParams(location.search).get('tab')) || "Presencia",
   conversationDraft: '',
   chatDraft: '',
   capture: { kind: "microphone", phase: "idle" },
@@ -87,6 +88,8 @@ export const useStore = create<Store>((set, get) => ({
     if (event.type === 'pet-departure') { set({ departure: event.token??undefined }); return; }
     if (event.type === 'intro-landing') { set({ introLanding: event.token ?? undefined }); return; }
     if (event.type === 'music') { set({ music: event.snapshot }); return; }
+    if (event.type === 'reminders') { set({ reminders: event.items }); return; }
+    if (event.type === 'open-tab') { set({ tab: event.tab }); return; }
     if(event.type==='initiative'){set({initiative:event.snapshot});return;}
     if (event.type === 'screen-action-proposal') { set({ screenActionProposal: event.proposal ?? undefined }); return; }
     if (event.type === 'surface-visibility') { set({surfaceVisible:event.visible}); return; }

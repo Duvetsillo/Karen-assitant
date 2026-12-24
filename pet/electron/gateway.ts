@@ -318,6 +318,14 @@ export class OpenClawAdapter {
     else this.messages.push(message);
     this.messages = this.messages.slice(-100);
   }
+  /** Respuesta resuelta en este equipo, visible en la conversación sin pasar por el modelo. */
+  localReply(text: string, reply: string) {
+    const id = randomUUID();
+    const user: ChatMessage = { id: `user:${id}`, role: 'user', text }, assistant: ChatMessage = { id, role: 'assistant', text: reply };
+    this.upsert(user); this.upsert(assistant);
+    this.emit({ type: 'chat', message: user, final: false });
+    this.emit({ type: 'chat', message: assistant, final: true });
+  }
   async history() {
     const client = this.client;
     const epoch = this.epoch;
