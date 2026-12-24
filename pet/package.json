@@ -20,6 +20,7 @@
     "test:variants": "node scripts/pet-variants-smoke.cjs",
     "test:initiative": "node scripts/interface-initiative-smoke.cjs",
     "test:daily": "node scripts/daily-tools-smoke.cjs",
+    "test:looks": "node scripts/new-looks-smoke.cjs",
     "test:styles": "node scripts/styles-smoke.cjs",
     "test:perception": "node scripts/perception-smoke.cjs",
     "test:voice:contracts": "python -m unittest discover -s tests -p test_voice*.py",

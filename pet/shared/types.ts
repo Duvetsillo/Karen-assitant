@@ -21,7 +21,7 @@ export const PET_STATES = [
   "GREETING", "GOODBYE", "INTERRUPTED", "FOCUSED",
 ] as const;
 export type PetState = (typeof PET_STATES)[number];
-export const PET_STYLES = ['crystal', 'cloud', 'orbit', 'sprite', 'bloom', 'aurora', 'ember', 'midnight'] as const;
+export const PET_STYLES = ['crystal', 'cloud', 'orbit', 'sprite', 'bloom', 'aurora', 'ember', 'midnight', 'renewed', 'cape', 'nebula', 'fox', 'axolotl', 'dragon'] as const;
 export type PetStyle = (typeof PET_STYLES)[number];
 export interface ModelOption {
   id: string;

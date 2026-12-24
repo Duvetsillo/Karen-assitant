@@ -6,11 +6,13 @@ const {execFileSync}=require('node:child_process');
 const fs=require('node:fs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
+const go=async(panel,name)=>{await panel.keyboard.press('Control+k');const f=panel.getByRole('searchbox',{name:'Buscar sección'});await f.fill(name);await panel.getByRole('navigation').getByRole('button',{name,exact:true}).click();};
+
 (async()=>{
   const qa=createCoreQaProfile('karen-native-initiative-');
   const core=path.join(qa.directory,'core.sqlite3'),tasks=path.join(qa.directory,'tasks.sqlite3');
-  execFileSync('python',['-c',"from conversations import Conversations; import sqlite3,sys; Conversations(sys.argv[1]).current(); d=sqlite3.connect(sys.argv[2]); d.executescript(\"CREATE TABLE task_jobs(id TEXT,status TEXT,cursor INTEGER,created_at TEXT,updated_at TEXT,cancel_requested INTEGER); CREATE TABLE task_steps(task_id TEXT,ordinal INTEGER,tool TEXT,permission TEXT,status TEXT); INSERT INTO task_jobs VALUES ('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','running',0,'2026-11-02','2026-11-02T00:00:00',0);\"); d.commit()",core,tasks],{cwd:path.resolve('..')});
-  fs.writeFileSync(path.join(qa.profile,'settings.json'),JSON.stringify({sttEnabled:false,wakeWordEnabled:false,voiceEnabled:false,petStyle:'aurora',cursorTracking:false,initiativeQuietStart:0,initiativeQuietEnd:0,sleepAfter:3600}));
+  execFileSync('python',['-c',"from conversations import Conversations; import sqlite3,sys; Conversations(sys.argv[1]).current(); d=sqlite3.connect(sys.argv[2]); d.executescript(\"CREATE TABLE task_jobs(id TEXT,status TEXT,cursor INTEGER,created_at TEXT,updated_at TEXT,cancel_requested INTEGER); CREATE TABLE task_steps(task_id TEXT,ordinal INTEGER,tool TEXT,permission TEXT,status TEXT); INSERT INTO task_jobs VALUES ('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','running',0,'2026-11-02','2026-11-02T00:00:00',0);\"); d.commit()",core,tasks],{cwd:path.resolve('../runtime')});
+  fs.writeFileSync(path.join(qa.profile,'settings.json'),JSON.stringify({fullscreenHide:false,sttEnabled:false,wakeWordEnabled:false,voiceEnabled:false,petStyle:'aurora',cursorTracking:false,initiativeQuietStart:0,initiativeQuietEnd:0,sleepAfter:3600}));
   const env={...process.env,KAREN_QA_PROFILE:qa.profile,KAREN_CORE_DB:core,KAREN_TASKS_DB:tasks,KAREN_PROJECT_ROOT:path.resolve('..')};delete env.ELECTRON_RUN_AS_NODE;
   const executable=process.env.KAREN_SMOKE_EXECUTABLE;
   const launch=()=>electron.launch({...(executable?{executablePath:executable,args:['--qa','--qa-core']}:{args:[path.resolve('.'),'--qa','--qa-core']}),env});
@@ -49,9 +51,9 @@ const assert=require('node:assert/strict');
     await pet.waitForTimeout(400);
     assert(await pet.evaluate(()=>window.__qaCursors>0),'Native hit testing must receive cursor positions with eye tracking off');
     report.hitTestingWithoutGaze=true;
-    await panel.getByRole('button',{name:'Apariencia',exact:true}).click();
+    await go(panel,'Apariencia');
     const switchStart=performance.now();
-    for(const style of ['midnight','ember','cloud','aurora','sprite','orbit','bloom','crystal','aurora'])
+    for(const style of ['midnight','ember','cloud','aurora','sprite','orbit','bloom','renewed','cape','nebula','fox','axolotl','dragon','crystal','aurora'])
       await panel.evaluate(style=>window.karen.settings({petStyle:style}),style);
     report.nineStyleUpdatesIpcMs=performance.now()-switchStart;
     await pet.waitForTimeout(500);
@@ -62,14 +64,14 @@ const assert=require('node:assert/strict');
       await app.evaluate(({BrowserWindow},width)=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().includes('view=settings')).setSize(width,740),width);
       await panel.waitForTimeout(200);
       for(const tab of ['Conversación','Iniciativa','Apariencia']){
-        await panel.getByRole('button',{name:tab,exact:true}).click();
+        await go(panel,tab);
         assert(await panel.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`No document overflow: ${tab} ${width}`);
         if(tab==='Conversación')await expect(panel.getByRole('button',{name:'Enviar mensaje',exact:true})).toBeInViewport();
         report.layout.push({tab,width,overflow:false});
       }
     }
     await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().includes('view=settings')).setSize(1180,820));
-    await panel.getByRole('button',{name:'Iniciativa',exact:true}).click();
+    await go(panel,'Iniciativa');
     await panel.getByRole('switch',{name:'Karen puede iniciar conversación',exact:true}).click();
     await panel.getByRole('button',{name:'Sugerir ahora',exact:true}).click();
     await expect(panel.locator('.initiative-notice')).toHaveCount(1);
@@ -88,14 +90,14 @@ const assert=require('node:assert/strict');
     await pet.screenshot({path:`${output}/suggestion-pet-small.png`,omitBackground:true});
     await panel.evaluate(()=>window.karen.settings({scale:1}));
     await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().includes('view=settings')).setSize(820,620));
-    await panel.getByRole('button',{name:'Conversación',exact:true}).click();
+    await go(panel,'Conversación');
     await expect(panel.getByRole('button',{name:'Enviar mensaje',exact:true})).toBeInViewport();
     await panel.locator('.conversation-model summary').click();
     await expect(panel.getByRole('button',{name:'Enviar mensaje',exact:true})).toBeInViewport();
     report.minimumWindowComposer=true;
     await panel.screenshot({path:`${output}/compact-conversation.png`});
     await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().includes('view=settings')).setSize(1180,820));
-    await panel.getByRole('button',{name:'Iniciativa',exact:true}).click();
+    await go(panel,'Iniciativa');
     await panel.getByRole('button',{name:'Silencio durante 1 h',exact:true}).click();
     await expect(pet.locator('.pet-initiative')).toHaveCount(0);
     assert((await panel.evaluate(()=>window.karen.snapshot())).initiative.snoozedUntil>Date.now());

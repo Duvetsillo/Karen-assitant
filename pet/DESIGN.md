@@ -287,3 +287,23 @@ El avatar interpola poses por resorte y limita reposo a 24 FPS, bajo consumo o
 sueño a 12 FPS, interacción a 60 y vista previa a 30. Movimiento reducido anula
 entradas y gestos decorativos. Treinta estados usan prioridades, nunca decisiones
 del proveedor sobre permisos.
+
+
+## Acabado refinado — 2026-12-24
+
+`src/design/refined.css` se importa al final y afina la misma base: estructura,
+índigo, hielo y lavanda se conservan. Títulos en Segoe UI Variable Display 300,
+separadores de un píxel al 8–14 %, dos halos tenues en el fondo y degradado
+hielo→lavanda reservado al saludo, rangos e interruptores. Botones principales
+y compositor en forma de píldora; los antetítulos en mayúsculas pasan a texto normal
+o se ocultan. Globo, barra, compositor y cápsula comparten vidrio índigo opaco.
+El personaje no cambia. Capturas y desbordes: `node scripts/design-smoke.cjs`.
+
+## Seis estilos nuevos — 2026-12-24
+
+Renovada, Capa, Nébula, Zorra, Ajolote y Dragoncita: opcionales, con el mismo cristal, resplandor, ojos y animaciones de
+Karen. Cristal sigue siendo el predeterminado y no cambia. Cuerpo y orejas en
+`src/pet/textures.ts`; los tres animales en `src/pet/creatures.ts`; las piezas que
+se mueven (manos, anillo, cola y alas) en `src/pet/style-extras.ts`. Las manos cambian de sitio al alegrarse, escuchar y
+dormir; el anillo ondula al escuchar y hablar. Todo queda quieto con animaciones
+reducidas. Capturas: `npm run test:looks`, en `qa/looks`.

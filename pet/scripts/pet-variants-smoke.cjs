@@ -33,14 +33,14 @@ const assert = require('node:assert/strict');
     const settings = values => panel.evaluate(values=>window.karen.settings(values),values);
     await settings({voiceEnabled:false,sttEnabled:false,wakeWordEnabled:false,scale:1,animations:false,particles:false,cursorTracking:false,sleepAfter:3600});
     await panel.keyboard.press('Control+k');await panel.getByRole('searchbox',{name:'Buscar sección'}).fill('Apariencia');await panel.keyboard.press('Enter');
-    await expect(panel.getByRole('radio')).toHaveCount(8);
+    await expect(panel.getByRole('radio')).toHaveCount(14);
     await settings({showArms:true,showLegs:true});
     await expect(pet.locator('.pet-renderer')).toHaveAttribute('data-arms','false');
     await expect(pet.locator('.pet-renderer')).toHaveAttribute('data-legs','false');
     assert.equal(await panel.getByRole('switch',{name:'Mostrar brazos',exact:true}).count(),0);
     assert.equal(await panel.getByRole('switch',{name:'Mostrar piernas',exact:true}).count(),0);
     report.floatingOnly=true;
-    for(const style of ['crystal','cloud','orbit','sprite','bloom','aurora','ember','midnight']) {
+    for(const style of ['crystal','cloud','orbit','sprite','bloom','aurora','ember','midnight','renewed','cape','nebula','fox','axolotl','dragon']) {
       await settings({petStyle:style});
       await expect(pet.locator('.pet-renderer')).toHaveAttribute('aria-label',/sin brazos y sin piernas/);
       await pet.waitForTimeout(250);

@@ -1,5 +1,20 @@
 # Karen — repositorio e integración del runtime
 
+## Karen Desktop · seis estilos nuevos · 2026-12-24
+
+[Renovada, Capa, Nébula, Zorra, Ajolote y Dragoncita](pet/DESIGN.md) se suman al selector con el acabado actual;
+Cristal sigue de predeterminado. Probado en desarrollo, sin instalar.
+`test:initiative` falló de forma intermitente en el aviso de tareas y después pasó
+cinco veces seguidas; causa sin determinar.
+
+## Karen Desktop · herramientas diarias · 2026-12-24
+
+[Uso, límites y pruebas](pet/docs/DAILY_TOOLS.md). El Pet incorpora barra rápida
+(Ctrl+Alt+J), recordatorios, ayuda con texto copiado, búsqueda y formato en la
+conversación, además del [acabado refinado](pet/DESIGN.md). Probado en desarrollo
+con perfil temporal y Gateway simulado. Sin instalar; el servidor
+no cambió.
+
 ## JARVIS IV · PET e inventario de dispositivos
 
 [Evidencia y puesta en marcha aislada](runtime/docs/mindspace/PERSONAL_INTEGRATION.md).

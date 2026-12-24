@@ -3,6 +3,7 @@ import { Application, Container, Graphics, Sprite } from "pixi.js";
 import "pixi.js/unsafe-eval";
 import { createPetTextures } from "./textures";
 import { petStyles } from '../../shared/pet-styles';
+import { StyleExtras } from './style-extras';
 import { gazeTarget } from "./gaze";
 import { SpeechMotion } from "./speech-motion";
 import { machine, signals, useStore } from "../state/store";
@@ -19,6 +20,7 @@ import { DepartureTimeline } from '../../shared/departure';
 import { interpretEnvironment } from '../../shared/environment';
 import {idlePose} from '../../shared/idle-clips';
 
+const WIDE_STYLES: ReadonlySet<string> = new Set(['cape', 'nebula', 'fox', 'axolotl', 'dragon']);
 function damp(value: number, target: number, dt: number, rate = 9) {
   return value + (target - value) * (1 - Math.exp(-rate * dt));
 }
@@ -125,6 +127,9 @@ export function PetRenderer({
       handR.position.set(43, 7);
       handR.scale.set(-0.42, 0.42);
       armR.rotation = 0.25;
+      const extras = new StyleExtras();
+      extras.setTextures(tex);
+      root.addChild(extras.back);
       const body = make(tex.body, root);
       body.scale.set(0.94);
       const heart = make(tex.heart, root);
@@ -177,6 +182,7 @@ export function PetRenderer({
       const irisR = make(tex.iris, eyeR);
       const facial = new Graphics();
       root.addChild(facial);
+      root.addChild(extras.front);
       const pastime = new Graphics();
       root.addChild(pastime);
       const sparkles = Array.from({ length: 22 }, (_, i) => {
@@ -196,7 +202,7 @@ export function PetRenderer({
         if(next.settings.accent===previous.settings.accent && next.settings.petStyle===previous.settings.petStyle)return;
         const old=tex;
         tex=createPetTextures(next.settings.accent,next.settings.petStyle,textureResolution);
-        body.texture=tex.body;heart.texture=tex.heart;shadow.texture=tex.shadow;halo.texture=tex.glow;
+        extras.setTextures(tex);body.texture=tex.body;heart.texture=tex.heart;shadow.texture=tex.shadow;halo.texture=tex.glow;
         finL.texture=finR.texture=tex.fin;legL.texture=legR.texture=tex.leg;
         armLSprite.texture=armRSprite.texture=tex.arm;handL.texture=handR.texture=tex.hand;
         eyeL.children[0] && ((eyeL.children[0] as Sprite).texture=tex.eye);
@@ -340,7 +346,9 @@ export function PetRenderer({
           scene.scale.set(damp(scene.scale.x, fit * (docked ? .66 : .8), dt, 11));
           scene.y = damp(scene.y, app!.screen.height * (docked ? .43 : .54), dt, 11);
         }
-        if (preview) scene.scale.set(Math.min(app!.screen.width / 380, app!.screen.height / 440) * 0.72 * Math.sqrt(s.scale));
+        // Los estilos anchos (alas, cola, branquias, anillo) no deben cortarse a escalas altas.
+        if (preview) scene.scale.set(Math.min(Math.min(app!.screen.width / 380, app!.screen.height / 440) * 0.72 * Math.sqrt(s.scale),
+          WIDE_STYLES.has(settings.petStyle) ? app!.screen.width / 470 : Infinity));
         const activity = motion ? s.activity : 0;
         let targetTilt =
           state === "CONFUSED"
@@ -520,6 +528,7 @@ export function PetRenderer({
             .quadraticCurveTo(46, -51 + brow + (questioning ? 7 : 0) + (angry ? 10 : 0), 61, -45 + brow + (questioning ? 4 : 0) - (angry ? 12 : 0))
             .stroke({ color: 0xe4fcff, alpha: 0.8, width: 2.5, cap: "round" });
         }
+        extras.update(settings.petStyle, dt, { t, motion, listening: state === "LISTENING", sleeping, happy: expression === "HAPPY" || laughing || proud, voice: speech.envelope, alpha: body.alpha });
         if (state === "THINKING")
           for (let i = 0; i < 3; i++)
             facial

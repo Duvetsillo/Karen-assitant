@@ -5,7 +5,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const { execFile } = require('node:child_process');
 const ids = ['breakthrough','glass','awakening','materialization','sleepy','surprise'];
-const styles = ['crystal','cloud','orbit','sprite','bloom','aurora','ember','midnight'];
+const styles = ['crystal','cloud','orbit','sprite','bloom','aurora','ember','midnight','renewed','cape','nebula','fox','axolotl','dragon'].filter(s => !process.env.KAREN_SMOKE_STYLES || process.env.KAREN_SMOKE_STYLES.split(',').includes(s));
 const report = { timestamp: new Date().toISOString(), transport: 'Electron nativo; guardia Windows real; sin Gateway ni modelos', runs: [], samples: [], gpu: [], errors: [] };
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'karen-intro-qa-'));
 const output = path.resolve('qa/startup-intros'); fs.mkdirSync(output, { recursive: true });

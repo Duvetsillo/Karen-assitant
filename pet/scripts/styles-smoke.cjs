@@ -5,11 +5,13 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { createCoreQaProfile } = require('./core-qa-profile.cjs');
 
+const go=async(panel,name)=>{await panel.keyboard.press('Control+k');const f=panel.getByRole('searchbox',{name:'Buscar sección'});await f.fill(name);await panel.getByRole('navigation').getByRole('button',{name,exact:true}).click();};
+
 (async () => {
   fs.mkdirSync('qa', {recursive:true});
   const {directory,profile,cleanup} = createCoreQaProfile('karen-native-styles-');
   const core = path.join(directory,'core.sqlite3');
-  execFileSync('python',['-c','from conversations import Conversations; import sys; Conversations(sys.argv[1]).current()',core],{cwd:path.resolve('..')});
+  execFileSync('python',['-c','from conversations import Conversations; import sys; Conversations(sys.argv[1]).current()',core],{cwd:path.resolve('../runtime')});
   const env = {...process.env,KAREN_QA_PROFILE:profile,KAREN_CORE_DB:core}; delete env.ELECTRON_RUN_AS_NODE;
   const launch = () => electron.launch({args:[path.resolve('.'), '--qa'], env});
   let app = await launch();
@@ -25,11 +27,11 @@ const { createCoreQaProfile } = require('./core-qa-profile.cjs');
       BrowserWindow.getAllWindows().find(w => w.webContents.getURL().includes('view=settings')).focus();
     });
     await panel.bringToFront();
-    await panel.getByRole('button', {name:'Apariencia', exact:true}).click();
+    await go(panel,'Apariencia');
     const preview = panel.locator('.preview-window canvas');
     await preview.waitFor();
-    for (const [style, name] of [['crystal','Cristal'], ['cloud','Nube'], ['orbit','Órbita'], ['sprite','Lucero'], ['bloom','Flor'], ['aurora','Aurora'], ['ember','Ámbar'], ['midnight','Nocturna']]) {
-      await panel.getByRole('radio', {name:new RegExp(name)}).check();
+    for (const [style, name] of [['crystal','Cristal'], ['cloud','Nube'], ['orbit','Órbita'], ['sprite','Lucero'], ['bloom','Flor'], ['aurora','Aurora'], ['ember','Ámbar'], ['midnight','Nocturna'], ['renewed','Renovada'], ['cape','Capa'], ['nebula','Nébula'], ['fox','Zorra'], ['axolotl','Ajolote'], ['dragon','Dragoncita']]) {
+      await panel.getByRole('radio', {name:new RegExp('^'+name)}).check();
       await expect.poll(async () => (await panel.evaluate(() => window.karen.snapshot())).settings.petStyle).toBe(style);
       await panel.getByRole('img', {name:new RegExp(`Karen, estilo ${name},`)}).waitFor();
       await panel.waitForTimeout(400);
@@ -50,7 +52,7 @@ const { createCoreQaProfile } = require('./core-qa-profile.cjs');
     await expect(panel.getByRole('radio', {name:/Nube/})).toBeChecked();
     await panel.emulateMedia({reducedMotion:'reduce'});
     await panel.screenshot({path:'qa/styles-settings-160.png'});
-    await panel.getByRole('button', {name:'Conversación',exact:true}).click();
+    await go(panel,'Conversación');
     await expect(panel.getByLabel('Modelo de IA', {exact:true})).toBeDisabled();
     await panel.screenshot({path:'qa/model-disconnected-160.png'});
     await app.close();
@@ -59,7 +61,7 @@ const { createCoreQaProfile } = require('./core-qa-profile.cjs');
     await panel.waitForSelector('h1');
     assert.equal((await panel.evaluate(() => window.karen.snapshot())).settings.petStyle, 'cloud');
     assert.deepEqual(errors, []);
-    const report = {styles:['crystal','cloud','orbit','sprite','bloom','aurora','ember','midnight'],statesPerStyle:15,keyboard:true,persisted:'cloud',reducedMotion:true,disconnectedModel:true,errors};
+    const report = {styles:['crystal','cloud','orbit','sprite','bloom','aurora','ember','midnight','renewed','cape','nebula','fox','axolotl','dragon'],statesPerStyle:15,keyboard:true,persisted:'cloud',reducedMotion:true,disconnectedModel:true,errors};
     fs.writeFileSync('qa/styles-160.json',JSON.stringify(report,null,2));
     console.log(JSON.stringify(report));
   } finally {await app.close();cleanup();}
