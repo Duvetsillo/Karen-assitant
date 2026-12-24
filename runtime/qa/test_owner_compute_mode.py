@@ -3,6 +3,7 @@ import io
 import json
 from pathlib import Path
 import socket
+import sqlite3
 from tempfile import TemporaryDirectory
 from threading import Event, Thread
 import time
@@ -13,7 +14,7 @@ from unittest.mock import patch
 
 from compute_mode import ComputeModeStore
 from server_inference_proxy import (ClientAwareHTTPHandler, GPU_CONNECT_TIMEOUT_SECONDS, Handler,
-                                    Proxy, pc_gpu_payload)
+                                    Proxy, pc_gpu_payload, with_vault_context)
 
 
 class Response:
@@ -123,6 +124,28 @@ class OwnerComputeModeTests(unittest.TestCase):
             request = pc_gpu_payload({'messages': messages, 'tools': tools}, Path(directory))
             self.assertEqual(request['messages'], messages)
             self.assertEqual(request['tools'], tools)
+
+    def test_notes_are_added_to_the_user_turn_and_not_to_the_gateway_context(self):
+        class Vault:
+            def context_for(self, text, previous):
+                self.seen = (text, previous)
+                return 'NOTAS', 2
+        vault, turn = Vault(), {'role': 'user', 'content': '¿Cómo va Aetherion?'}
+        payload = {'messages': [{'role': 'user', 'content': 'Antes.'}, {'role': 'assistant', 'content': 'Sí.'},
+                                turn, self.CARRIER]}
+        result, sources = with_vault_context(payload, vault)
+        self.assertEqual(vault.seen, ('¿Cómo va Aetherion?', 'Antes.'))
+        self.assertEqual(result['messages'][2]['content'], '¿Cómo va Aetherion?\n\nNOTAS')
+        self.assertEqual((result['messages'][3], sources), (self.CARRIER, 2))
+        self.assertEqual(payload['messages'][2], turn)
+
+    def test_automated_turns_and_note_outages_leave_the_request_unchanged(self):
+        class Broken:
+            def context_for(self, *_args):
+                raise sqlite3.OperationalError('locked')
+        for text in ('[cron:1] Resumen diario', 'Lee HEARTBEAT.md', 'x' * 1600, '¿Cómo va Aetherion?'):
+            payload = {'messages': [{'role': 'user', 'content': text}]}
+            self.assertEqual(with_vault_context(payload, Broken()), (payload, 0))
 
     def test_quoted_or_isolated_gateway_markers_stay_ordinary_text(self):
         quoted = {'role': 'user', 'content': '¿Qué es <<<BEGIN_OPENCLAW_INTERNAL_CONTEXT>>>?'}

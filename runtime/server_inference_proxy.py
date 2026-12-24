@@ -68,6 +68,34 @@ def is_gateway_context(message):
             content.rstrip().endswith('\n<<<END_OPENCLAW_INTERNAL_CONTEXT>>>'))
 
 
+def with_vault_context(payload, vault):
+    """Add matching notes to the latest user turn, for this request only.
+
+    The gateway keeps the original message. Automated turns are left untouched.
+    """
+    messages = payload.get('messages', [])
+    turns = [index for index, message in enumerate(messages)
+             if message.get('role') == 'user' and isinstance(message.get('content'), str)
+             and not is_gateway_context(message)]
+    if vault is None or not turns:
+        return payload, 0
+    turn = messages[turns[-1]]
+    text = intent_text(turn['content'], preserve=True)
+    if len(text) > 1500 or text.startswith(('[cron:', '<<<', 'System:')) or 'HEARTBEAT' in text:
+        return payload, 0
+    previous = intent_text(messages[turns[-2]]['content'], preserve=True)[:1500] if len(turns) > 1 else ''
+    try:
+        context, sources = vault.context_for(text, previous)
+    except sqlite3.Error:
+        # Notes are optional evidence. Their outage must not block the reply.
+        return payload, 0
+    if not context:
+        return payload, 0
+    messages = [*messages]
+    messages[turns[-1]] = {**turn, 'content': turn['content'] + '\n\n' + context}
+    return {**payload, 'messages': messages}, sources
+
+
 def pc_gpu_payload(payload, workspace=None):
     value = dict(payload)
     value['model'] = 'qwen3.5:4b'
@@ -274,7 +302,7 @@ class Proxy(ThreadingHTTPServer):
         self.vault_stop = threading.Event()
         vault_path = os.environ.get('KAREN_VAULT_PATH')
         if vault_path:
-            self.vault = VaultIndex(vault_path, os.environ['KAREN_VAULT_INDEX'])
+            self.vault = VaultIndex(vault_path, os.environ['KAREN_VAULT_INDEX'], self.workspace)
             self.vault.start(self.vault_stop)
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), ClientAwareHTTPHandler())
         super().__init__(address, Handler)
@@ -502,7 +530,9 @@ class Handler(BaseHTTPRequestHandler):
                     lease.__enter__()
                 try:
                     trace.backend = 'pc-gpu'
-                    final, ttft = self.owner_gpu_request(payload, trace, client_cancelled)
+                    with trace.stage('memory'):
+                        gpu_payload, trace.retrieved_sources = with_vault_context(payload, self.server.vault)
+                    final, ttft = self.owner_gpu_request(gpu_payload, trace, client_cancelled)
                     return
                 except GPUUnavailable as exc:
                     # Never answer twice, nor spend CPU on a client that left.
@@ -515,7 +545,7 @@ class Handler(BaseHTTPRequestHandler):
                     lease.__exit__(None, None, None)
                 # Continue on the reviewed CT101 route with the original payload.
                 trace.backend, trace.fallback = 'server-cpu', True
-                trace.calls, trace.prompt_chars = 0, 0
+                trace.calls, trace.prompt_chars, trace.retrieved_sources = 0, 0, 0
                 self.server.neural.emit(trace.request_id, 'routing', None, 'fallback')
             with trace.stage('routing'):
                 memory = available_memory() if self.server.fast_enabled else None

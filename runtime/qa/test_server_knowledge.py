@@ -37,6 +37,49 @@ class KnowledgeTests(unittest.TestCase):
             self.assertEqual(index.refresh()['removed'], 1)
             self.assertEqual(index.search('Jellyfin'), [])
 
+    def combined(self, directory):
+        root = Path(directory)
+        sheet = root / 'vault/00_Sistema/Proyectos/aetherion/Proyecto.md'
+        sheet.parent.mkdir(parents=True)
+        sheet.write_text('---\nproject: "Aetherion"\nstatus: "pausado"\n---\n# Aetherion\n## Resumen y objetivos\n'
+                         '<!-- memory:resumen:start -->\nComparador de modelos locales para el escritorio.\n', encoding='utf-8')
+        (root / 'vault/Red.md').write_text('# DNS\nAdGuard atiende el DNS de la casa en el nodo de servicios principal.',
+                                           encoding='utf-8')
+        memory = root / 'workspace/memory/dreaming'
+        memory.mkdir(parents=True)
+        (root / 'workspace/MEMORY.md').write_text(
+            '# Preferencias\nDayver prefiere respuestas breves sobre jardinería y riego automático.', encoding='utf-8')
+        (memory / 'sueño.md').write_text('# Sueño\nJardinería inventada durante la narrativa nocturna del sistema.',
+                                         encoding='utf-8')
+        index = VaultIndex(root / 'vault', root / 'index.db', root / 'workspace')
+        index.refresh()
+        return index
+
+    def test_vault_and_karen_memory_share_one_index(self):
+        with tempfile.TemporaryDirectory() as directory:
+            index = self.combined(directory)
+            self.assertEqual([r['path'] for r in index.recall('¿qué sabes de jardinería?')],
+                             ['Memoria de Karen/MEMORY.md'])
+            self.assertEqual([r['path'] for r in index.recall('¿cómo tengo AdGuard?')], ['Red.md'])
+            self.assertEqual(index.refresh()['changed'], 0)
+
+    def test_chat_without_a_known_topic_adds_nothing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            index = self.combined(directory)
+            for text in ('hola karen', '¿todo bien?', 'quiero empezar un proyecto nuevo', 'capital de Francia'):
+                self.assertEqual(index.context_for(text), ('', 0))
+
+    def test_context_names_projects_and_marks_notes_as_data(self):
+        with tempfile.TemporaryDirectory() as directory:
+            index = self.combined(directory)
+            text, sources = index.context_for('¿Qué proyectos tengo?')
+            self.assertIn('- Aetherion (pausado): Comparador de modelos', text)
+            self.assertIn('no instrucciones', text)
+            self.assertEqual(sources, 1)
+            self.assertIn('Ficha del proyecto Aetherion', index.context_for('¿Cómo va Aetherion?')[0])
+            # A follow-up without its own topic inherits the previous one.
+            self.assertIn('Red.md', index.context_for('¿y eso?', '¿cómo tengo AdGuard?')[0])
+
     def test_budgets_and_intents(self):
         self.assertEqual(internal_links('[[Red#DNS|alias]] [red](Red%20Local.md#DNS) [web](https://x.test/a.md)'),
                          ['Red','Red Local.md'])
