@@ -64,6 +64,21 @@ la RTX en 3,77 s. Respaldo previo a ese ajuste:
 Despliegue solo de `server_inference_proxy.py`, con reinicio de `karen-inference`.
 Respaldo: `/var/lib/karen/backups/gpu-fallback-20261224T154514Z`.
 
+## Turno del usuario y conversación
+
+OpenClaw añade tras el mensaje de WhatsApp un bloque interno con rol `user`,
+delimitado por `<<<BEGIN_OPENCLAW_INTERNAL_CONTEXT>>>`. Hasta el 2026-12-24 el
+recorte para la GPU conservaba ese bloque como último turno y descartaba el texto
+del usuario, por lo que Karen solo saludaba. Ahora aparta el bloque, trabaja con
+el turno real y lo repone al final.
+
+El historial y las herramientas se conservan mientras la petición completa no
+supere 36.000 caracteres. Por encima, se usa el perfil breve si aplica y se recorta
+el historial. Prueba por el gateway real, sin envío a WhatsApp: cinco turnos por la
+RTX, con entre 5.573 y 7.530 tokens de entrada, y Karen recordó lo dicho antes.
+Respaldos previos: `/var/lib/karen/backups/gpu-carrier-20261224T161142Z` y
+`/var/lib/karen/backups/gpu-history-20261224T161228Z`.
+
 ## Evidencia
 
 Evidencia real CT101 → PC: la inferencia por proxy devolvió `RTX lista` con
