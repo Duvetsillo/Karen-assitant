@@ -79,6 +79,23 @@ RTX, con entre 5.573 y 7.530 tokens de entrada, y Karen recordó lo dicho antes.
 Respaldos previos: `/var/lib/karen/backups/gpu-carrier-20261224T161142Z` y
 `/var/lib/karen/backups/gpu-history-20261224T161228Z`.
 
+## Notas y memoria en cada turno
+
+En modo GPU, el proxy consulta `/var/lib/karen/knowledge/index.sqlite` antes de
+llamar al modelo y añade al mensaje, solo en esa petición, los fragmentos que
+coinciden. El índice reúne la réplica de Obsidian y la memoria de Karen
+(`MEMORY.md` y `memory/*.md`, bajo el prefijo `Memoria de Karen/`). Se excluyen las
+notas con posibles credenciales, las carpetas ocultas y la narrativa generada
+(`DREAMS.md`, `memory/dreaming`).
+
+La búsqueda es por palabras, no por significado. Un turno sin tema conocido no
+añade nada. Las preguntas sobre proyectos incluyen el registro completo y nombrar
+un proyecto añade su ficha. Los turnos automáticos no se modifican. La ruta CPU
+mantiene su consulta anterior, que solo se activa con palabras como «obsidian».
+Hindsight no participa: conserva una copia del 2026-12-12.
+
+Respaldo: `/var/lib/karen/backups/vault-context-20261224T161937Z`.
+
 ## Evidencia
 
 Evidencia real CT101 → PC: la inferencia por proxy devolvió `RTX lista` con

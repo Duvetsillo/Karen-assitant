@@ -1,5 +1,12 @@
 # Karen — repositorio e integración del runtime
 
+## Obsidian y memoria en cada turno · 2026-12-24
+
+Desplegado en CT101 para el modo GPU. Un solo índice reúne Obsidian y la memoria de
+Karen: 717 entradas. Cinco preguntas por el gateway respondieron por la RTX; la de DNS
+dio consejos genéricos en vez de lo que dicen las notas. 49 pruebas dirigidas correctas.
+Detalle en [OWNER_COMPUTE_MODE](runtime/docs/OWNER_COMPUTE_MODE.md).
+
 ## Paso automático de GPU a CPU · 2026-12-24
 
 Desplegado en CT101. El modo `gpu` continúa en la CPU local si el PC no responde,
