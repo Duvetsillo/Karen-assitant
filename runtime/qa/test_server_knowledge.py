@@ -78,6 +78,14 @@ class KnowledgeTests(unittest.TestCase):
             self.assertEqual({r['path'] for r in index.recall('jardinería')},
                              {'Copia/MEMORY.md', 'Memoria de Karen/MEMORY.md'})
 
+    def test_short_memory_notes_are_found(self):
+        with tempfile.TemporaryDirectory() as directory:
+            index = self.combined(directory)
+            (Path(directory) / 'workspace/memory/2027-01-03.md').write_text(
+                '# Notas de Karen 2027-01-03\n\n- 09:05 Prefiere café sin azúcar.\n', encoding='utf-8')
+            index.refresh()
+            self.assertIn('sin azúcar', index.context_for('¿cómo me gusta el café?')[0])
+
     def test_chat_without_a_known_topic_adds_nothing(self):
         with tempfile.TemporaryDirectory() as directory:
             index = self.combined(directory)

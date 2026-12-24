@@ -66,6 +66,11 @@ def plain(text):
     return '' if text.startswith('Pendiente de revisión; no implica') else text
 
 
+def is_memory(path):
+    """Karen's own notes are short sentences, also in their weekly vault copy."""
+    return path.startswith(MEMORY_PREFIX) or '/Memoria del servidor/' in path
+
+
 def has_content(text):
     """Reject fragments that hold only a title, links or a table border."""
     text = re.sub(r'\[\[[^\]]*\]\]|\[[^\]]*\]\([^)]*\)', '', plain(text))
@@ -287,7 +292,8 @@ class VaultIndex:
         def archived(row):
             return (normalized(row['heading']) in {'fuentes', 'navegacion documental'} or
                     bool(re.search(r'(?i)archivo|corte_anterior|90-sources|migracion claude', row['path'])))
-        scored = sorted(((coverage(row), row) for row in rows if has_content(row['body'])),
+        scored = sorted(((coverage(row), row) for row in rows
+                         if has_content(row['body']) or is_memory(row['path'])),
                         key=lambda pair: (-round(pair[0], 1), archived(pair[1]), not aspect(pair[1]), pair[1]['rank']))
         selected, used, paths = [], 0, {}
         for score, row in scored:

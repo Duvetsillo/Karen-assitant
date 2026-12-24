@@ -1,0 +1,1 @@
+{"id":"karen-memory-note","name":"Karen Memory Note","description":"Append one line to today's memory note. No editing, deleting or other paths.","contracts":{"tools":["memory_note"]},"activation":{"onStartup":true},"configSchema":{"type":"object","additionalProperties":false,"properties":{}}}
