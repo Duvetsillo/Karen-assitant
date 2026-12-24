@@ -108,13 +108,26 @@ def sections(text, limit=1400):
 
 
 MEMORY_PREFIX = 'Memoria de Karen/'
+# Unrelated small talk reaches about .44 with the installed embedding model.
+SEMANTIC_FLOOR = .45
+
+
+def vault_files(vault):
+    """Yield (file, relative path), without hidden, sensitive or linked folders."""
+    for root, dirs, files in os.walk(vault, followlinks=False):
+        dirs[:] = [d for d in dirs if not d.startswith('.') and
+                   not SENSITIVE_PATH.search(d) and not (Path(root) / d).is_symlink()]
+        for name in files:
+            path = Path(root) / name
+            yield path, path.relative_to(vault).as_posix()
 
 
 class VaultIndex:
-    def __init__(self, vault, database, workspace=None):
+    def __init__(self, vault, database, workspace=None, semantic=None):
         self.vault = Path(vault).resolve(strict=True)
         # Karen's own reviewed memory shares the index under a separate prefix.
         self.workspace = Path(workspace).absolute() if workspace else None
+        self.semantic = semantic
         self.database = Path(database).absolute()
         if self.database.is_relative_to(self.vault):
             raise ValueError('Index must be outside the vault')
@@ -142,12 +155,7 @@ class VaultIndex:
 
     def candidates(self):
         """Yield (file, relative index path) for vault notes and Karen's memory."""
-        for root, dirs, files in os.walk(self.vault, followlinks=False):
-            dirs[:] = [d for d in dirs if not d.startswith('.') and
-                       not SENSITIVE_PATH.search(d) and not (Path(root) / d).is_symlink()]
-            for name in files:
-                path = Path(root) / name
-                yield path, path.relative_to(self.vault).as_posix()
+        yield from vault_files(self.vault)
         if self.workspace is not None:
             # DREAMS.md and memory/dreaming hold generated narrative, not facts.
             for path in [self.workspace / 'MEMORY.md', *sorted((self.workspace / 'memory').glob('*.md'))]:
@@ -292,9 +300,32 @@ class VaultIndex:
                 break
         return selected
 
+    def related(self, text, previous, rows, limit=2):
+        """Add notes that Hindsight finds by meaning and the words above missed.
+
+        The local index decides what is valid: a stale, deleted or excluded note
+        does not match its current digest and is dropped.
+        """
+        query = text if topic_terms(text) else previous
+        if self.semantic is None or not topic_terms(query):
+            return []
+        found = [row for row in self.semantic.recall(query[:800])
+                 if row['score'] >= SEMANTIC_FLOOR and has_content(row['body'])]
+        paths, selected = {row['path'] for row in rows}, []
+        with closing(self.connect()) as db:
+            for row in found:
+                note = db.execute('SELECT digest,modified FROM notes WHERE path=?', (row['path'],)).fetchone()
+                if note is None or note['digest'] != row['digest'] or row['path'] in paths:
+                    continue
+                paths.add(row['path'])
+                selected.append({'path': row['path'], 'heading': '', 'body': row['body'][:1400],
+                                 'date': datetime.fromtimestamp(note['modified'], timezone.utc).date().isoformat()})
+        return selected[:limit]
+
     def context_for(self, text, previous=''):
         """Bounded, attributed context for one chat turn, or an empty string."""
         rows = self.recall(text, previous)
+        rows += self.related(text, previous, rows)
         registry = self.projects()
         projects = registry if PROJECT_QUESTION.search(normalized(text)) else []
         terms = topic_terms(text) or topic_terms(previous)

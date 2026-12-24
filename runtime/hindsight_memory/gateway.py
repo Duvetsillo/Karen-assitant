@@ -146,6 +146,12 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             self.reply(503, {'error': 'memory_unavailable'})
 
+    def do_DELETE(self):
+        if not self.path.startswith('/migration/'):
+            self.reply(404, {'error': 'unsupported'}); return
+        from .bulk_gateway import handle_migration
+        handle_migration(self)
+
     def do_OPTIONS(self):
         if self.path.startswith('/browser/'):
             from browser_companion.gateway import handle
@@ -158,7 +164,7 @@ def main():
     config = json.loads(Path(os.environ['HINDSIGHT_GATEWAY_KEYS']).read_text())
     required = {'karen', 'aqua', 'rebecca', 'admin'}
     if (not required.issubset(config['clients']) or
-            set(config['clients']) - required - {'obsidian-importer'} or
+            set(config['clients']) - required - {'obsidian-importer', 'obsidian-sync'} or
             any(len(v) < 32 for v in config['clients'].values()) or len(config['upstream']) < 32):
         raise ValueError('Incomplete credentials')
     server = ThreadingHTTPServer(('0.0.0.0', 8080), Handler)

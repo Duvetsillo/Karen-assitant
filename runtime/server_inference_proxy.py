@@ -302,7 +302,9 @@ class Proxy(ThreadingHTTPServer):
         self.vault_stop = threading.Event()
         vault_path = os.environ.get('KAREN_VAULT_PATH')
         if vault_path:
-            self.vault = VaultIndex(vault_path, os.environ['KAREN_VAULT_INDEX'], self.workspace)
+            from hindsight_memory.semantic import SemanticNotes
+            self.vault = VaultIndex(vault_path, os.environ['KAREN_VAULT_INDEX'], self.workspace,
+                                    SemanticNotes.from_credentials())
             self.vault.start(self.vault_stop)
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), ClientAwareHTTPHandler())
         super().__init__(address, Handler)
