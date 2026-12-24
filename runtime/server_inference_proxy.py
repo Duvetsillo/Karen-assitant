@@ -31,7 +31,9 @@ class GPUUnavailable(Exception):
     pass
 
 
-COMPACT_GPU_HISTORY_AT_CHARS = 12000
+# System prompt and tool schemas alone take about 20K characters. Keep the
+# conversation while the whole request still fits in GPU_CONTEXT_TOKENS.
+COMPACT_GPU_HISTORY_AT_CHARS = 36000
 MAX_GPU_REQUEST_CHARS = 65536
 # A real WhatsApp turn needs about 6K tokens. 16K matches the CT101 route and
 # keeps Qwen 3.5 4B fully in the 6 GB RTX 2060.
@@ -58,6 +60,14 @@ def is_context_notice_only(text):
         normalized)
 
 
+def is_gateway_context(message):
+    """Recognize the transient carrier OpenClaw appends after the user's turn."""
+    content = message.get('content')
+    return (message.get('role') == 'user' and isinstance(content, str) and
+            content.startswith('<<<BEGIN_OPENCLAW_INTERNAL_CONTEXT>>>\n') and
+            content.rstrip().endswith('\n<<<END_OPENCLAW_INTERNAL_CONTEXT>>>'))
+
+
 def pc_gpu_payload(payload, workspace=None):
     value = dict(payload)
     value['model'] = 'qwen3.5:4b'
@@ -70,6 +80,14 @@ def pc_gpu_payload(payload, workspace=None):
     value['options'] = options
 
     messages = list(value.get('messages', []))
+    # The carrier is not what the user wrote. Set it aside so that compaction
+    # and classification see the real turn, then restore it in its place.
+    carriers = []
+    while len(messages) > 1 and is_gateway_context(messages[-1]):
+        carriers.insert(0, messages.pop())
+    if carriers and messages[-1].get('role') != 'user':
+        messages, carriers = messages + carriers, []
+    value['messages'] = messages
     if workspace is not None and messages and messages[-1].get('role') == 'user':
         # Old WhatsApp tool exchanges can prevent the regular classifier from
         # recognizing a self-contained short request. Classify only the latest
@@ -120,6 +138,8 @@ def pc_gpu_payload(payload, workspace=None):
         if previous_answer is not None:
             recent.insert(0, previous_answer)
         value['messages'] = system_messages + recent
+    if carriers:
+        value['messages'] = [*value['messages'], *carriers]
 
     encoded_size = len(json.dumps(value, ensure_ascii=False, separators=(',', ':')))
     if encoded_size > MAX_GPU_REQUEST_CHARS:

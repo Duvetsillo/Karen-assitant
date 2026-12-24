@@ -75,6 +75,46 @@ class OwnerComputeModeTests(unittest.TestCase):
         self.assertLess(len(json.dumps(request, ensure_ascii=False)), 65536)
         self.assertIn('tools', request)
 
+    CARRIER = {'role': 'user', 'content': '<<<BEGIN_OPENCLAW_INTERNAL_CONTEXT>>>\n'
+               'Conversation info: datos del canal.\n<<<END_OPENCLAW_INTERNAL_CONTEXT>>>'}
+
+    def test_gpu_compaction_keeps_the_user_turn_before_the_gateway_context(self):
+        system = {'role': 'system', 'content': 'Identidad. ' + 's' * 40000}
+        previous = {'role': 'assistant', 'content': 'Respuesta anterior.'}
+        turn = {'role': 'user', 'content': 'Quiero empezar un proyecto nuevo.'}
+        request = pc_gpu_payload({'messages': [
+            system, {'role': 'user', 'content': 'Mensaje antiguo.'}, previous, turn, self.CARRIER]})
+        self.assertEqual(request['messages'], [system, previous, turn, self.CARRIER])
+
+    def test_gpu_keeps_conversation_with_real_prompt_size(self):
+        messages = [{'role': 'system', 'content': 'Identidad. ' + 's' * 19000}]
+        for index in range(6):
+            messages.extend([{'role': 'user', 'content': f'Pregunta {index}'},
+                             {'role': 'assistant', 'content': f'Respuesta {index}'}])
+        messages.extend([{'role': 'user', 'content': '¿Y la anterior?'}, self.CARRIER])
+        self.assertEqual(pc_gpu_payload({'messages': messages})['messages'], messages)
+
+    def test_light_profile_classifies_the_user_turn_before_the_gateway_context(self):
+        with TemporaryDirectory() as directory:
+            files = {'AGENTS.md': 'Permisos y herramientas.', 'SOUL.md': 'Serena.',
+                     'IDENTITY.md': 'Eres Karen.', 'USER.md': 'Usuario: Dayve.'}
+            for name, content in files.items():
+                (Path(directory) / name).write_text(content, encoding='utf-8')
+            request = pc_gpu_payload({'messages': [
+                {'role': 'system', 'content': '\n'.join(files.values())},
+                {'role': 'user', 'content': '¿Qué tal estás hoy?'}, self.CARRIER],
+                'tools': [{'type': 'function', 'function': {'name': 'x', 'description': 'z' * 9000}}]},
+                Path(directory))
+            self.assertNotIn('tools', request)
+            self.assertEqual([m['content'] for m in request['messages'][1:]],
+                             ['¿Qué tal estás hoy?', self.CARRIER['content']])
+
+    def test_quoted_or_isolated_gateway_markers_stay_ordinary_text(self):
+        quoted = {'role': 'user', 'content': '¿Qué es <<<BEGIN_OPENCLAW_INTERNAL_CONTEXT>>>?'}
+        self.assertEqual(pc_gpu_payload({'messages': [quoted]})['messages'], [quoted])
+        after_answer = [{'role': 'assistant', 'content': 'Hecho.'}, self.CARRIER]
+        self.assertEqual(pc_gpu_payload({'messages': after_answer})['messages'], after_answer)
+
     def test_gpu_payload_keeps_short_chat_history(self):
         messages = [{'role': 'system', 'content': 'Identidad.'},
                     {'role': 'user', 'content': 'Hola.'},
