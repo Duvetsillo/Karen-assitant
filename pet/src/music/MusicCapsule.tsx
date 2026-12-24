@@ -40,7 +40,7 @@ export function MusicCapsule() {
     onKeyDown={event=>{if(event.key==='Escape')collapse();}}>
     <div className="capsule-main">
       <div className="capsule-art">{song?.cover?<img ref={art} src={song.cover} alt="Portada del álbum" onLoad={event=>sampleAmbient(event.currentTarget)}/>:<Music2 size={22}/>}</div>
-      <div key={song?.trackId??'empty'} className="capsule-track"><span>{song?.platform?platformNames[song.platform]:'KAREN / MÚSICA'}</span><h2 title={song?.title}>{song?.title??(snapshot.enabled?'Esperando música':'Percepción apagada')}</h2><p title={song?.artist}>{song?.artist??'Ajustes → Música'}</p></div>
+      <div key={song?.trackId??'empty'} className="capsule-track"><span>{song?.platform?platformNames[song.platform]:'Música'}</span><h2 title={song?.title}>{song?.title??(snapshot.enabled?'Esperando música':'Percepción apagada')}</h2><p title={song?.artist}>{song?.artist??'Ajustes → Música'}</p></div>
       <div className="capsule-transport" aria-label="Controles de reproducción">
         <button aria-label="Canción anterior" disabled={!has('previous')} onClick={()=>control('previous')}><SkipBack size={15}/></button>
         <button className="capsule-play" aria-label={song?.status==='playing'?'Pausar música':'Reproducir música'} disabled={!has(song?.status==='playing'?'pause':'play')} onClick={()=>control(song?.status==='playing'?'pause':'play')}>{song?.status==='playing'?<Pause size={18}/>:<Play size={18}/>}</button>

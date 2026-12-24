@@ -63,6 +63,7 @@ import { ControlCenter, CoreArea } from './control/ControlCenter';
 import { ConversationPanel } from './chat/ConversationPanel';
 import { PRESENCE_PRESETS } from './pet/presence-motion';
 import { petStyles } from '../shared/pet-styles';
+import "./design/refined.css"; // Última: afina los estilos de cada componente.
 
 const isPet = new URLSearchParams(location.search).get("view") === "pet";
 const isIntro = new URLSearchParams(location.search).get('view') === 'intro';

@@ -1,0 +1,149 @@
+/* Acabado de «Vidrio de estudio»: misma estructura y paleta, con luz, aire y líneas más finas.
+   Se importa al final. */
+:root {
+  --r-hair: #dfe6ff14;
+  --r-hair-strong: #dfe6ff24;
+  --r-veil: #dfe6ff08;
+  --r-veil-hover: #dfe6ff0f;
+  --r-glass: linear-gradient(180deg, #1b2130f7, #141925f7);
+  --r-lift: 0 1px 0 #ffffff0d inset, 0 12px 32px #05070d66;
+  --r-display: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", sans-serif;
+}
+.experience-shell { background: radial-gradient(90% 80% at 88% 0%, #242842b3, transparent 62%), radial-gradient(70% 70% at 40% 110%, #15293466, transparent 70%), #0e111af7; --line: var(--r-hair); }
+.experience-shell button { border-color: var(--r-hair-strong); background: var(--r-veil); border-radius: 10px; transition: background-color 180ms var(--k-ease), border-color 180ms var(--k-ease), color 180ms var(--k-ease); }
+.experience-shell button:hover { background: var(--r-veil-hover); border-color: #dfe6ff3d; }
+.experience-shell .primary,.experience-shell .presence-talk,.experience-shell .send-button { background: linear-gradient(180deg, #c3eff3, #98dce4); color: #10202a; border-color: transparent; box-shadow: 0 1px 0 #ffffff80 inset, 0 6px 20px #7fd3de24; }
+.experience-shell .primary:hover,.experience-shell .presence-talk:hover,.experience-shell .send-button:hover { background: linear-gradient(180deg, #d5f6f8, #a9e5eb); color: #10202a; }
+.experience-shell input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="color"]),.experience-shell select,.experience-shell textarea { background-color: #0b0e1680; border-color: var(--r-hair-strong); border-radius: 10px; }
+.experience-shell select option { background: #171c29; color: var(--k-text); }
+
+.experience-shell .text-button,.experience-shell .text-button:hover { background: transparent; border-color: transparent; }
+
+/* Barra lateral */
+.experience-shell .sidebar { width: 212px; padding: 28px 14px 22px; background: #090b1273; border-right: 1px solid var(--r-hair); }
+.experience-shell .brand { gap: 13px; margin-bottom: 28px; padding: 0 10px; font-family: var(--r-display); font-size: 23px; font-weight: 400; letter-spacing: -.01em; }
+.experience-shell .brand svg { width: 32px; height: 37px; filter: drop-shadow(0 4px 12px #9be1e833); }
+.experience-shell .brand small { margin-top: 3px; font-size: 10px; font-weight: 400; letter-spacing: .02em; text-transform: lowercase; }
+.experience-shell .brand small::first-letter { text-transform: uppercase; }
+.experience-shell .nav-search { margin: 0 2px 22px; padding: 0 11px; border-color: var(--r-hair); border-radius: 12px; background: #0b0e1666; }
+.experience-shell .nav-search input { background: transparent !important; border: 0; font-size: 12px; }
+.experience-shell .nav-search kbd { border: 0; background: transparent; padding: 0; font-size: 10px; color: var(--k-quiet); }
+.experience-shell .nav-links button { position: relative; min-height: 42px; margin-bottom: 2px; border: 0; border-radius: 12px; background: transparent; font-size: 13px; font-weight: 400; }
+.experience-shell .nav-links button svg { stroke-width: 1.5; }
+.experience-shell .nav-links button > svg:last-child:not(:first-child) { display: none; }
+.experience-shell .nav-links button:hover { background: var(--r-veil-hover); }
+.experience-shell .nav-links button.active { background: linear-gradient(90deg, #bdb5f221, #9be1e80f); color: var(--k-text); box-shadow: 0 0 0 1px var(--r-hair) inset; }
+.experience-shell .nav-links button.active svg:first-child { color: var(--k-ice); }
+.experience-shell .nav-section { padding-top: 22px; font-size: 11px; font-weight: 400; letter-spacing: .02em; text-transform: lowercase; color: var(--k-quiet); }
+.experience-shell .nav-section::first-letter { text-transform: uppercase; }
+.experience-shell .sidebar-foot { padding-top: 16px; border-top: 1px solid var(--r-hair); color: var(--k-quiet); }
+.experience-shell .sidebar-foot small { margin-top: 10px; font-size: 11px; color: var(--k-quiet); }
+
+/* Encabezado */
+.experience-shell .page-header { padding: 30px 40px 20px; border-bottom: 0; }
+.experience-shell .page-header .eyebrow { display: none; }
+.experience-shell .page-header h1 { font-family: var(--r-display); font-size: 28px; font-weight: 300; letter-spacing: -.015em; }
+.experience-shell .page-header p { margin-top: 5px; font-size: 13px; color: var(--k-muted); }
+.experience-shell .header-actions select { width: 132px; border-radius: 12px; font-size: 12px; }
+.experience-shell .page-body { padding: 16px 40px 36px; gap: 36px; }
+
+/* Presencia */
+.experience-shell[data-page="Presencia"] .page-header { padding-bottom: 0; }
+.experience-shell[data-page="Presencia"] .page-header > div:first-child { opacity: 0; pointer-events: none; }
+.presence-introduction .eyebrow { margin-bottom: 20px; font-size: 12px; font-weight: 400; letter-spacing: .01em; text-transform: lowercase; color: var(--k-muted); }
+.presence-introduction .eyebrow::first-letter { text-transform: uppercase; }
+.presence-introduction h2 { font-family: var(--r-display); font-size: clamp(38px, 4.3vw, 56px); font-weight: 300; line-height: 1.1; letter-spacing: -.03em; }
+.presence-introduction h2 > span { background: linear-gradient(95deg, #cfc8fb 10%, #a9e3ea 95%); background-clip: text; color: transparent; }
+.presence-introduction p { margin-top: 22px; font-size: 15px; line-height: 1.7; }
+.presence-stage::before { inset: 4% -4% 6%; background: radial-gradient(ellipse, #9fb4f01f, #9be1e80a 45%, transparent 68%); }
+.presence-stage-orbit { border-color: #cfd8ff17; }
+.presence-state { font-size: 12px; }
+.presence-signals { gap: 6px 18px; margin-bottom: 22px; }
+.experience-shell .presence-signals button { border: 0; background: transparent; font-size: 12px; }
+.experience-shell .presence-actions button { min-height: 44px; padding: 10px 20px; border-radius: 22px; font-size: 13px; }
+.experience-shell .presence-adjust { color: var(--k-text); }
+.presence-footer > p { font-size: 11px; line-height: 1.6; }
+
+/* Ajustes */
+.control-introduction { padding-bottom: 24px; border-color: var(--r-hair); }
+.control-introduction .eyebrow,.core-area .eyebrow,.initiative-intro .eyebrow,.empty-chat .eyebrow { display: none; }
+.control-introduction h2,.core-area h2,.initiative-intro h2 { font-family: var(--r-display); font-size: 26px; font-weight: 300; }
+.control-directory { column-gap: 40px; }
+.experience-shell .control-directory > button { min-height: 84px; padding: 16px 2px; border: 0; border-bottom: 1px solid var(--r-hair); border-radius: 0; background: transparent; }
+.experience-shell .control-directory > button:hover { background: linear-gradient(90deg, transparent, var(--r-veil-hover), transparent); }
+.control-directory strong { font-size: 14px; font-weight: 400; }
+.control-directory small { font-size: 12px; }
+.experience-shell .group { padding-bottom: 30px; margin-bottom: 30px; border-color: var(--r-hair); }
+.experience-shell .group h2 { font-family: var(--r-display); font-size: 18px; font-weight: 400; letter-spacing: -.01em; }
+.experience-shell .setting-row label,.experience-shell .range-field label,.experience-shell .color-row { font-size: 13px; font-weight: 400; }
+.experience-shell .setting-row p,.experience-shell .group-description { font-size: 12px; line-height: 1.6; }
+.experience-shell .toggle { width: 38px; height: 22px; min-height: 22px; border-radius: 11px; border: 0; background: #dfe6ff24; }
+.experience-shell .toggle span { width: 16px; height: 16px; background: #c9d2e6; box-shadow: 0 1px 3px #0006; }
+.experience-shell .toggle[aria-checked="true"] { background: linear-gradient(90deg, #7fc9d3, #a3b8ee); }
+.experience-shell .toggle[aria-checked="true"] span { transform: translateX(16px); background: #fff; }
+.experience-shell input[type="range"] { appearance: none; height: 22px; background: transparent; }
+.experience-shell input[type="range"]::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(90deg, #9be1e8a6, #bdb5f2a6); }
+.experience-shell input[type="range"]::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -6.5px; border-radius: 50%; background: #f1f6ff; box-shadow: 0 0 0 4px #9be1e826, 0 2px 6px #0007; }
+.experience-shell .size-presets button[aria-pressed="true"],.experience-shell .presence-presets > button[aria-pressed="true"],.experience-shell .chat-shapes button[aria-pressed="true"],.experience-shell .preview-background > button[aria-pressed="true"] { background: linear-gradient(120deg, #9be1e81f, #bdb5f21f); border-color: #b4d6ee61; color: var(--k-text); }
+.experience-shell .preview-background > button[aria-pressed="false"] { background: transparent; border-color: transparent; }
+.experience-shell .pet-style-card { border-color: var(--r-hair); border-radius: 16px; background: var(--r-veil); }
+.experience-shell .pet-style-card:hover { background: var(--r-veil-hover); border-color: var(--r-hair-strong); }
+.experience-shell .pet-style-card.selected { background: linear-gradient(140deg, #9be1e81c, #bdb5f21c); border-color: #b4d6ee75; }
+.pet-style-name { font-weight: 400; }
+.experience-shell .preview-window[data-background="dark"] { border-color: var(--r-hair); background: radial-gradient(ellipse at 50% 44%, #2b3350 0%, #141926 68%); }
+.experience-shell .preview-caption > span:first-child { font-family: var(--r-display); font-size: 21px; font-weight: 300; }
+.experience-shell .model-picker,.experience-shell .music-platforms,.experience-shell .intro-audio,.experience-shell .music-player { border-color: var(--r-hair); border-radius: 16px; background: var(--r-veil); }
+
+/* Conversación */
+.experience-shell .companion-identity h2 { font-family: var(--r-display); font-size: 17px; font-weight: 400; }
+.experience-shell .conversation-page .conversation-heading { padding-bottom: 12px; }
+.experience-shell .conversation-model { border-color: var(--r-hair); }
+.experience-shell .conversation-model summary { font-size: 12px; }
+.experience-shell .voice-pill { border-color: var(--r-hair); font-size: 12px; }
+.empty-chat h3 { font-family: var(--r-display); font-weight: 300; letter-spacing: -.02em; }
+.experience-shell .chat-starters button { min-height: 38px; padding: 8px 16px; border-color: var(--r-hair-strong); border-radius: 19px; background: var(--r-veil); font-size: 12px; }
+.experience-shell .chat-starters button:hover { background: var(--r-veil-hover); }
+.experience-shell .message { line-height: 1.7; }
+.experience-shell .message.user { width: fit-content; min-width: 130px; max-width: 80%; margin-left: auto; background: linear-gradient(135deg, #2c3349, #283a4a); border-radius: 18px 18px 5px 18px; box-shadow: 0 0 0 1px var(--r-hair) inset; }
+.experience-shell .message-meta { font-weight: 400; color: var(--k-muted); }
+.experience-shell .message-copy { border: 0; background: transparent; font-size: 11px; opacity: 0; }
+.experience-shell .message:hover .message-copy,.experience-shell .message:focus-within .message-copy { opacity: 1; }
+.experience-shell .message pre { border-color: var(--r-hair); border-radius: 14px; background: #090c14b3; }
+.experience-shell .composer { padding: 11px 12px; border-color: var(--r-hair-strong); border-radius: 22px; background: var(--r-glass); box-shadow: var(--r-lift); }
+.experience-shell .composer:focus-within { border-color: #b4d6ee6b; }
+.experience-shell .composer textarea { border: 0; background: transparent; outline: 0; }
+.experience-shell .composer .icon-button { border-color: transparent; background: transparent; }
+.experience-shell .composer-actions small { font-size: 11px; }
+.experience-shell .send-button { width: 34px; height: 34px; min-height: 34px; border-radius: 17px; }
+.experience-shell .conversation-footer { font-size: 11px; }
+
+/* Karen en el escritorio */
+.pet-bubble,.pet-composer,.pet-toolbar,.pet-more-actions,.pet-initiative .initiative-notice { border: 1px solid var(--r-hair-strong); background: var(--r-glass); box-shadow: 0 1px 0 #ffffff12 inset, 0 4px 14px #05070d59; }
+.pet-bubble { border-radius: 18px 18px 7px 18px; }
+.desktop-pet[data-chat-shape="panel"] .pet-bubble { border-radius: 12px; border-top: 1px solid #9be1e88c; }
+.desktop-pet[data-chat-shape="ribbon"] .pet-bubble { border-radius: 6px 18px 18px 6px; border-left: 2px solid #bdb5f2; }
+.pet-bubble-open,.pet-bubble-open:hover,.pet-bubble > button:last-child { background: transparent; border: 0; }
+.pet-bubble-open { font-size: 12px; }
+.pet-toolbar { padding: 4px 5px; border-radius: 19px; }
+.pet-toolbar button,.pet-more summary { border-radius: 14px; }
+.pet-toolbar button:hover,.pet-more summary:hover,.pet-more[open] summary { background: #dfe6ff1a; }
+.pet-toolbar button svg,.pet-more summary svg { stroke-width: 1.6; }
+.pet-more-actions { border-radius: 18px; }
+.pet-composer { padding: 7px 8px 7px 12px; border-radius: 20px; }
+.pet-composer textarea { outline: 0; }
+.pet-composer button { border-radius: 14px; background: transparent; }
+.pet-composer button:hover { background: #dfe6ff1a; }
+.pet-composer button[aria-label="Enviar"] { background: linear-gradient(180deg, #c3eff3, #98dce4); color: #10202a; }
+.music-capsule,.music-capsule[data-expanded="true"] { border-color: var(--r-hair-strong); border-radius: 24px; background: var(--r-glass); }
+.capsule-art { border-radius: 14px; background: #dfe6ff12; }
+.capsule-track h2 { font-size: 13px; font-weight: 400; }
+.capsule-track > span,.capsule-track p { font-size: 11px; }
+.music-capsule .capsule-play,.music-capsule .capsule-play:hover { width: 32px; min-height: 32px; margin: 0 2px; border-radius: 16px; background: linear-gradient(180deg, #c3eff3, #98dce4); color: #10202a; }
+.capsule-progress { background: var(--r-hair); }
+.capsule-progress i { background: linear-gradient(90deg, #9be1e8, #bdb5f2); }
+
+@media (max-width: 1040px) { .experience-shell .sidebar { width: 188px; } .experience-shell .page-header { padding-inline: 28px; } .experience-shell .page-body { padding-inline: 28px; gap: 24px; } .presence-introduction h2 { font-size: 38px; } .experience-shell .presence-actions button { padding-inline: 14px; } }
+@media (max-width: 900px) { .experience-shell .presence-actions button { padding: 9px 12px; font-size: 12px; gap: 6px; } }
+@media (max-width: 700px) { .experience-shell .sidebar { width: 65px; padding-inline: 8px; } .experience-shell .nav-links button { font-size: 0; } }
+@media (max-height: 700px) { .experience-shell .page-header { padding-top: 18px; padding-bottom: 10px; } .experience-shell .page-body { padding-top: 8px; padding-bottom: 18px; } .presence-introduction h2 { font-size: 36px; } }
+@media (prefers-reduced-motion: reduce) { .experience-shell button { transition: none; } }
