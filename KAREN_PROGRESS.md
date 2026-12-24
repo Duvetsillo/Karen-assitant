@@ -1,5 +1,11 @@
 # Karen — repositorio e integración del runtime
 
+## Karen guarda recuerdos · 2026-12-24
+
+Karen añade recuerdos a su nota diaria con una herramienta de solo añadir, sin escritura
+general. Probado por el gateway: guarda y recuerda un dato, y rechaza dos contraseñas
+sintéticas. Detalle en [OWNER_COMPUTE_MODE](runtime/docs/OWNER_COMPUTE_MODE.md).
+
 ## Hindsight combinado y sincronizado · 2026-12-24
 
 Hindsight se actualiza desde Obsidian cada cinco minutos y Karen lo consulta por

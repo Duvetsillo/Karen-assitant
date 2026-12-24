@@ -96,6 +96,25 @@ Hindsight añade hasta dos notas halladas por significado; véase [HINDSIGHT](HI
 
 Respaldo: `/var/lib/karen/backups/vault-context-20261224T161937Z`.
 
+## Guardar recuerdos
+
+El plugin `integrations/openclaw-memory-note`, instalado en `/opt/karen-memory-note`,
+ofrece `memory_note`: añade una línea a `memory/AAAA-MM-DD.md`. El modelo solo elige el
+texto; no puede cambiar la ruta, editar ni borrar. Límites: 400 caracteres por nota y
+40 notas por día. Rechaza textos con posibles credenciales, aunque el modelo los
+reformule. El filtro es conservador y no puede garantizar que detecte todas.
+
+En modo GPU, si el mensaje empieza por «recuerda que», «anota», «apunta», «memoriza» o
+«no olvides que», el proxy deja solo esa herramienta. Con todas disponibles, Qwen 4B
+buscaba recuerdos en vez de guardar. En CPU depende de que el modelo la elija.
+
+Se desactivó `compaction.memoryFlush`: exige escritura general, que Karen no tiene, y
+solo creaba notas vacías. El proxy también separa el bloque que antepone
+`karen-pre-recall`, que impedía consultar las notas en mensajes con «recuerda».
+
+Respaldos en `/var/lib/karen/backups/`: `memory-note-20261224T172404Z` (configuración e
+instrucciones), `memory-request-*` y `memory-filter-20261224T173012Z`.
+
 ## Evidencia
 
 Evidencia real CT101 → PC: la inferencia por proxy devolvió `RTX lista` con
