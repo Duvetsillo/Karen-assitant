@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 from compute_mode import ComputeModeStore
 from server_inference_proxy import (ClientAwareHTTPHandler, GPU_CONNECT_TIMEOUT_SECONDS, Handler,
-                                    Proxy, pc_gpu_payload, with_vault_context)
+                                    Proxy, pc_gpu_payload, with_memory_request, with_vault_context)
 
 
 class Response:
@@ -138,6 +138,30 @@ class OwnerComputeModeTests(unittest.TestCase):
         self.assertEqual(result['messages'][2]['content'], '¿Cómo va Aetherion?\n\nNOTAS')
         self.assertEqual((result['messages'][3], sources), (self.CARRIER, 2))
         self.assertEqual(payload['messages'][2], turn)
+
+    def test_explicit_save_request_keeps_only_the_memory_tool(self):
+        def tool(name):
+            return {'type': 'function', 'function': {'name': name}}
+        history = [{'role': 'system', 'content': 'S'}] + [
+            {'role': role, 'content': f'{role} {n}'} for n in range(5) for role in ('user', 'assistant')]
+        turn = {'role': 'user', 'content': 'Karen, recuerda que prefiero el café solo'}
+        payload = {'tools': [tool('exec'), tool('memory_note')], 'messages': [*history, turn, self.CARRIER]}
+        result = with_memory_request(payload)
+        self.assertEqual(result['tools'], [tool('memory_note')])
+        self.assertEqual([m['content'] for m in result['messages'][:5]],
+                         ['S', 'user 3', 'assistant 3', 'user 4', 'assistant 4'])
+        self.assertTrue(result['messages'][-1]['content'].startswith(turn['content'] + '\n\n[Dayver pide'))
+        self.assertEqual(turn['content'], 'Karen, recuerda que prefiero el café solo')
+        call = [{'role': 'assistant', 'content': '', 'tool_calls': []}, {'role': 'tool', 'content': '{"saved":true}'}]
+        after = with_memory_request({**payload, 'messages': [*payload['messages'], *call]})
+        self.assertNotIn('tools', after)
+        self.assertEqual(after['messages'][-1], call[-1])
+        for text in ('¿recuerdas que te dije?', 'recuerda que hablamos de Ultron?', 'qué notas tengo', 'hola karen',
+                     'dime qué anoté ayer'):
+            self.assertIsNone(with_memory_request({**payload, 'messages': [{'role': 'user', 'content': text}]}), text)
+        for text in ('anota esto: comprar café', 'Apunta que el viernes no trabajo', 'no olvides que uso Proxmox'):
+            self.assertIsNotNone(with_memory_request({**payload, 'messages': [{'role': 'user', 'content': text}]}), text)
+        self.assertIsNone(with_memory_request({**payload, 'tools': [tool('exec')]}))
 
     def test_automated_turns_and_note_outages_leave_the_request_unchanged(self):
         class Broken:

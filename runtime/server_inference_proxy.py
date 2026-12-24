@@ -19,7 +19,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import unquote, urlsplit
 from compute_mode import ComputeModeStore
-from server_knowledge import VaultIndex, evidence_message, needs_vault
+from server_knowledge import VaultIndex, evidence_message, needs_vault, normalized
 
 from server_inference import (Admission, Decision, ModelManager, ReplyCache, Trace, route,
                               light_payload, light_profile, valid_light_reply,
@@ -68,15 +68,59 @@ def is_gateway_context(message):
             content.rstrip().endswith('\n<<<END_OPENCLAW_INTERNAL_CONTEXT>>>'))
 
 
+SAVE_REQUEST = re.compile(
+    r'^(?:(?:hola|oye|ok|karen|por favor|porfa)[\s,.!:]*)*'
+    r'(?:recuerda(?:me)? (?:que|esto|eso|lo siguiente)\b|recuerda:|(?:anota|apunta|memoriza)(?:lo|me)?\b|'
+    r'guarda(?:lo)? en (?:tu )?memoria\b|no (?:te )?olvides (?:de )?que\b|acuerdate (?:de )?que\b)')
+SMALL_TALK = re.compile(r'^(?:hola|hey|buen[oa]s|gracias|ok|vale|adios|chao)\b')
+
+
+def user_turns(messages):
+    return [index for index, message in enumerate(messages)
+            if message.get('role') == 'user' and isinstance(message.get('content'), str)
+            and not is_gateway_context(message)]
+
+
+def with_memory_request(payload):
+    """Narrow an explicit "remember this" turn to the append-only memory tool.
+
+    A small model given every tool searches its memory instead of saving. This
+    only removes tools and context; the gateway still authorizes and runs it.
+    Return None for any other turn.
+    """
+    messages = payload.get('messages', [])
+    tools = [tool for tool in payload.get('tools') or []
+             if (tool.get('function') or {}).get('name') == 'memory_note']
+    turns = user_turns(messages)
+    if not tools or not turns:
+        return None
+    text = normalized(intent_text(messages[turns[-1]]['content'], preserve=True))
+    if len(text) > 1500 or text.endswith('?') or not SAVE_REQUEST.match(text):
+        return None
+    # Recent turns stay, because "anota eso" refers to them.
+    start = turns[max(0, len(turns) - 3)]
+    kept = [dict(message) for index, message in enumerate(messages)
+            if message.get('role') == 'system' or (index >= start and not is_gateway_context(message))]
+    answered = any(message.get('role') == 'tool' for message in messages[turns[-1]:])
+    turn = kept[user_turns(kept)[-1]]
+    turn['content'] += '\n\n' + (
+        '[memory_note ya respondió. Si indica saved=true, confirma en una frase corta qué guardaste. '
+        'Si indica un error, di que no se guardó y el motivo.]' if answered else
+        '[Dayver pide guardar un recuerdo. Llama ahora a memory_note con una sola frase completa, en tercera '
+        'persona, que conserve los nombres, fechas y datos exactos. No respondas con texto antes.]')
+    result = {**payload, 'messages': kept, 'tools': tools}
+    if answered:
+        result.pop('tools')
+    return result
+
+
 def with_vault_context(payload, vault):
     """Add matching notes to the latest user turn, for this request only.
 
     The gateway keeps the original message. Automated turns are left untouched.
     """
     messages = payload.get('messages', [])
-    turns = [index for index, message in enumerate(messages)
-             if message.get('role') == 'user' and isinstance(message.get('content'), str)
-             and not is_gateway_context(message)]
+    turns = user_turns(messages)
     if vault is None or not turns:
         return payload, 0
     turn = messages[turns[-1]]
@@ -84,6 +128,8 @@ def with_vault_context(payload, vault):
     if len(text) > 1500 or text.startswith(('[cron:', '<<<', 'System:')) or 'HEARTBEAT' in text:
         return payload, 0
     previous = intent_text(messages[turns[-2]]['content'], preserve=True)[:1500] if len(turns) > 1 else ''
+    if SMALL_TALK.match(normalized(text)):
+        previous = ''  # A greeting does not continue the previous topic.
     try:
         context, sources = vault.context_for(text, previous)
     except sqlite3.Error:
@@ -533,7 +579,9 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     trace.backend = 'pc-gpu'
                     with trace.stage('memory'):
-                        gpu_payload, trace.retrieved_sources = with_vault_context(payload, self.server.vault)
+                        gpu_payload = with_memory_request(payload)
+                        if gpu_payload is None:
+                            gpu_payload, trace.retrieved_sources = with_vault_context(payload, self.server.vault)
                     final, ttft = self.owner_gpu_request(gpu_payload, trace, client_cancelled)
                     return
                 except GPUUnavailable as exc:
