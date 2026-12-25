@@ -75,7 +75,7 @@ def scheduled(secrets, store, job_id, now=None, reader=None):
     from server_assistant import GmailReader
     now = (now or datetime.now(TZ)).astimezone(TZ)
     # Quiet hours keep the nightly briefing focused on tomorrow.
-    if now.hour < 7 or (now.hour, now.minute) >= (23, 30):
+    if not 9 <= now.hour < 23:
         return None
     activated = store.activation()
     store.reconcile()
@@ -133,7 +133,7 @@ def scheduled(secrets, store, job_id, now=None, reader=None):
         lines.append('Quedan más correos por consultar; estas novedades pueden estar incompletas.')
     # A delayed poll must not announce after quiet hours begin or after five minutes of I/O.
     elapsed = time.monotonic() - began
-    if elapsed > 300 or (now.timestamp() + elapsed >= now.replace(hour=23, minute=30, second=0).timestamp()):
+    if elapsed > 300 or (now.timestamp() + elapsed >= now.replace(hour=23, minute=0, second=0).timestamp()):
         return None
     result = {'message': '\n'.join(lines), 'snapshot': snapshot, 'greeting': '', 'farewell': '',
               'metrics': {'mode': 'deterministic', 'attempts': 0},

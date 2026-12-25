@@ -9,6 +9,8 @@ User=karen
 Group=karen
 WorkingDirectory=/opt/karen-tools
 EnvironmentFile=/etc/karen-inference.env
+Environment=KAREN_COMPUTE_MODE_FILE=/var/lib/karen/owner-compute-mode/compute-mode.json
+Environment=KAREN_PC_OLLAMA_URL=http://192.168.100.184:11434
 ExecStart=/usr/bin/python3 -B /opt/karen-tools/server_inference_proxy.py
 Restart=on-failure
 RestartSec=3

@@ -19,7 +19,7 @@ import uuid
 from zoneinfo import ZoneInfo
 
 TZ = ZoneInfo('America/Santo_Domingo')
-SLOTS = {'morning': (7, 0), 'midday': (13, 0), 'afternoon': (15, 0), 'night': (23, 30)}
+SLOTS = {'morning': (7, 0), 'midday': (13, 0), 'afternoon': (15, 0), 'night': (22, 30)}
 LABELS = {'morning': 'Resumen matutino', 'midday': 'Actualización del día',
           'afternoon': 'Preparación de la tarde', 'night': 'Lo importante de mañana'}
 MONTHS = ('enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre').split()

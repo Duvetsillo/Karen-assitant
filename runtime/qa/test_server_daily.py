@@ -299,7 +299,7 @@ class PersistenceTests(unittest.TestCase):
     def test_night_queries_tomorrow_and_preserves_store(self):
         with patch('server_assistant.collect_sources', return_value=(sources(), [])) as collect:
             result = daily.scheduled('night', {}, self.store, 'fixture',
-                                     now=NOW.replace(hour=23, minute=30), session=False)
+                                     now=NOW.replace(hour=22, minute=30), session=False)
         self.assertEqual(collect.call_args.args[1], 'tomorrow')
         self.assertIn('4 de diciembre', result['message'])
 

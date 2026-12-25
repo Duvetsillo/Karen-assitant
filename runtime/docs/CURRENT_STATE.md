@@ -1,5 +1,14 @@
 # Estado comprobado — 2026-11-26
 
+## Modo RTX por orden del propietario · 2026-12-21
+
+Modo propietario `gpu`; una petición real desde CT101 se procesó con Qwen 3.5
+4B en la RTX. Ollama reportó 2.990 MiB en VRAM de 2.990 MiB de modelo. En GPU
+se reutilizan perfiles ligeros para solicitudes breves y Ollama valida el
+presupuesto de tokens tras compactar el historial. 11 pruebas del modo pasaron.
+Los tres servicios activos. No hay detector de juegos conectado.
+Detalle: [OWNER_COMPUTE_MODE.md](OWNER_COMPUTE_MODE.md).
+
 ## Evolución en servidor · 2026-12-20
 
 CT101 verificado con 6 vCPU, 24 GiB de RAM y 4,8 GiB libres en raíz.

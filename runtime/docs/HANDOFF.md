@@ -1,5 +1,21 @@
 # Checkpoint de desarrollo — 2026-11-26
 
+## Modo RTX por orden del propietario · 2026-12-21
+
+La rama `codex/owner-compute-mode` se publicó y desplegó desde el source
+verificado en CT101; el checkout principal con cambios de Mindspace quedó intacto.
+Inference, relay y assistant están activos; durante CS2 el modo se cambió a
+`auto` y Qwen 4B se descargó. Tras cerrar el juego volvió a `gpu`; una
+inferencia respondió por la RTX y Ollama reportó todo el modelo en VRAM. Una
+inferencia real desde CT101 respondió `RTX lista` con Qwen 3.5 4B; Ollama
+reportó 2.990 MiB del modelo en VRAM. Para tareas breves se reutiliza el perfil
+ligero de Karen y se omiten tools no necesarias. Ollama evalúa el límite real
+de tokens después de compactar el historial; se probó el aviso exacto con
+formato y tool schemas. No se reinició Ollama.
+CT101 no tiene detector de juegos conectado a este proxy; este cambio de modo
+fue manual mediante relay autorizado. Respaldo y límites:
+[OWNER_COMPUTE_MODE.md](OWNER_COMPUTE_MODE.md).
+
 ## Evolución en servidor · 2026-12-20
 
 Reanudar desde [auditoría](SERVER_AUDIT_2026-12-20.md) y
