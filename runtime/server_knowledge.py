@@ -49,13 +49,19 @@ CHAT_STOP = STOP | set(normalized(
     'nuevo nueva empezar resume resumen resumir frase frases breve lista favor cosa cosas sea sin sus tus mio mia '
     'desde hasta entre tambien solo segun hablame acerca trata tema temas informacion info estado actual ultimo '
     'ultima ultimos ultimas usar uso usa usando seguir sigue vamos hicimos decidimos tuvo paso pasó problema '
-    'problemas estaban hiciste tal tales').split())
+    'problemas estaban hiciste tal tales hecha hechas hechos tenia tenias tenian teniamos habia habian hubo '
+    'puse pusiste puso dejo dejaste quedo quedaron pasaba pasaban funciona funcionaba').split())
+MONTHS = set('enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split())
+# "revisamos", "configuramos", "pusimos": what we did, not what it was about.
+SHARED_VERB = re.compile(r'\w{2,}[aei]mos')
 PROJECT_QUESTION = re.compile(r'\b(proyectos|pendientes?|trabajando|obsidian|vault|boveda|mis notas)\b')
 
 
 def topic_terms(text):
     words = re.findall(r'\w+', normalized(text))
-    return list(dict.fromkeys(w for w in words if len(w) > 2 and not w.isdigit() and w not in CHAT_STOP))[:12]
+    terms = list(dict.fromkeys(w for w in words if len(w) > 2 and not w.isdigit() and w not in CHAT_STOP))
+    # Verbs and months qualify a topic. They count only when nothing else does.
+    return ([w for w in terms if w not in MONTHS and not SHARED_VERB.fullmatch(w)] or terms)[:12]
 
 
 def plain(text):
@@ -270,20 +276,26 @@ class VaultIndex:
             useful = {term: count for term, count in matches.items() if count <= max(20, total * .4)}
             if not useful or len(matches) * 2 < len(terms):
                 return []
+            # Rarity alone misleads: "hecha" is rarer than "Rebecca". Words that name
+            # a folder or note say more than headings, and headings more than prose.
+            names = {word for row in db.execute('SELECT path FROM notes')
+                     for word in re.findall(r'[^\W_]+', normalized(row['path']))}
+            level = {term: 2 if any(name.startswith(term) for name in names) else 1 if db.execute(
+                'SELECT 1 FROM fragments WHERE fragments MATCH ? LIMIT 1',
+                ('{title heading} : "' + term + '"*',)).fetchone() else .5 for term in useful}
             rows = db.execute("""SELECT f.*, n.modified, bm25(fragments,0,6,3,3,2,1) AS rank
                 FROM fragments f JOIN notes n ON n.path=f.path
                 WHERE fragments MATCH ? ORDER BY rank LIMIT 200""",
                 (' OR '.join('"' + term + '"*' for term in useful),)).fetchall()
 
-        def coverage(row):
-            words = set(re.findall(r'\w+', normalized(' '.join(
-                row[k] for k in ('path', 'title', 'heading', 'properties', 'body')))))
+        def coverage(row, fields=('path', 'title', 'heading', 'properties', 'body')):
+            words = set(re.findall(r'\w+', normalized(' '.join(row[k] for k in fields))))
             return sum(weight[term] for term in useful
                        if any(word.startswith(term) for word in words)) / sum(weight.values())
         # A rare word such as a product name says more than a common verb.
         # "estado" or "pendiente" name no topic, but they tell which note answers.
         aspects = [a for a in ('estado', 'pendiente', 'error', 'decision', 'arquitectura') if a in normalized(text)]
-        weight = {term: math.log(1 + total / count) for term, count in useful.items()}
+        weight = {term: math.log(1 + total / count) * level[term] for term, count in useful.items()}
 
         def aspect(row):
             label = normalized(row['title'] + ' ' + row['heading'])
@@ -294,7 +306,10 @@ class VaultIndex:
                     bool(re.search(r'(?i)archivo|corte_anterior|90-sources|migracion claude', row['path'])))
         scored = sorted(((coverage(row), row) for row in rows
                          if has_content(row['body']) or is_memory(row['path'])),
-                        key=lambda pair: (-round(pair[0], 1), archived(pair[1]), not aspect(pair[1]), pair[1]['rank']))
+                        key=lambda pair: (-round(pair[0], 1), archived(pair[1]), not aspect(pair[1]),
+                                          # Every note of a project shares its path. Prefer the
+                                          # fragment whose own text speaks about the question.
+                                          -round(coverage(pair[1], ('heading', 'body')), 1), pair[1]['rank']))
         selected, used, paths = [], 0, {}
         for score, row in scored:
             if score < .5 or paths.get(row['path'], 0) >= 2:

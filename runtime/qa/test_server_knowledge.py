@@ -143,5 +143,39 @@ class KnowledgeTests(unittest.TestCase):
         self.assertIsNone(route({'messages':[{'role':'user','content':'¿Cuánto es 2 + 3? Ejecuta código.'}]},set()).reply)
 
 
+class TopicWeightTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        root = Path(folder.name)
+        filler = 'Texto sintético de relleno que solo sirve para dar contenido a esta nota.'
+        notes = {
+            'Proyecto Orquidea/Resumen.md': '# Resumen\nOrquidea usa React y Electron, con datos guardados en SQLite.',
+            'Proyecto Orquidea/Historia.md': '# Historia\n' + filler,
+            'Varios/Pan.md': '# Pan\nReceta hecha y revisada, con un poema al final que nadie más conserva.',
+            'Varios/Movil.md': '# Teléfono Android\nEl celular no tenía registro en la red de la operadora.'}
+        notes.update({f'Fichas/{n}.md': f'# Tecnologías {n}\n{filler}' for n in range(4)})
+        notes.update({f'Relleno/{n}.md': f'# Hoja {n}\n{filler}' for n in range(30)})
+        for name, body in notes.items():
+            path = root / 'vault' / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(body, encoding='utf-8')
+        self.index = VaultIndex(root / 'vault', root / 'index.sqlite')
+        self.index.refresh()
+
+    def paths(self, text):
+        return [row['path'] for row in self.index.recall(text)]
+
+    def test_a_project_name_outweighs_rare_common_words(self):
+        self.assertEqual(self.paths('¿Con qué tecnologías está hecha Orquidea?')[0], 'Proyecto Orquidea/Resumen.md')
+
+    def test_verbs_and_months_do_not_hide_the_topic(self):
+        self.assertEqual(self.paths('¿Qué problema tenía el celular Android que revisamos en noviembre?'),
+                         ['Varios/Movil.md'])
+
+    def test_a_fact_found_only_in_the_text_is_still_recalled(self):
+        self.assertEqual(self.paths('¿y la receta?'), ['Varios/Pan.md'])
+
+
 if __name__ == '__main__':
     unittest.main()
