@@ -188,7 +188,9 @@ export default {
       try { files.push(...readdirSync(FOLDER).filter(name => name.endsWith('.md')).map(name => path.join('memory', name))); } catch { /* none yet */ }
       return files.map(name => { try { return readFileSync(path.join(root, name), 'utf8'); } catch { return ''; } }).join('\n');
     };
-    const gate = createGate({ owners, save, known });
+    // OpenClaw registers a plugin more than once per process: the copy that runs the tool is not the
+    // one that receives the hooks. Both must see the same state.
+    const gate = globalThis[Symbol.for('karen.memory-note')] ??= createGate({ owners, save, known });
     api.on?.('before_dispatch', (event, ctx) => gate.inbound(event, ctx), { priority: 500 });
     api.on?.('before_agent_run', (event, ctx) => gate.turn(event, ctx), { priority: 500 });
     api.on?.('message_sending', event => gate.outbound(event), { priority: 500 });

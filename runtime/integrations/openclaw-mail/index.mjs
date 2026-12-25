@@ -121,7 +121,9 @@ export default {
     let owners = [];
     try { owners = JSON.parse(readFileSync(OWNER, 'utf8')).requester_hashes; }
     catch { api.logger?.error?.('karen-mail: sin dueño reconocido; no prepara correos'); }
-    const mail = createMail({ owners, resolve, send });
+    // OpenClaw registers a plugin more than once per process: the copy that runs the tool is not the
+    // one that receives the hooks. Both must see the same state.
+    const mail = globalThis[Symbol.for('karen.mail')] ??= createMail({ owners, resolve, send });
     api.on('before_dispatch', (event, ctx) => mail.inbound(event, ctx), { priority: 700, timeoutMs: 100000 });
     api.on('message_sending', event => mail.outbound(event), { priority: 700 });
     api.registerTool(ctx => ({

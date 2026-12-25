@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
-import { createMail } from './index.mjs';
+import plugin, { createMail } from './index.mjs';
 import { createGate } from '../openclaw-memory-note/index.mjs';
 
 const ME = '+18095550100', GUEST = '+18095550199', hash = v => createHash('sha256').update(v).digest('hex');
@@ -100,4 +100,17 @@ test('the memory question never hides a draft nor stays waiting', async () => {
   assert.match(mail.outbound(event).content, /Borrador/); assert.equal(gate.outbound(event), undefined);
   assert.equal(await inbound('sí'), undefined); assert.deepEqual(saved, []);
   await inbound('Decidí cambiar mi horario'); assert.match(gate.outbound({ to: ME, content: 'Bien' }).content, /Lo guardo/);
+});
+
+test('every registration in a process shares one state', async () => {
+  const key = Symbol.for('karen.mail'), kept = globalThis[key], calls = [];
+  globalThis[key] = { inbound: () => calls.push('inbound'), outbound: () => calls.push('outbound'), compose: () => { calls.push('tool'); return {}; } };
+  try {
+    for (let copy = 0; copy < 2; copy++) {
+      const hooks = {}; let tool;
+      plugin.register({ on: (name, run) => { hooks[name] = run; }, registerTool: factory => { tool = factory({}); } });
+      hooks.before_dispatch({}, {}); hooks.message_sending({}); await tool.execute('1', { text: 'Texto' });
+    }
+    assert.deepEqual(calls, ['inbound', 'outbound', 'tool', 'inbound', 'outbound', 'tool']);
+  } finally { if (kept) globalThis[key] = kept; else delete globalThis[key]; }
 });

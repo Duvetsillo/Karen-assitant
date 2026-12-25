@@ -146,3 +146,16 @@ test('notices lasting personal facts and quotes them literally', async () => {
   await say('sí');
   assert.deepEqual(saved, ['Dayver contó: «Mi tío cumple años el 7 de agosto»']);
 });
+
+test('every registration in a process shares one state', async () => {
+  const key = Symbol.for('karen.memory-note'), kept = globalThis[key], calls = [];
+  globalThis[key] = { inbound: () => calls.push('inbound'), outbound: () => calls.push('outbound'), note: () => { calls.push('tool'); return {}; } };
+  try {
+    for (let copy = 0; copy < 2; copy++) {
+      const hooks = {}; let tool;
+      plugin.register({ on: (name, run) => { hooks[name] = run; }, registerTool: factory => { tool = factory({}); } });
+      hooks.before_dispatch({}, {}); hooks.message_sending({}); await tool.execute('1', { text: 'Texto' });
+    }
+    assert.deepEqual(calls, ['inbound', 'outbound', 'tool', 'inbound', 'outbound', 'tool']);
+  } finally { if (kept) globalThis[key] = kept; else delete globalThis[key]; }
+});

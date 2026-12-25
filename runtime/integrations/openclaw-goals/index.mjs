@@ -102,7 +102,9 @@ export default {
       try { return JSON.parse(readFileSync(path.join(FOLDER, name), 'utf8')); }
       catch (error) { if (missing && error.code === 'ENOENT') return missing; throw error; }
     };
-    const goals = createGoals({ owners,
+    // OpenClaw registers a plugin more than once per process: the copy that runs the tool is not the
+    // one that receives the hooks. Both must see the same state.
+    const goals = globalThis[Symbol.for('karen.goals')] ??= createGoals({ owners,
       load: () => ({ goals: read('metas.json').metas, asked: read('metas-pregunta.json', {}), weeks: read('metas-avance.json', {}) }),
       store: weeks => {
         const file = path.join(FOLDER, 'metas-avance.json');
