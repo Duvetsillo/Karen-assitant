@@ -1,8 +1,8 @@
 /** Apps Karen may open when asked. Fixed list: the model never chooses what runs. */
 export const APPS = {
   spotify: { name: 'Spotify', id: 'SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify', process: 'Spotify.exe',
-    // Includes how the recognizer may write it.
-    said: 'e?spotif(?:y|i|ai|ay|ey)' },
+    // Includes how the local recognizer writes it: "espotifai", "Potifal".
+    said: 'e?s?poti ?f[a-z]{0,3}' },
 } as const;
 export type AppName = keyof typeof APPS;
 
@@ -14,6 +14,6 @@ export function appCommand(text: string): AppName | undefined {
     .replace(/^(?:(?:hola|oye|ey|hey|ok) )?(?:(?:karen|caren) )?(?:por favor )?/, '')
     .replace(/(?: (?:por favor|porfa|karen|gracias|ahora|ya))+$/, '');
   for (const name of Object.keys(APPS) as AppName[])
-    if (new RegExp(`^(?:(?:me )?(?:puedes|podrias) |quiero que |necesito que )?(?:me )?(?:abre|abreme|abras|abrir|abrirme|inicia|iniciar|lanza)(?: la (?:app|aplicacion)(?: de)?)? ${APPS[name].said}$`).test(said)) return name;
+    if (new RegExp(`^(?:(?:me )?(?:puedes|podrias) |quiero que |necesito que )?(?:me )?(?:a[bdg]res?|abreme|abras|abrir|abrirme|inicia|iniciar|lanza)(?: (?:el|mi|la (?:app|aplicacion)(?: de)?))? ${APPS[name].said}$`).test(said)) return name;
   return undefined;
 }

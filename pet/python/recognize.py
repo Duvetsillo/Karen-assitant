@@ -28,7 +28,7 @@ def recognize(request):
             return {"error": "model"}
     try:
         segments, _ = model.transcribe(audio, language="es", beam_size=5, vad_filter=True,
-            initial_prompt="Karen, Caren. Conversación en español.", condition_on_previous_text=False)
+            initial_prompt="Karen, Caren, Spotify. Conversación en español.", condition_on_previous_text=False)
         return {"text": " ".join(segment.text.strip() for segment in segments)}
     except Exception:
         return {"error": "recognition"}
