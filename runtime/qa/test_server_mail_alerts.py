@@ -54,7 +54,7 @@ class AlertTests(unittest.TestCase):
 
     def test_quiet_hours_do_not_query_or_claim_and_empty_poll_has_no_message(self):
         reader = self.reader([])
-        for hour, minute in [(0, 0), (6, 59), (23, 30), (23, 59)]:
+        for hour, minute in [(0, 0), (8, 59), (23, 0), (23, 59)]:
             self.assertIsNone(alerts.scheduled({}, self.store, 'job', NOW.replace(hour=hour, minute=minute), reader))
         reader.search.assert_not_called()
         self.assertIsNone(alerts.scheduled({}, self.store, 'job', NOW, reader))
