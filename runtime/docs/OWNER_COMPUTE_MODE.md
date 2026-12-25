@@ -129,6 +129,15 @@ por el modelo: líneas con el número de la meta o, si es texto libre, tras un �
 respuestas durante 48 horas. «Mis metas» devuelve el avance. Las metas y el avance están en
 `/var/lib/karen/avisos/metas*.json`, fuera del repositorio.
 
+## Escribir correos
+
+`integrations/openclaw-mail` ofrece `mail_draft`: el modelo redacta y el programa muestra el
+borrador exacto por WhatsApp. Solo «envíalo», del dueño y antes de 30 minutos, lo manda.
+`server_mail_compose.py` obtiene la dirección de lo que escribió el dueño o de un correo real.
+`server_mail_send.py` corre como `karen-mail-send`, con otro usuario y una credencial propia que
+solo permite `gmail.send`; no reintenta y admite 20 correos al día. `KAREN_MAIL_ONLY_SELF=1`
+limita el destino a la propia cuenta. En modo CPU no hay guía para elegir la herramienta.
+
 ## Evidencia
 
 Evidencia real CT101 → PC: la inferencia por proxy devolvió `RTX lista` con

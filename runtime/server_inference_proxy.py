@@ -133,6 +133,53 @@ def with_memory_request(payload):
     return result
 
 
+MAIL_VERB = r'(?:redacta|escribe|responde|contesta|manda|envia|prepara|haz)(?:me|le|les|r|rle|rme|rles)?'
+MAIL_REQUEST = re.compile(
+    rf'\b{MAIL_VERB}\b.{{0,60}}\b(?:correo|email|e-mail|mail)\b|\b(?:correo|email|mail)\b.{{0,60}}\b(?:respondele|contestale)\b|'
+    r'^(?:karen[\s,]+)?(?:respondele|contestale) a .{2,60}\b(?:que|diciendo)\b')
+MAIL_CHANGE = re.compile(
+    r'\b(?:cambia(?:le|lo)?|corrige(?:lo)?|ponle|ponlo|quita(?:le)?|agrega(?:le)?|anade(?:le)?|hazlo|dile|mejor|'
+    r'mas (?:formal|corto|largo|serio|amable|directo)|en ingles)\b')
+
+
+def with_mail_request(payload):
+    """Narrow a request to write an email, or to change its draft, to mail_draft.
+
+    The tool only prepares a draft; a separate program sends it after the owner
+    approves the exact text. Return None for any other turn.
+    """
+    messages = payload.get('messages', [])
+    tools = [tool for tool in payload.get('tools') or []
+             if (tool.get('function') or {}).get('name') == 'mail_draft']
+    turns = user_turns(messages)
+    if not tools or not turns:
+        return None
+    written = written_text(messages[turns[-1]]['content'])
+    text = normalized(written)
+    if len(text) > 3000 or text.startswith(('[cron:', '<<<', 'system:')):
+        return None
+    start = turns[max(0, len(turns) - 3)]
+    drafted = any((call.get('function') or {}).get('name') == 'mail_draft'
+                  for message in messages[start:turns[-1]] for call in message.get('tool_calls') or [])
+    if not MAIL_REQUEST.search(text) and not (drafted and MAIL_CHANGE.search(text)):
+        return None
+    kept = [dict(message) for index, message in enumerate(messages)
+            if message.get('role') == 'system' or (index >= start and not is_gateway_context(message))]
+    answered = any(message.get('role') == 'tool' for message in messages[turns[-1]:])
+    turn = kept[user_turns(kept)[-1]]
+    turn['content'] = written + '\n\n' + (
+        '[mail_draft ya respondió. El correo NO está enviado. Si indica borrador=true, contesta solo «Aquí tienes el '
+        'borrador». Si indica candidatos, pregunta a cuál dirección. Si indica error, explícalo en una frase.]' if answered else
+        '[Dayver pide preparar un correo. Llama ahora a mail_draft. «para»: el nombre o la dirección tal como él lo '
+        'escribió; no inventes direcciones. «mensaje»: el correo completo en primera persona, como si lo escribiera él, '
+        'con saludo y la firma Dayver, sin añadir motivos, fechas ni promesas que no dijo. «responder»: true solo si '
+        'pide responder o contestar. No respondas con texto antes.]')
+    result = {**payload, 'messages': kept, 'tools': tools}
+    if answered:
+        result.pop('tools')
+    return result
+
+
 def with_vault_context(payload, vault):
     """Add matching notes to the latest user turn, for this request only.
 
@@ -598,7 +645,7 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     trace.backend = 'pc-gpu'
                     with trace.stage('memory'):
-                        gpu_payload = with_memory_request(payload)
+                        gpu_payload = with_memory_request(payload) or with_mail_request(payload)
                         if gpu_payload is None:
                             gpu_payload, trace.retrieved_sources = with_vault_context(payload, self.server.vault)
                     final, ttft = self.owner_gpu_request(gpu_payload, trace, client_cancelled)

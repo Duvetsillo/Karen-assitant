@@ -155,6 +155,13 @@ export function createGate({ owners, save, known = () => '', clock = Date.now })
         'Contesta con naturalidad a lo que dijo Dayver; no digas que lo guardaste ni preguntes tú.' };
     },
     outbound(event) {
+      const preview = Symbol.for('karen.outbound.preview');
+      if (globalThis[preview] !== undefined && globalThis[preview] === event?.content) {
+        // karen-mail replaced this reply. Asking here would hide the draft, so nothing stays waiting.
+        delete globalThis[preview];
+        if (pending && !pending.asked) pending = null;
+        return undefined;
+      }
       if (!alive() || pending.asked || !isOwner(event?.to) || !String(event?.content || '').trim()) return undefined;
       pending.asked = true; pending.at = clock();
       return { content: event.content.trimEnd() + '\n\n' + question(pending.items) };
