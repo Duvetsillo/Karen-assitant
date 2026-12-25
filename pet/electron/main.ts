@@ -46,6 +46,8 @@ import { screenActionIntent, parseScreenActionPoint } from '../shared/screen-act
 import type { ScreenActionProposal } from '../shared/types.js';
 import { performApprovedScreenAction } from './windows-actions.js';
 import { LoopbackRecorder } from "./loopback.js";
+import { openApp } from './open-app.js';
+import { appCommand } from '../shared/app-commands.js';
 import { DesktopControl, drainTurn, shutdownGrace } from './desktop-control.js';
 import { localTurn } from '../shared/local-turn.js';
 import { WebReader } from './web-reader.js';
@@ -924,6 +926,15 @@ async function ready() {
   handle("disconnect", () => gateway.disconnect());
   handle("send", async (value, images) => {
     if (typeof value !== "string") throw new Error("Mensaje inválido.");
+    const wanted = process.platform === 'win32' && (!Array.isArray(images) || images.length === 0) ? appCommand(value) : undefined;
+    if (wanted) {
+      lastInteraction = Date.now();
+      cancelInitiativeSpeech();
+      const text = await openApp(wanted);
+      emit({ type: 'chat', message: { id: randomUUID(), role: 'assistant', text }, final: true, speak: false });
+      if (effectiveSettings(storage.settings).voiceEnabled) emit({ type: 'voice-speak', text });
+      return;
+    }
     const personal = !Array.isArray(images) || images.length === 0 ? personalIntent(value) : undefined;
     if (personal === 'command-center' || (personal === 'turn' && personalCore.configured())) {
       lastInteraction = Date.now();
