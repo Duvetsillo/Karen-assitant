@@ -7,11 +7,11 @@ describe('opening apps by request', () => {
   it('recognizes complete requests, typed or spoken', () => {
     for (const text of ['abre Spotify', 'Karen, abre Spotify.', '¿Me puedes abrir Spotify, por favor?', '¿Puedes abrir Spotify?', 'Ábreme Spotify',
       'oye Karen abre la aplicación de Spotify', 'quiero que abras spotify', 'Abre espotifai', 'Inicia Spotify ya',
-      'Karen, abres Spotify.', 'Karen, ¿me puedes abrir el Spotify?', '¡Abre mi Spotify, por favor!', 'Karen Agres Potifal.', 'Adres Spotify.']) expect(appCommand(text), text).toBe('spotify');
+      'Karen, abres Spotify.', 'Karen, ¿me puedes abrir el Spotify?', '¡Abre mi Spotify, por favor!', 'Karen Agres Potifal.', 'Adres Spotify.', 'Karen, avres potical.', '¿Habras Spotify?', 'Ahora es Spotify, Karen.']) expect(appCommand(text), text).toBe('spotify');
   });
   it('ignores mentions, negations and longer instructions', () => {
     for (const text of ['Spotify', 'no abras Spotify', '¿Qué es Spotify?', 'cierra Spotify', 'abre Spotify y borra mis listas', 'ayer abrí Spotify',
-      'abre la puerta', 'abre Discord', 'dile a Diego que abra Spotify', 'abre spotify.exe & calc', 'cuando abres Spotify suena', 'Karen, abres por mi fe', 'abre el portátil', 'abre mi correo', '', 'abre '.repeat(60) + 'spotify']) expect(appCommand(text), text).toBeUndefined();
+      'abre la puerta', 'abre Discord', 'dile a Diego que abra Spotify', 'abre spotify.exe & calc', 'cuando abres Spotify suena', 'no abras Spotify', 'ahora es tarde', 'Karen, abres por mi fe', 'abre el portátil', 'abre mi correo', '', 'abre '.repeat(60) + 'spotify']) expect(appCommand(text), text).toBeUndefined();
   });
   it('works without a connection to the server', () => {
     expect(canSendMessage('Karen, abre Spotify', 'disconnected')).toBe(true);

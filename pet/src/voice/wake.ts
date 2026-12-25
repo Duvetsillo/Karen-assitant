@@ -15,6 +15,8 @@ export class TranscriptionWakeDetector {
   private interval?: ReturnType<typeof setInterval>;
   private opening = false;
   private processing = false;
+  private waiting: Blob[] = [];
+  private levels: number[] = [];
   private failures = 0;
   private inputFailures = 0;
   private recoveryTimer?: ReturnType<typeof setTimeout>;
@@ -37,6 +39,8 @@ export class TranscriptionWakeDetector {
     this.stream = undefined;
     if (this.context) void this.context.close().catch(() => {});
     this.context = undefined;
+    this.waiting = [];
+    this.levels = [];
   }
   pause() {
     this.wanted = false;
@@ -50,7 +54,7 @@ export class TranscriptionWakeDetector {
   resume() {
     if (this.stopped) return;
     this.wanted = true;
-    if (!this.opening && !this.processing && !this.stream) void this.capture();
+    if (!this.opening && !this.stream) void this.capture();
   }
   stop() { this.stopped = true; this.pause(); }
   private recoverInput(error: unknown) {
@@ -65,8 +69,62 @@ export class TranscriptionWakeDetector {
       this.fail(error);
     }
   }
+  /** Speech has gaps; steady noise does not. Its floor must not count as voice. */
+  private voiced(level: number) {
+    this.levels.push(level);
+    if (this.levels.length > 60) this.levels.shift();
+    const floor = this.levels.length < 20 ? 0 : Math.min(...this.levels);
+    return level > Math.max(0.012 / this.sensitivity, Math.min(floor * 2.5, 0.05));
+  }
+  /** Transcribe one phrase at a time while the microphone keeps listening. */
+  private async drain(generation: number) {
+    if (this.processing) return;
+    this.processing = true;
+    const active = () => this.wanted && generation === this.generation;
+    try {
+      while (active() && this.waiting.length) {
+        this.status('processing');
+        const pcm = await pcm16(this.waiting.shift()!);
+        if (!active()) return;
+        const text = await this.transcribe(pcm);
+        if (!active()) return;
+        this.failures = 0;
+        this.inputFailures = 0;
+        const command = wakeCommand(text);
+        if (command !== null) {
+          this.wanted = false;
+          this.generation++;
+          this.closeInput();
+          this.status('paused');
+          this.onWake?.(command);
+          return;
+        }
+        if (!this.waiting.length) this.status('listening');
+      }
+    } catch (error) {
+      if (active()) {
+        this.failures++;
+        this.generation++;
+        this.closeInput();
+        const message = error instanceof Error ? error.message : '';
+        const permanent = /Faltan dependencias|No se pudo cargar el modelo|incompleto en|petición inválida/.test(message);
+        if (permanent || this.failures >= 3) {
+          this.wanted = false; this.status('error'); this.fail(error);
+        } else {
+          this.status('recovering');
+          this.recoveryTimer = setTimeout(() => void this.capture(), this.failures * 1000);
+        }
+      }
+    } finally {
+      this.processing = false;
+      if (this.wanted && !this.stopped && generation !== this.generation) {
+        if (this.waiting.length) void this.drain(this.generation);
+        else if (!this.failures && !this.stream) void this.capture();
+      }
+    }
+  }
   private async capture() {
-    if (!this.wanted || this.stopped || this.opening || this.processing || this.stream) return;
+    if (!this.wanted || this.stopped || this.opening || this.stream) return;
     this.opening = true;
     const generation = this.generation;
     try {
@@ -103,43 +161,11 @@ export class TranscriptionWakeDetector {
         recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
         recorder.onstop = () => {
           if (!this.wanted || generation !== this.generation) return;
-          clearInterval(this.interval);
-          if (!heard) { this.inputFailures = 0; record(); return; }
-          this.recorder = undefined;
-          this.processing = true;
-          this.closeInput();
-          this.status('processing');
-          void (async () => {
-            try {
-              const pcm = await pcm16(new Blob(chunks,{type:recorder.mimeType}));
-              if (!this.wanted || generation !== this.generation) return;
-              const text = await this.transcribe(pcm);
-              if (!this.wanted || generation !== this.generation) return;
-              this.failures = 0;
-              this.inputFailures = 0;
-              const command = wakeCommand(text);
-              if (command !== null) {
-                this.wanted = false;
-                this.status('paused');
-                this.onWake?.(command);
-              }
-            } catch (error) {
-              if (this.wanted && generation === this.generation) {
-                this.failures++;
-                const message = error instanceof Error ? error.message : '';
-                const permanent = /Faltan dependencias|No se pudo cargar el modelo|incompleto en|petición inválida/.test(message);
-                if (permanent || this.failures >= 3) {
-                  this.wanted = false; this.status('error'); this.fail(error);
-                } else this.status('recovering');
-              }
-            } finally {
-              this.processing = false;
-              if (this.wanted && !this.stopped) {
-                if (this.failures) this.recoveryTimer = setTimeout(() => void this.capture(), this.failures * 1000);
-                else void this.capture();
-              }
-            }
-          })();
+          if (!heard) { this.inputFailures = 0; return; }
+          // Old phrases are worthless as orders; never build a long queue.
+          if (this.waiting.length >= 2) this.waiting.shift();
+          this.waiting.push(new Blob(chunks, {type: recorder.mimeType}));
+          void this.drain(generation);
         };
         recorder.onerror = (event) => {
           if (generation !== this.generation || !this.wanted) return;
@@ -157,9 +183,11 @@ export class TranscriptionWakeDetector {
           let sum = 0;
           for (const sample of samples) sum += sample * sample;
           const now = performance.now();
-          if (Math.sqrt(sum / samples.length) > 0.012 / this.sensitivity) { heard = true; lastVoice = now; }
-          if ((heard && now - lastVoice > 850) || now - started > (heard ? 12000 : 4000)) {
+          if (this.voiced(Math.sqrt(sum / samples.length))) { heard = true; lastVoice = now; }
+          if ((heard && now - lastVoice > 600) || now - started > (heard ? 8000 : 4000)) {
             clearInterval(this.interval);
+            // Start the next recording first so no word falls between the two.
+            record();
             if (recorder.state === 'recording') recorder.stop();
           }
         }, 50);
@@ -173,7 +201,7 @@ export class TranscriptionWakeDetector {
       }
     } finally {
       this.opening = false;
-      if (this.wanted && generation !== this.generation && !this.stream && !this.processing) void this.capture();
+      if (this.wanted && generation !== this.generation && !this.stream) void this.capture();
     }
   }
 }

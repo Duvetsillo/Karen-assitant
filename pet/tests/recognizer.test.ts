@@ -78,4 +78,22 @@ describe('reconocedor local persistente',()=>{
     await expect(engine.transcribe(root,pcm)).rejects.toThrow('voice-models/faster-whisper-small/model.bin');
     expect(spawn).not.toHaveBeenCalled();
   });
+  it('mientras escucha carga antes de la primera frase y no se apaga en silencio',async()=>{
+    vi.useFakeTimers();
+    try {
+      const {root,child,engine,pcm}=fixture();
+      engine.keepWarm(root,true);
+      expect(spawn).toHaveBeenCalledTimes(1);
+      const first=engine.transcribe(root,pcm);
+      child.stdout.write('{"text":"Hola"}\n');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(await first).toBe('Hola');
+      await vi.advanceTimersByTimeAsync(600_000);
+      expect(child.kill).not.toHaveBeenCalled();
+      expect(spawn).toHaveBeenCalledTimes(1);
+      engine.keepWarm(root,false);
+      await vi.advanceTimersByTimeAsync(120_000);
+      expect(child.kill).toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
+  });
 });

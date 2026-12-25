@@ -25,6 +25,8 @@ export class NativeVoice {
     this.fast = new FastVoice(join(serviceWorker ? dirname(serviceWorker) : join(this.defaultRoot, 'desktop-pet/python'), 'fast_voice.py'));
   }
   private get root() { return resolve(this.settings().voiceRoot || this.defaultRoot); }
+  /** Load speech recognition before the first word, not after it. */
+  keepListening(active: boolean) { this.recognizer.keepWarm(this.root, active); }
   cancelTranscription() { this.recognizer.cancelActive(); }
   dispose() {
     this.cancel();

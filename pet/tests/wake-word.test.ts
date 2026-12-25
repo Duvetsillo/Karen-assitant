@@ -6,6 +6,7 @@ describe('activación explícita Karen/Caren', () => {
   it.each([
     ['Karen, dime la hora.', 'dime la hora.'], ['Caren abre ajustes', 'abre ajustes'],
     ['¡KAREN!', ''], ['Hola, Caren. ¿Seguimos?', 'Seguimos?'], ['oye Karen', ''],
+    ['Ahora es Spotify, Karen.', 'Ahora es Spotify, Karen.'], ['Abre la puerta, Karen', null],
     ['karenina abre ajustes', null], ['El video de Karen está listo', null], ['', null],
   ])('interpreta %s con límites de palabra', (text, command) => expect(wakeCommand(text)).toBe(command));
   it('la escucha exige configuración explícita y valida el estilo', () => {

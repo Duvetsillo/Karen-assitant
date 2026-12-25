@@ -200,4 +200,68 @@ describe('recuperación de escucha local', () => {
       expect(stop).toHaveBeenCalled();
     } finally {detector.stop();}
   });
+
+  function microphone(level: () => number) {
+    const tracks = [{ stop: vi.fn() }];
+    const getUserMedia = vi.fn(async () => ({ getTracks: () => tracks, getAudioTracks: () => tracks }));
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
+    vi.stubGlobal('AudioContext', class {
+      async resume() {}
+      async close() {}
+      createAnalyser() { return { fftSize: 1024, getFloatTimeDomainData: (samples: Float32Array) => samples.fill(level()) }; }
+      createMediaStreamSource() { return { connect: () => {} }; }
+    });
+    vi.stubGlobal('MediaStream', class { constructor(_tracks: unknown[]) {} });
+    vi.stubGlobal('MediaRecorder', class {
+      state = 'inactive';
+      mimeType = 'audio/webm';
+      ondataavailable?: (event: { data: Blob }) => void;
+      onstop?: () => void;
+      start() { this.state = 'recording'; }
+      stop() { this.state = 'inactive'; this.ondataavailable?.({ data: new Blob(['audio']) }); this.onstop?.(); }
+    });
+    return { getUserMedia, stop: tracks[0].stop };
+  }
+
+  it('sigue oyendo mientras transcribe y no pierde la frase siguiente', async () => {
+    vi.useFakeTimers();
+    let level = 0;
+    const { getUserMedia, stop } = microphone(() => level);
+    let finish!: (text: string) => void;
+    const transcribe = vi.fn().mockImplementationOnce(() => new Promise<string>(resolve => { finish = resolve; }))
+      .mockResolvedValueOnce('Karen, abre Spotify');
+    const heard = vi.fn();
+    const detector = new TranscriptionWakeDetector(transcribe, '', 1, () => {}, vi.fn());
+    try {
+      await detector.start(heard);
+      await vi.advanceTimersByTimeAsync(200);
+      level = 0.2; await vi.advanceTimersByTimeAsync(500);
+      level = 0; await vi.advanceTimersByTimeAsync(800);
+      expect(transcribe).toHaveBeenCalledTimes(1);
+      expect(stop).not.toHaveBeenCalled();
+      level = 0.2; await vi.advanceTimersByTimeAsync(500);
+      level = 0; await vi.advanceTimersByTimeAsync(800);
+      finish('Otra cosa');
+      await vi.advanceTimersByTimeAsync(50);
+      expect(heard).toHaveBeenCalledWith('abre Spotify');
+      expect(getUserMedia).toHaveBeenCalledTimes(1);
+      expect(stop).toHaveBeenCalled();
+    } finally { detector.stop(); }
+  });
+
+  it('un ruido constante no alarga la espera tras hablar', async () => {
+    vi.useFakeTimers();
+    let level = 0.02;
+    microphone(() => level);
+    const transcribe = vi.fn().mockResolvedValue('');
+    const detector = new TranscriptionWakeDetector(transcribe, '', 1, () => {}, vi.fn());
+    try {
+      await detector.start(() => {});
+      await vi.advanceTimersByTimeAsync(6000);
+      const before = transcribe.mock.calls.length;
+      level = 0.2; await vi.advanceTimersByTimeAsync(1000);
+      level = 0.02; await vi.advanceTimersByTimeAsync(800);
+      expect(transcribe.mock.calls.length).toBe(before + 1);
+    } finally { detector.stop(); }
+  });
 });

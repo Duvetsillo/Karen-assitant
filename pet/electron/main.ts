@@ -1142,6 +1142,8 @@ async function ready() {
     if (event.sender.id !== pet?.webContents.id || event.senderFrame !== event.sender.mainFrame ||
         !['off','listening','processing','recovering','paused','error'].includes(status)) return;
     wakeStatus = status;
+    if (status === 'listening') voice.keepListening(true);
+    else if (status === 'off' || status === 'error') voice.keepListening(false);
     wakeError = status === 'error' && typeof error === 'string' ? error.slice(0, 600) : '';
     // The renderer already suspends Pixi when hidden. Keep only wake timers alive.
     pet.webContents.setBackgroundThrottling(status === 'off' || status === 'error');
