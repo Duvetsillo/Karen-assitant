@@ -290,12 +290,16 @@ class VaultIndex:
 
         def coverage(row, fields=('path', 'title', 'heading', 'properties', 'body')):
             words = set(re.findall(r'\w+', normalized(' '.join(row[k] for k in fields))))
-            return sum(weight[term] for term in useful
-                       if any(word.startswith(term) for word in words)) / sum(weight.values())
+            found = [term for term in useful if any(word.startswith(term) for word in words)]
+            # Topic names may add notes, never drop one that plain rarity accepts.
+            return max(sum(table[term] for term in found) / sum(table.values()) for table in (weight, rarity))
         # A rare word such as a product name says more than a common verb.
         # "estado" or "pendiente" name no topic, but they tell which note answers.
         aspects = [a for a in ('estado', 'pendiente', 'error', 'decision', 'arquitectura') if a in normalized(text)]
-        weight = {term: math.log(1 + total / count) * level[term] for term, count in useful.items()}
+        if re.search(r'\b(tecnologia|programad|stack)', normalized(text)):
+            aspects += ['tecnologia', 'arquitectura', 'stack']
+        rarity = {term: math.log(1 + total / count) for term, count in useful.items()}
+        weight = {term: rarity[term] * level[term] for term in useful}
 
         def aspect(row):
             label = normalized(row['title'] + ' ' + row['heading'])
