@@ -1,14 +1,16 @@
 """Record a few phrases so Karen can be tuned to how her owner speaks.
 
-Usage: teach_voice.py FOLDER. Nothing is recorded until the button is pressed,
+Usage: teach_voice.py FOLDER [MICROPHONE NAME]. Nothing is recorded until the button is pressed,
 and the audio never leaves FOLDER.
 """
+import array
 import json
 import sys
 import wave
 from pathlib import Path
 
 RATE = 16000
+QUIET = 400  # Peak of a 16-bit sample; real speech is well above it.
 PHRASES = [
     "Karen, abre Spotify", "Karen, abre Discord", "Karen, llama a mi hermano", "Karen, ¿qué tengo mañana?",
     "Karen, pausa la música", "Karen, siguiente canción", "Karen, sube el volumen", "Karen, baja el volumen",
@@ -31,18 +33,41 @@ def save(folder, index, phrase, samples):
     path.write_text(json.dumps(known, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-def main(folder):
+def peak(samples):
+    return max(map(abs, array.array("h", samples)), default=0)
+
+
+def microphone(sd, wanted):
+    """First input whose name contains the text, or the system default."""
+    if not wanted:
+        return None
+    for index, device in enumerate(sd.query_devices()):
+        if device["max_input_channels"] and wanted.lower() in device["name"].lower():
+            return index
+    raise SystemExit("No encuentro ese micrófono.")
+
+
+def main(folder, wanted=""):
     import tkinter as tk
     import sounddevice as sd
+    device = microphone(sd, wanted)
 
     root = tk.Tk()
     root.title("Enseñar mi voz a Karen")
-    root.geometry("640x330")
+    root.geometry("640x380")
     root.configure(bg="#10131c")
     state = {"index": 0, "stream": None, "chunks": []}
     label = lambda size, color: tk.Label(root, bg="#10131c", fg=color, font=("Segoe UI", size), wraplength=600)
     count, phrase, hint = label(11, "#9aa3b8"), label(24, "#ffffff"), label(11, "#9aa3b8")
     button = tk.Button(root, font=("Segoe UI", 14), bg="#a7e8f0", width=22, relief="flat", takefocus=0)
+
+    meter = tk.Canvas(root, width=400, height=14, bg="#232838", highlightthickness=0)
+    bar = meter.create_rectangle(0, 0, 0, 14, fill="#a7e8f0", width=0)
+
+    def level():
+        last = peak(state["chunks"][-1]) if state["stream"] and state["chunks"] else 0
+        meter.coords(bar, 0, 0, min(400, last / 20), 14)
+        root.after(60, level)
 
     def show(note="Habla como siempre, sin vocalizar de más."):
         done = state["index"] >= len(PHRASES)
@@ -57,6 +82,8 @@ def main(folder):
             samples = b"".join(state["chunks"])
             if len(samples) < RATE:
                 show("Fue muy corto; repítela."); return
+            if peak(samples) < QUIET:
+                show("No te oí nada: la barra debe moverse al hablar. Repítela."); return
             save(folder, state["index"], PHRASES[state["index"]], samples)
             state["index"] += 1
             show(); return
@@ -64,7 +91,7 @@ def main(folder):
             root.destroy(); return
         state["chunks"] = []
         try:
-            stream = sd.RawInputStream(samplerate=RATE, channels=1, dtype="int16",
+            stream = sd.RawInputStream(device=device, samplerate=RATE, channels=1, dtype="int16",
                 callback=lambda data, *_: state["chunks"].append(bytes(data)))
             stream.start()
         except Exception:
@@ -79,12 +106,13 @@ def main(folder):
 
     button.config(command=press)
     root.bind("<space>", press)
-    for widget, pad in ((count, 18), (phrase, 16), (hint, 6), (button, 12)):
+    for widget, pad in ((count, 18), (phrase, 16), (hint, 6), (meter, 4), (button, 12)):
         widget.pack(pady=pad)
     tk.Button(root, text="Repetir la anterior", command=back, relief="flat", bg="#10131c", fg="#9aa3b8").pack()
     show()
+    level()
     return root
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1])).mainloop()
+    main(Path(sys.argv[1]), " ".join(sys.argv[2:])).mainloop()
