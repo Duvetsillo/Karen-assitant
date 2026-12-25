@@ -108,6 +108,12 @@ En modo GPU, si el mensaje empieza por «recuerda que», «anota», «apunta», 
 «no olvides que», el proxy deja solo esa herramienta. Con todas disponibles, Qwen 4B
 buscaba recuerdos en vez de guardar. En CPU depende de que el modelo la elija.
 
+Si el dueño no pidió guardar nada, `memory_note` solo propone. El plugin detecta además
+frases personales duraderas y añade «¿Lo guardo?» a la respuesta de WhatsApp, con las
+palabras literales del dueño. Solo un «sí» claro del dueño, antes de una hora, escribe la
+nota; cualquier otra respuesta la descarta. No pregunta lo que ya consta en su perfil o
+memoria. Requiere `hooks.allowConversationAccess` en la entrada del plugin.
+
 Se desactivó `compaction.memoryFlush`: exige escritura general, que Karen no tiene, y
 solo creaba notas vacías. El proxy también separa el bloque que antepone
 `karen-pre-recall`, que impedía consultar las notas en mensajes con «recuerda».
