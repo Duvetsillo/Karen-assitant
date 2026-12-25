@@ -121,6 +121,14 @@ solo creaba notas vacías. El proxy también separa el bloque que antepone
 Respaldos en `/var/lib/karen/backups/`: `memory-note-20261224T172404Z` (configuración e
 instrucciones), `memory-request-*` y `memory-filter-20261224T173012Z`.
 
+## Metas semanales
+
+`server_goals.py`, instalado como `/opt/karen-tools/avisos/metas.py`, pregunta al dueño los
+domingos a las 18:00. El plugin `integrations/openclaw-goals` apunta la respuesta sin pasar
+por el modelo: líneas con el número de la meta o, si es texto libre, tras un «sí». Acepta
+respuestas durante 48 horas. «Mis metas» devuelve el avance. Las metas y el avance están en
+`/var/lib/karen/avisos/metas*.json`, fuera del repositorio.
+
 ## Evidencia
 
 Evidencia real CT101 → PC: la inferencia por proxy devolvió `RTX lista` con
