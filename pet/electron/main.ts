@@ -46,6 +46,7 @@ import { screenActionIntent, parseScreenActionPoint } from '../shared/screen-act
 import type { ScreenActionProposal } from '../shared/types.js';
 import { performApprovedScreenAction } from './windows-actions.js';
 import { LoopbackRecorder } from "./loopback.js";
+import { ServerTunnel } from './server-tunnel.js';
 import { openApp } from './open-app.js';
 import { appCommand } from '../shared/app-commands.js';
 import { DesktopControl, drainTurn, shutdownGrace } from './desktop-control.js';
@@ -139,6 +140,7 @@ let capture: CaptureStatus = { kind: "microphone", phase: "idle" };
 let wakeStatus: WakeStatus = 'off';
 let wakeError = '';
 let loopback: LoopbackRecorder;
+let serverTunnel: ServerTunnel | undefined;
 let captureOwner: number | undefined;
 let perceptionEpoch = 0;
 function stopPerception() {
@@ -1217,6 +1219,13 @@ async function ready() {
     "Windows",
     `Electron ${process.versions.electron}; transparencia, bandeja y atajo inicializados.`,
   );
+  try {
+    serverTunnel = desktopClient ? undefined : ServerTunnel.load(app.getPath('userData'), message => log('warn', 'Servidor', message));
+    await serverTunnel?.start();
+  } catch (error) {
+    serverTunnel = undefined;
+    log('error', 'Servidor', error instanceof Error ? error.message : 'No se pudo abrir el túnel con el servidor.');
+  }
   if (!qa || desktopClient) void gateway.connect();
   if (process.argv.includes("--settings") || qa || !storage.hasCredential()) openSettings();
 }
@@ -1257,6 +1266,7 @@ else {
     voice?.dispose();
     loopback?.cancel();
     gateway?.disconnect(false);
+    serverTunnel?.stop();
     if (coreStyleTimer) clearInterval(coreStyleTimer);
     try { coreStore?.clearActivity(coreClientId); } catch { /* Stale activity expires. */ }
     coreStore?.close();
