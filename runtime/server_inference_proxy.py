@@ -19,6 +19,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import unquote, urlsplit
 from compute_mode import ComputeModeStore
+from server_honesty import LIMITS, honest_reply, needs_limits
 from server_knowledge import VaultIndex, evidence_message, needs_vault, normalized
 
 from server_inference import (Admission, Decision, ModelManager, ReplyCache, Trace, route,
@@ -178,6 +179,45 @@ def with_mail_request(payload):
     if answered:
         result.pop('tools')
     return result
+
+
+def with_action_limits(payload):
+    """Remind the model of its real tools when asked for something outside them."""
+    messages = payload.get('messages', [])
+    turns = user_turns(messages)
+    if not turns:
+        return None
+    written = written_text(messages[turns[-1]]['content'])
+    if written.startswith(('[cron:', '<<<', 'System:')) or not needs_limits(written):
+        return None
+    start = turns[max(0, len(turns) - 3)]
+    kept = [dict(message) for index, message in enumerate(messages)
+            if message.get('role') == 'system' or (index >= start and not is_gateway_context(message))]
+    kept[user_turns(kept)[-1]]['content'] = written + '\n\n' + LIMITS
+    return {key: item for key, item in {**payload, 'messages': kept}.items() if key != 'tools'}
+
+
+def checked_frames(payload, frames):
+    """Replace a reply that claims an action no tool performed in this turn."""
+    messages = payload.get('messages', [])
+    turns = user_turns(messages)
+    parts = [frame.get('message') or {} for frame in frames]
+    if not turns or any(part.get('tool_calls') for part in parts):
+        return frames
+    asked = written_text(messages[turns[-1]]['content'])
+    used = [(call.get('function') or {}).get('name') for message in messages[turns[-1]:]
+            for call in message.get('tool_calls') or []]
+    if asked.startswith(('[cron:', '<<<', 'System:')):
+        return frames
+    honest = honest_reply(asked, ''.join(part.get('content') or '' for part in parts), used)
+    if honest is None:
+        return frames
+    print(json.dumps({'kind': 'unbacked_action_replaced'}), flush=True)
+    final = frames[-1]
+    if len(frames) == 1:
+        return [{**final, 'message': {'role': 'assistant', 'content': honest}}]
+    return [{'model': final.get('model'), 'message': {'role': 'assistant', 'content': honest}, 'done': False},
+            {**final, 'message': {'role': 'assistant', 'content': ''}}]
 
 
 def with_vault_context(payload, vault):
@@ -478,7 +518,8 @@ class Handler(BaseHTTPRequestHandler):
         except (OSError, ValueError):
             self.respond(503, {'error': 'ollama_unavailable'})
 
-    def owner_gpu_request(self, payload, trace, client_cancelled):
+    def owner_gpu_request(self, payload, trace, client_cancelled, original=None):
+        original = original or payload
         body = json.dumps(pc_gpu_payload(payload, self.server.workspace), allow_nan=False).encode()
         trace.calls = 1
         trace.prompt_chars = sum(len(message.get('content', '')) for message in payload['messages']
@@ -514,9 +555,11 @@ class Handler(BaseHTTPRequestHandler):
                                 first_text = round((time.monotonic() - trace.started) * 1000, 3)
                             if frame.get('done') is True:
                                 final = frame
-                            frames.append((json.dumps(frame, ensure_ascii=False) + '\n').encode())
+                            frames.append(frame)
                         if final is None:
                             raise GPUUnavailable('pc_incomplete_stream')
+                        frames = [(json.dumps(frame, ensure_ascii=False) + '\n').encode()
+                                  for frame in checked_frames(original, frames)]
                         self.gpu_reply_started = True
                         with trace.stage('send'):
                             self.send_response(200)
@@ -533,6 +576,7 @@ class Handler(BaseHTTPRequestHandler):
                         final = json.loads(raw)
                         if not isinstance(final, dict) or final.get('done') is not True or final.get('error'):
                             raise GPUUnavailable('pc_inference_failed')
+                        final = checked_frames(original, [final])[0]
                         first_text = round((time.monotonic() - trace.started) * 1000, 3)
                         self.gpu_reply_started = True
                         with trace.stage('send'):
@@ -645,10 +689,11 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     trace.backend = 'pc-gpu'
                     with trace.stage('memory'):
-                        gpu_payload = with_memory_request(payload) or with_mail_request(payload)
+                        gpu_payload = (with_memory_request(payload) or with_mail_request(payload)
+                                       or with_action_limits(payload))
                         if gpu_payload is None:
                             gpu_payload, trace.retrieved_sources = with_vault_context(payload, self.server.vault)
-                    final, ttft = self.owner_gpu_request(gpu_payload, trace, client_cancelled)
+                    final, ttft = self.owner_gpu_request(gpu_payload, trace, client_cancelled, payload)
                     return
                 except GPUUnavailable as exc:
                     # Never answer twice, nor spend CPU on a client that left.
