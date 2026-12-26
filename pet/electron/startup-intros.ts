@@ -1,3 +1,4 @@
+import { PET_CHROME } from '../shared/pet-layout.js';
 import { BrowserWindow, ipcMain, screen } from 'electron';
 import { join } from 'node:path';
 import { readFileSync, writeFileSync, renameSync } from 'node:fs';
@@ -123,7 +124,8 @@ export class StartupIntroManager {
       const home = screen.getDisplayMatching(bounds);
       const display = screen.getAllDisplays().find(d => String(d.id) === settings.introMonitor) ?? home;
       // The flight lands on the home monitor, even when the cinematic uses another display.
-      const target = { ...bounds, x: bounds.x - display.bounds.x, y: bounds.y - display.bounds.y };
+      const target = { ...bounds, x: bounds.x - display.bounds.x, y: bounds.y - display.bounds.y + PET_CHROME.top,
+        height: bounds.height - PET_CHROME.top - PET_CHROME.bottom };
       const selected = id ?? selectIntro(settings, new Date().getHours(), this.previous);
       this.previous = selected;
       this.cache = new ResourceCache();

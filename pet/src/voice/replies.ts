@@ -37,9 +37,9 @@ export class VoiceReplies {
   }
 }
 
-/** Sentence boundaries allow the next clip to generate while this one plays. */
-export function speechPhrases(text: string, limit = 4096, sentenceTarget = 0, firstSentenceTarget = sentenceTarget): string[] {
-  const plain = text
+/** The reply without Markdown marks, for the small bubble and for the voice. */
+export function plainReply(text: string): string {
+  return text
     .replace(/```[\s\S]*?(?:```|$)/g, " ")
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
@@ -47,6 +47,11 @@ export function speechPhrases(text: string, limit = 4096, sentenceTarget = 0, fi
     .replace(/^[\s#>*+-]+/gm, "")
     .replace(/[*_`]/g, "")
     .trim();
+}
+
+/** Sentence boundaries allow the next clip to generate while this one plays. */
+export function speechPhrases(text: string, limit = 4096, sentenceTarget = 0, firstSentenceTarget = sentenceTarget): string[] {
+  const plain = plainReply(text);
   const result: string[] = [];
   let phrase = "";
   for (const word of plain.split(/\s+/).filter(Boolean)) {

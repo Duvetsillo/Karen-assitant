@@ -145,8 +145,10 @@ export function PetRenderer({
       const interactive = !preview && !intro;
       let masks = interactive ? readMasks() : [];
       if (interactive) {
-        signals.hitTest = (x, y) =>
-          masks.some((m) => {
+        signals.hitTest = (clientX, clientY) => {
+          const box = host.current?.getBoundingClientRect();
+          const x = clientX - (box?.left ?? 0), y = clientY - (box?.top ?? 0);
+          return masks.some((m) => {
             if (!m.sprite.visible || !m.sprite.parent?.visible) return false;
             const p = m.sprite.toLocal({ x, y });
             const px = Math.floor(p.x + m.sprite.anchor.x * m.width),
@@ -159,6 +161,7 @@ export function PetRenderer({
               m.data[(py * m.width + px) * 4 + 3] > 90
             );
           });
+        };
       }
       const eyes = new Container();
       root.addChild(eyes);
@@ -335,10 +338,9 @@ export function PetRenderer({
         const speech = speechMotion.update(voiceEnergy, dt, speaking, motion);
         const presence = presenceMotion.update(expression, dt, motion, s.activity);
         if (!preview && !intro && !introLanding && !departure) {
-          const docked = useStore.getState().petDock;
           const fit = Math.min(app!.screen.width / 380, app!.screen.height / 440);
-          scene.scale.set(damp(scene.scale.x, fit * (docked ? .66 : .8), dt, 11));
-          scene.y = damp(scene.y, app!.screen.height * (docked ? .43 : .54), dt, 11);
+          scene.scale.set(damp(scene.scale.x, fit * .8, dt, 11));
+          scene.y = damp(scene.y, app!.screen.height * .54, dt, 11);
         }
         if (preview) scene.scale.set(Math.min(app!.screen.width / 380, app!.screen.height / 440) * 0.72 * Math.sqrt(s.scale));
         const activity = motion ? s.activity : 0;

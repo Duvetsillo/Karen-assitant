@@ -20,7 +20,7 @@ async def synthesize(text):
 
 
 def main():
-    request = json.loads(sys.stdin.read())
+    request = json.loads(sys.stdin.buffer.read())
     text = request.get("text")
     if not isinstance(text, str) or not text.strip() or len(text) > 4096:
         raise ValueError("Invalid speech text")

@@ -1,4 +1,6 @@
 export const PET_SCALE = { min: 0.5, max: 2 } as const;
+/** Room for the status above Karen and the buttons and message below her, in pixels. */
+export const PET_CHROME = { top: 34, bottom: 116, minWidth: 250 } as const;
 export interface Rectangle {
   x: number;
   y: number;
@@ -6,11 +8,12 @@ export interface Rectangle {
   height: number;
 }
 
-/** Keep the pet's feet and horizontal center steady, and preserve its aspect ratio. */
+/** Keep the pet's feet and horizontal center steady, and preserve her aspect ratio. */
 export function petBounds(scale: number, previous: Rectangle, area: Rectangle): Rectangle {
-  const fit = Math.min(scale, area.width / 380, area.height / 440);
-  const width = Math.round(380 * fit);
-  const height = Math.round(440 * fit);
+  const chrome = PET_CHROME.top + PET_CHROME.bottom;
+  const fit = Math.min(scale, area.width / 380, (area.height - chrome) / 440);
+  const width = Math.max(PET_CHROME.minWidth, Math.round(380 * fit));
+  const height = Math.round(440 * fit) + chrome;
   return {
     width,
     height,

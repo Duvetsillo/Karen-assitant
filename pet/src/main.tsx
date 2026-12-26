@@ -38,7 +38,7 @@ import { bridge } from "./native";
 import { machine, signals, useStore, report } from "./state/store";
 import { PetRenderer } from "./pet/Renderer";
 import { AudioDirector } from "./voice/audio";
-import { VoiceReplies } from "./voice/replies";
+import { plainReply, VoiceReplies } from "./voice/replies";
 import "./style.css";
 import "./settings-surface.css";
 import "./design/tokens.css";
@@ -1156,7 +1156,6 @@ function PetApp() {
   const voiceActive = capture.kind === 'voice' && capture.phase !== 'idle';
   const latestNotice=initiative?.notices.filter(n=>!n.dismissed).at(-1);
   const showInitiative=Boolean(latestNotice && Date.now()-latestNotice.at<120000 && !showReply && !compose && !error && s.mode==='normal');
-  useEffect(() => { useStore.setState({petDock: Boolean(compose || showReply || showInitiative || error)}); }, [compose,showReply,showInitiative,error]);
   useEffect(() => {
     if (last) setBubble(true);
   }, [last?.text]);
@@ -1215,7 +1214,7 @@ function PetApp() {
           role="status"
         >
           <button className="pet-bubble-open" aria-label="Abrir respuesta completa en Conversación" onClick={() => void bridge.openSettings()}>
-            <small>{last.pending ? "Karen está pensando…" : "Karen · abrir conversación"}</small><span>{last.text.slice(0, 500)}{last.text.length > 500 ? "…" : ""}</span>
+            <small>{last.pending ? "Karen está pensando…" : "Karen · abrir conversación"}</small><span>{plainReply(last.text).slice(0, 500)}</span>
           </button>
           <button aria-label="Cerrar globo" onClick={() => setBubble(false)}>
             <X size={12} />

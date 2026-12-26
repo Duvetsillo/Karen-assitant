@@ -27,7 +27,6 @@ interface Store {
   environment?:import('../../shared/environment').EnvironmentSnapshot;
   departure?: string;
   introLanding?: string;
-  petDock?: boolean;
   music?: import('../../shared/music').MusicSnapshot;
   initiative?: InitiativeSnapshot;
   screenActionProposal?: ScreenActionProposal;
