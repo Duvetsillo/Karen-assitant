@@ -9,3 +9,7 @@ Interfaz propia de Home Assistant, en `/casa-horizonte`. Sin dependencias.
 - **Editar el panel desde Home Assistant:** añade `?edit=1` a la dirección para recuperar la barra original.
 - **Lavadora:** aparece sola en Balcón cuando existe la integración `midea`.
 - **Nevera:** no se puede apagar desde aquí, a propósito.
+
+## Estética actual (26 dic 2026)
+
+Sustituye al cielo claro, que cansaba la vista. Siempre oscura: foto de bosque de día (`dia.webp`) y de lago de noche (`noche.webp`), fundidas según la altura del sol. Ámbar para lo encendido, azul para agua y memoria, verde para lo que va bien. Los controles son fichas con icono. La lavadora solo muestra tiempo restante si está lavando: parada, Midea da una hora sin sentido.

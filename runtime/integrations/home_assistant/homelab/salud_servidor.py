@@ -1,8 +1,8 @@
 """Salud de un servidor Proxmox, solo lectura. Con --avisar la envía a Home Assistant junto con la de Karen."""
 import glob, json, os, subprocess, sys, time, urllib.request
-SERVICIOS = {'karen-assistant': 'Conversación', 'karen-inference': 'Pensamiento', 'karen-neural': 'Voz', 'karen-mail-send': 'Correo',
+SERVICIOS = {'karen-assistant': 'Conversación', 'karen-inference': 'Pensamiento', 'karen-neural': 'Actividad', 'karen-mail-send': 'Correo',
              'karen-calendar-guardian': 'Agenda', 'karen-note-guardian': 'Notas', 'karen-browser-read': 'Lectura web',
-             'karen-resident-relay': 'Enlace', 'ollama': 'Modelos locales'}
+             'karen-resident-relay': 'Enlace', 'karen-casa': 'Panel de casa', 'ollama': 'Modelos locales'}
 
 
 def corre(*a, t=15):

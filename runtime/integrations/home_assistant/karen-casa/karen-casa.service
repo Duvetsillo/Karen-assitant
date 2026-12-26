@@ -1,0 +1,21 @@
+[Unit]
+Description=Puente privado entre el panel de casa y Karen
+After=network-online.target karen-assistant.service
+Wants=network-online.target
+
+[Service]
+User=karen
+Group=karen
+ExecStart=/opt/karen-node/bin/node /opt/karen-plugins/casa/puente.mjs
+Restart=always
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+MemoryMax=160M
+TasksMax=32
+
+[Install]
+WantedBy=multi-user.target
