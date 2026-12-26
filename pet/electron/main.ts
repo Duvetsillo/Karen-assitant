@@ -47,7 +47,8 @@ import { screenActionIntent, parseScreenActionPoint } from '../shared/screen-act
 import type { ScreenActionProposal } from '../shared/types.js';
 import { performApprovedScreenAction } from './windows-actions.js';
 import { LoopbackRecorder } from "./loopback.js";
-import { ServerTunnel } from './server-tunnel.js';
+import { ServerTunnel, parseTunnel } from './server-tunnel.js';
+import { PcPower, SHUTDOWN_SECONDS, cancelsShutdown, runShutdown } from './pc-power.js';
 import { openApp, openTrack } from './open-app.js';
 import { LinkFinder, findSpotifyTrack, playInSpotify, saySong } from './spotify-library.js';
 import { MusicGuide } from './music-guide.js';
@@ -145,6 +146,7 @@ let wakeStatus: WakeStatus = 'off';
 let wakeError = '';
 let loopback: LoopbackRecorder;
 let serverTunnel: ServerTunnel | undefined;
+let pcPower: PcPower | undefined;
 let captureOwner: number | undefined;
 let perceptionEpoch = 0;
 function stopPerception() {
@@ -655,6 +657,12 @@ async function ready() {
     });
   } catch { log('warn','Iniciativa','No se pudo abrir el diario de iniciativa. Se conserva el archivo; iniciativa desactivada.'); }
   const speechPrivacy = new SpeechPrivacy();
+  /** A fixed sentence with nothing of his in it: shown, and spoken when the voice is on. */
+  function sayFixed(text: string) {
+    speechPrivacy.approve(text);
+    emit({ type: 'chat', message: { id: randomUUID(), role: 'assistant', text }, final: true, speak: false });
+    if (effectiveSettings(storage.settings).voiceEnabled) emit({ type: 'voice-speak', text });
+  }
   // His songs and artists, as last shared with the model: replies that name them stay on the local voice.
   let sharedMusic: string[] = [];
   const musicStore = () => { try { return coreStore?.musicMemory(); } catch { return undefined; } };
@@ -977,6 +985,11 @@ async function ready() {
   handle("disconnect", () => gateway.disconnect());
   handle("send", async (value, images) => {
     if (typeof value !== "string") throw new Error("Mensaje inválido.");
+    if (process.platform === 'win32' && cancelsShutdown(value)) {
+      lastInteraction = Date.now();
+      sayFixed(!qa && await runShutdown('cancel') ? 'Apagado cancelado.' : 'No había ningún apagado en marcha.');
+      return;
+    }
     const wanted = process.platform === 'win32' && (!Array.isArray(images) || images.length === 0) ? appCommand(value) : undefined;
     if (wanted) {
       lastInteraction = Date.now();
@@ -1295,6 +1308,15 @@ async function ready() {
     serverTunnel = undefined;
     log('error', 'Servidor', error instanceof Error ? error.message : 'No se pudo abrir el túnel con el servidor.');
   }
+  // The server may ask this PC to shut down, after he approves it on WhatsApp. A QA run only answers.
+  if (process.platform === 'win32' && !desktopClient && (!qa || process.argv.includes('--qa-power'))) {
+    try {
+      const tunnel = parseTunnel(readFileSync(join(app.getPath('userData'), 'server-tunnel.json'), 'utf8'));
+      pcPower = new PcPower(tunnel, { dryRun: qa, log: message => log('info', 'Energía', message),
+        onOrder: op => sayFixed(op === 'shutdown' ? `Me pediste apagar la computadora. Se apaga en ${SHUTDOWN_SECONDS} segundos. Di: cancela el apagado, si te arrepientes.` : 'Apagado cancelado.') });
+      pcPower.start();
+    } catch { /* without a server configuration there is nobody to obey */ }
+  }
   if (!qa || desktopClient) void gateway.connect();
   if (storage.settings.ttsEngine === 'fast') void voice.prepare().catch(() => {});
   if (process.argv.includes("--settings") || qa || !storage.hasCredential()) openSettings();
@@ -1324,6 +1346,7 @@ else {
     webReader?.stop();
     globe?.stop();
     desktopControl.stop();
+    pcPower?.stop();
     mediaWindow?.dispose();clearTimeout(musicLayoutTimer);clearTimeout(musicHideTimer);
     musicPresence?.stop();
     startupIntros?.dispose();
