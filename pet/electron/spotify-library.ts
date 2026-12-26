@@ -69,7 +69,7 @@ export class LinkFinder {
   }
 }
 
-export const saySong = (song: { title: string; artist?: string }) => `«${song.title.replace(/[«»]/g, '')}»${song.artist ? `, de ${song.artist}` : ''}`;
+export const saySong = (song: { title: string; artist?: string }) => `«${song.title.replace(/[«»]/g, '').replace(/\s*[(\[](?:(?:feat|ft|with)\b[^)\]]*|[^)\]]*\bversion)[)\]]/gi, '').trim() || song.title}»${song.artist ? `, de ${song.artist}` : ''}`;
 /** Ask Spotify for one exact song and report only what Windows shows afterwards. */
 export async function playInSpotify(song: LikedSong, system: {
   open(uri: string): Promise<void>; sessions(): MediaSession[]; play(session: MediaSession): Promise<unknown>; wait(): Promise<void>;

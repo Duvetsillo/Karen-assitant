@@ -74,7 +74,7 @@ export function MusicSettings() {
   </section><section className="group"><h2>Su presencia musical</h2>
     {toggle('Animaciones musicales', 'musicAnimations', 'Balanceos y notas discretas con las apariencias actuales. No infiere BPM ni emociones.')}
     {toggle('Reacciones durante juegos', 'musicGamingReactions', 'Solo reacciones visuales suaves al usar el modo Gaming; nunca comentarios.')}
-    {toggle('Comentarios espontáneos', 'musicComments', 'Una evaluación tras 45 segundos. Prefiere una reacción visual; usa audio pregenerado si está disponible.')}
+    {toggle('Comentarios espontáneos', 'musicComments', 'De vez en cuando dice algo sobre la canción que suena: del año, del disco o de lo que tú escuchas.')}
     <div className="music-fields">
       {([['Probabilidad por canción','musicCommentProbability',0,1,.05],['Volumen de comentarios','musicCommentVolume',0,1,.05],['Minutos entre comentarios','musicCooldownMinutes',1,240,1],['Máximo cada tres horas','musicMaxComments',1,10,1]] as const).map(([label,key,min,max,step]) => <label key={key}>{label}<input type="number" min={min} max={max} step={step} value={s[key]} onChange={e => void save({ [key]: Number(e.target.value) })}/></label>)}
     </div><p className="quiet-note">Se bloquean por actividad de Karen, ausencia, introducciones, No molestar y escritorio ocupado. Apps de comunicación o micrófono en uso también bloquean por precaución.</p>

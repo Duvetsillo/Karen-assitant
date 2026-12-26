@@ -38,6 +38,14 @@ class MusicBridge {
             return rect.Left<=info.Monitor.Left+2&&rect.Top<=info.Monitor.Top+2&&rect.Right>=info.Monitor.Right-2&&rect.Bottom>=info.Monitor.Bottom-2;
         }catch{return false;}
     }
+    // Windows keeps the mark of a program that closed badly while using the microphone.
+    static bool Running(string entry) {
+        string name = entry.Substring(entry.LastIndexOf('#') + 1);
+        if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) name = name.Substring(0, name.Length - 4);
+        if (name.Equals("Karen Desktop Pet", StringComparison.OrdinalIgnoreCase)) return false;
+        var found = Process.GetProcessesByName(name); foreach (var process in found) process.Dispose();
+        return found.Length > 0;
+    }
     static object Context(string id, bool environment = false, bool media = true) {
         int state; bool safe = SHQueryUserNotificationState(out state) == 0 && state == 5;
         bool clear = false;
@@ -49,7 +57,7 @@ class MusicBridge {
                 else foreach (var app in key.GetSubKeyNames()) using (var sub = key.OpenSubKey(app)) {
                     if (Convert.ToInt64(sub.GetValue("LastUsedTimeStart", 0L)) > 0 && Convert.ToInt64(sub.GetValue("LastUsedTimeStop", 0L)) == 0) clear = false;
                     foreach (var child in sub.GetSubKeyNames()) using (var entry = sub.OpenSubKey(child))
-                        if (Convert.ToInt64(entry.GetValue("LastUsedTimeStart", 0L)) > 0 && Convert.ToInt64(entry.GetValue("LastUsedTimeStop", 0L)) == 0) clear = false;
+                        if (Running(child) && Convert.ToInt64(entry.GetValue("LastUsedTimeStart", 0L)) > 0 && Convert.ToInt64(entry.GetValue("LastUsedTimeStop", 0L)) == 0) clear = false;
                 }
             }
         } catch { clear = false; }

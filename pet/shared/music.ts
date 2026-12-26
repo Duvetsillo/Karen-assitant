@@ -109,7 +109,7 @@ export function musicPosition(session: MediaSession, now: number): number | unde
   if (session.position === undefined) return;
   return Math.max(0, Math.min(session.duration ?? Infinity, session.position + (session.status === 'playing' ? Math.max(0, now - session.updatedAt) / 1000 : 0)));
 }
-export type MusicCommand = MusicRequest | { action: 'identify' } | { action: 'mute-comments' };
+export type MusicCommand = MusicRequest | { action: 'recommend'; near?: { artist?: string; same?: boolean } } | { action: 'allow-comments' } | { action: 'identify' } | { action: 'mute-comments' };
 export function musicCommand(text: string): MusicCommand | undefined {
   const s = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
     .replace(/^(?:karen|caren)[,.:!]?\s+/, '').replace(/[¿?¡!.]+/g, '').trim();
@@ -120,12 +120,32 @@ export function musicCommand(text: string): MusicCommand | undefined {
     'continua la musica': { action: 'play' }, 'siguiente cancion': { action: 'next' }, 'cancion anterior': { action: 'previous' },
     'sube el volumen': { action: 'volume', value: .1, relative: true }, 'baja el volumen': { action: 'volume', value: -.1, relative: true },
     'abre tu reproductor': { action: 'open' }, 'cierra tu reproductor': { action: 'close' },
-    'no comentes la musica': { action: 'mute-comments' }, 'me gusta esta cancion': { action: 'like' },
+    'no comentes la musica': { action: 'mute-comments' }, 'no comentes mas': { action: 'mute-comments' }, 'comenta la musica': { action: 'allow-comments' }, 'me gusta esta cancion': { action: 'like' },
     'me encanta esta cancion': { action: 'like' }, 'dale like': { action: 'like' }, 'dale like a esta cancion': { action: 'like' }, 'dale me gusta': { action: 'like' }, 'guarda esta cancion': { action: 'like' },
     'quita el like': { action: 'unlike' }, 'quitale el like': { action: 'unlike' },
     'no me gusta esta cancion': { action: 'dislike' }, 'recuerda esta cancion': { action: 'remember' },
   };
-  return commands[s];
+  return commands[s] ?? recommendCommand(s);
+}
+/** "Recomiéndame una canción", optionally "de Drake" or "parecida a esta". */
+function recommendCommand(s: string): MusicCommand | undefined {
+  const plain = s.replace(/,/g, ' ').replace(/\s+/g, ' ').replace(/ (?:por favor|porfa|karen|ahora)$/, '');
+  if (/^(?:que|cual) (?:cancion|musica|tema)(?: nueva)? me (?:recomiendas|sugieres)$|^(?:que escucho|que musica pongo|que cancion pongo)$/.test(plain)) return { action: 'recommend' };
+  const ask = /^(?:(?:me )?(?:puedes |podrias )|quiero que (?:me )?)?(?:me )?(?:recomienda|recomiendas|recomiende|recomiendes|recomiendame|recomendar|recomendarme|sugiere|sugiereme|sugerirme) (?:(?:una|un|alguna|algun|otra|otro|unas|algunas) )?(?:(?:canciones|cancion|musica|temas|tema)(?: (?:nueva|nuevo|nuevas))?|algo (?:para (?:escuchar|oir)|de musica)|algo(?= (?:parecid|similar)))(?: (.{1,80}))?$/.exec(plain);
+  if (!ask) return undefined;
+  const rest = ask[1]?.trim();
+  if (!rest || /^(?:que me (?:guste|pueda gustar)|segun mis gustos|para (?:escuchar|oir|mi)|de (?:mis gustos|las que me gustan))$/.test(rest)) return { action: 'recommend' };
+  const like = /^(?:(?:que sea )?(?:parecid[oa]s?|similar(?:es)?) a|como|al estilo de|del estilo de) (.+)$/.exec(rest), by = /^(?:de|del) (.+)$/.exec(rest);
+  if (like) return { action: 'recommend', near: /^(?:esta|esto|esta cancion|la que suena|lo que (?:suena|esta sonando|estoy escuchando))$/.test(like[1]) ? {} : { artist: like[1] } };
+  return by ? { action: 'recommend', near: { artist: by[1], same: true } } : undefined;
+}
+/** Short answers that only mean something right after a recommendation. */
+export function suggestionReply(text: string): 'play' | 'another' | undefined {
+  const s = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[¿?¡!.,]+/g, ' ').replace(/\s+/g, ' ').trim()
+    .replace(/^(?:karen|caren) /, '').replace(/ (?:karen|por favor|porfa)$/, '');
+  if (/^(?:(?:si|ok|dale|bueno) )?(?:ponla|ponmela|pon esa|ponme esa|pon la cancion|reproducela)$/.test(s)) return 'play';
+  if (/^(?:(?:no|mejor) )?(?:otra|otra cancion|dame otra|dime otra|recomiendame otra|esa no|ya la conozco|esa ya la conozco)$/.test(s)) return 'another';
+  return undefined;
 }
 export const MUSIC_COMMENT_TEXTS = ['Me quedo por aquí, acompañando la música.', 'Una pequeña pausa musical.', 'Te acompaño en silencio un rato más.', 'La música sigue. Yo también estoy aquí.', 'Aquí estoy, disfrutando de este rato contigo.', 'Un poco de música para acompañarnos.'];
 export interface MusicCommentContext {

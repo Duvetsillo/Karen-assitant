@@ -36,7 +36,7 @@ import { StartupIntroManager } from './startup-intros.js';
 import { PetDeparture } from './pet-departure.js';
 import { MediaWindowController } from './media-window.js';
 import { MusicPresence } from './music-presence.js';
-import { musicCommand, chooseMusicSession, type MusicRequest } from '../shared/music.js';
+import { musicCommand, chooseMusicSession, type MediaSession, type MusicRequest } from '../shared/music.js';
 import { INTRO_IDS, introCommand, type IntroId } from '../shared/startup-intros.js';
 import { petBounds } from "../shared/pet-layout.js";
 import { SpeechPrivacy } from "../shared/speech-privacy.js";
@@ -49,7 +49,8 @@ import { performApprovedScreenAction } from './windows-actions.js';
 import { LoopbackRecorder } from "./loopback.js";
 import { ServerTunnel } from './server-tunnel.js';
 import { openApp, openTrack } from './open-app.js';
-import { LinkFinder, playInSpotify, saySong } from './spotify-library.js';
+import { LinkFinder, findSpotifyTrack, playInSpotify, saySong } from './spotify-library.js';
+import { MusicGuide } from './music-guide.js';
 import { musicContext } from '../shared/music-context.js';
 import { appCommand } from '../shared/app-commands.js';
 import { DesktopControl, drainTurn, shutdownGrace } from './desktop-control.js';
@@ -665,6 +666,12 @@ async function ready() {
       return block;
     } catch { return ''; }
   };
+  const spotifySystem = { open: openTrack, sessions: () => musicPresence!.snapshot().sessions,
+    play: (session: MediaSession) => musicPresence!.action({ action: 'play', sessionId: session.sessionId, trackId: session.trackId }),
+    wait: () => new Promise<void>(resolve => setTimeout(resolve, 500)) };
+  const guide = new MusicGuide({ store: musicStore, find: findSpotifyTrack,
+    play: song => playInSpotify(song, spotifySystem),
+    search: words => shell.openExternal(`spotify:search:${encodeURIComponent(words)}`) });
   /** Opens Spotify on one of his liked songs, unless something is already playing. */
   const openSpotify = async () => {
     const heard = () => musicPresence!.snapshot().sessions.find(s => s.platform === 'spotify' && s.status === 'playing');
@@ -673,9 +680,7 @@ async function ready() {
     const store = storage.settings.musicEnabled ? musicStore() : undefined, song = store?.pickLiked();
     if (!store || !song) { void links.run(); return openApp('spotify'); }
     try {
-      const result = await playInSpotify(song, { open: openTrack, sessions: () => musicPresence!.snapshot().sessions,
-        play: session => musicPresence!.action({ action: 'play', sessionId: session.sessionId, trackId: session.trackId }),
-        wait: () => new Promise(resolve => setTimeout(resolve, 500)) });
+      const result = await playInSpotify(song, spotifySystem);
       if (result !== 'unseen') store.opened(song.key, Date.now());
       if (result === 'playing') return `Listo, te puse ${saySong(song)}.`;
       if (result === 'ready') return `Te dejé lista ${saySong(song)}. Dale a reproducir.`;
@@ -790,6 +795,11 @@ async function ready() {
     directory: app.getPath('userData'), settings: () => storage.settings, token: () => storage.musicToken(),
     memory: () => coreStore?.musicMemory(), publish: snapshot => { emit({ type: 'music', snapshot });mediaWindow?.update(snapshot); },
     onLike: () => { void links.run(); },
+    remark: song => guide.remark(song),
+    say: text => {
+      emit({ type: 'chat', message: { id: randomUUID(), role: 'assistant', text }, final: true, speak: false });
+      if (effectiveSettings(storage.settings).voiceEnabled) emit({ type: 'voice-speak', text });
+    },
     context: () => ({ now: Date.now(), present: !sessionLocked && powerMonitor.getSystemIdleTime() < 180,
       conversation: environmentQuiet() || storage.settings.resourceProfile==='work' || coreState !== 'IDLE' || Date.now() - lastInteraction < 45000,
       voiceBusy: capture.phase !== 'idle', intro: Boolean(startupIntros?.active) }),
@@ -1023,7 +1033,16 @@ async function ready() {
     lastInteraction=Date.now();cancelInitiativeSpeech();
     const noImages = !Array.isArray(images) || images.length === 0;
     const music = noImages ? musicCommand(value) : undefined;
+    const followUp = noImages ? guide.reply(value) : undefined;
+    if (followUp || music?.action === 'recommend') {
+      const state = musicPresence!.snapshot(), song = chooseMusicSession(state.sessions, state.activeId);
+      const text = followUp ? await followUp() : await guide.recommend((music as { near?: { artist?: string; same?: boolean } }).near, song?.artist);
+      emit({ type: 'chat', message: { id: randomUUID(), role: 'assistant', text }, final: true, speak: false });
+      if (effectiveSettings(storage.settings).voiceEnabled) emit({ type: 'voice-speak', text });
+      return;
+    }
     if (music) {
+      if (music.action === 'allow-comments') { updateSettings({ musicComments: true }); return; }
       if (music.action === 'mute-comments') updateSettings({ musicComments: false });
       else if (music.action === 'open') openMusicPlayer();
       else if (music.action === 'close') musicWindow?.hide();

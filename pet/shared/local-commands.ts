@@ -1,6 +1,6 @@
 import type { ConnectionState } from './types.js';
 import { introCommand } from './startup-intros.js';
-import { musicCommand } from './music.js';
+import { musicCommand, suggestionReply } from './music.js';
 import { appCommand } from './app-commands.js';
 
 export function isCoreCommand(text: string): boolean {
@@ -11,7 +11,7 @@ export function canSendMessage(text: string, connection: ConnectionState): boole
   text = text.trim();
   if (!text) return false;
   if (introCommand(text)) return true;
-  if (musicCommand(text)) return true;
+  if (musicCommand(text) || suggestionReply(text)) return true;
   if (appCommand(text)) return true;
   if (connection === 'connected') return true;
   if (!isCoreCommand(text)) return false;

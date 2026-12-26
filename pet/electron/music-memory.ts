@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
+import type { ListeningFacts } from '../shared/music-comments.js';
 import { songKey, type MediaSession, type MusicHistoryRow, type MusicLike } from '../shared/music.js';
 
 /** Uses the existing Core connection; listening never becomes a user preference. */
@@ -55,6 +56,32 @@ export class MusicMemory {
     const artists = this.db.prepare(`SELECT artist FROM core_music_tracks WHERE artist IS NOT NULL AND artist<>''
       GROUP BY artist HAVING SUM(seconds)>=300 ORDER BY SUM(seconds) DESC LIMIT 8`).all() as { artist: string }[];
     return { likes: this.likes().slice(0, 10), artists: artists.map(row => row.artist) };
+  }
+  private artistTotals() {
+    return this.db.prepare(`SELECT artist,SUM(seconds) AS seconds FROM core_music_tracks WHERE artist IS NOT NULL AND artist<>''
+      GROUP BY artist ORDER BY SUM(seconds) DESC`).all() as { artist: string; seconds: number }[];
+  }
+  /** His own numbers for one song, across the albums it appears on. */
+  listening(song: { title: string; artist?: string }, now = Date.now()): ListeningFacts {
+    const key = songKey(song.title, song.artist), totals = this.artistTotals();
+    const rows = (this.db.prepare('SELECT track_id AS id,title,artist,seconds FROM core_music_tracks WHERE artist IS ?').all(song.artist ?? null) as { id: string; title: string; artist?: string; seconds: number }[])
+      .filter(row => songKey(row.title, row.artist) === key);
+    const seconds = rows.reduce((sum, row) => sum + row.seconds, 0), place = totals.findIndex(row => row.artist === song.artist);
+    const earlier = this.db.prepare('SELECT 1 FROM core_music_plays WHERE track_id=? AND started_at<? AND listened>=10 LIMIT 1');
+    return { liked: this.liked(song), minutes: Math.floor(seconds / 60), firstTime: seconds < 120 && !rows.some(row => earlier.get(row.id, now - 180_000)),
+      artistMinutes: place < 0 ? 0 : Math.floor(totals[place].seconds / 60), artistRank: place < 0 ? undefined : place + 1 };
+  }
+  /** Whom to start from when recommending, and what not to offer again. */
+  picks() {
+    const known = new Set((this.db.prepare(`SELECT title,artist FROM core_music_tracks WHERE seconds>=30 OR preference<>0`).all() as { title: string; artist?: string }[]).map(row => songKey(row.title, row.artist)));
+    for (const row of this.likes()) known.add(row.key);
+    for (const row of this.db.prepare('SELECT song_key FROM core_music_suggestions').all() as { song_key: string }[]) known.add(row.song_key);
+    return { favorites: [...new Set(this.likes().flatMap(row => row.artist ? [row.artist] : []))],
+      frequent: this.artistTotals().filter(row => row.seconds >= 300).slice(0, 10).map(row => row.artist), known };
+  }
+  suggested(song: { key: string; title: string; artist: string }, at: number) {
+    this.db.prepare('INSERT OR REPLACE INTO core_music_suggestions(song_key,title,artist,offered_at) VALUES(?,?,?,?)').run(song.key, song.title, song.artist, at);
+    this.db.prepare('DELETE FROM core_music_suggestions WHERE song_key IN (SELECT song_key FROM core_music_suggestions ORDER BY offered_at DESC LIMIT -1 OFFSET 1000)').run();
   }
   observe(session: MediaSession, playId: string, at: number, seconds: number, skipped: boolean) {
     if (!Number.isFinite(seconds) || seconds < 0 || seconds > 86400) throw new Error('Duración escuchada inválida.');

@@ -9,6 +9,9 @@ CREATE TABLE IF NOT EXISTS core_music_plays (
   listened REAL NOT NULL DEFAULT 0, skipped INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS core_music_plays_time ON core_music_plays(started_at);
+CREATE TABLE IF NOT EXISTS core_music_suggestions (
+  song_key TEXT PRIMARY KEY, title TEXT NOT NULL, artist TEXT NOT NULL, offered_at INTEGER NOT NULL
+);
 INSERT OR IGNORE INTO core_meta(key,value) VALUES('music_version','1');
 CREATE TABLE IF NOT EXISTS core_music_likes (
   song_key TEXT PRIMARY KEY, title TEXT NOT NULL, artist TEXT, album TEXT, platform TEXT NOT NULL,

@@ -22,6 +22,9 @@ export class MusicPresence {
     context: () => Omit<MusicCommentContext, 'safeDesktop' | 'callsKnownClear'>;
     memory: () => MusicMemory | undefined; publish: (state: MusicSnapshot) => void;
     onLike?: () => void;
+    /** Writes and says the remark about this song; undefined keeps the prepared phrases. */
+    remark?: (song: MediaSession) => Promise<string | undefined>;
+    say?: (text: string) => void;
   }) { this.adapter = new WindowsMediaAdapter(options.executable, (sessions, error) => { this.native = sessions; this.refresh(error); }); }
   snapshot() { return this.state; }
   async desktopSafe() { return (await this.adapter.context()).safeDesktop === true; }
@@ -94,6 +97,15 @@ export class MusicPresence {
         this.state = { ...this.state, comment: undefined }; this.options.publish(this.state);
       }
       const comment = this.comments.tick(p.session, settings, { ...context, safeDesktop: desktop.safeDesktop === true, callsKnownClear: desktop.callsClear === true });
+      if (comment && this.options.remark) {
+        const text = await this.options.remark(p.session).catch(() => undefined);
+        const late = this.options.context();
+        if (epoch !== this.epoch || this.play !== p || p.session.status !== 'playing' || !this.options.settings().musicComments || late.voiceBusy || late.conversation) return;
+        if (text) {
+          this.state = { ...this.state, comment: { text, trackId: comment.trackId, id: randomUUID() } }; this.options.publish(this.state);
+          this.options.say?.(text); return;
+        }
+      }
       if (comment) { this.state = { ...this.state, comment: { ...comment, id: randomUUID() } }; this.options.publish(this.state); }
     } finally { this.ticking = false; }
   }
