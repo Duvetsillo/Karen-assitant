@@ -1227,6 +1227,7 @@ async function ready() {
     log('error', 'Servidor', error instanceof Error ? error.message : 'No se pudo abrir el túnel con el servidor.');
   }
   if (!qa || desktopClient) void gateway.connect();
+  if (storage.settings.ttsEngine === 'fast') void voice.prepare().catch(() => {});
   if (process.argv.includes("--settings") || qa || !storage.hasCredential()) openSettings();
 }
 if (desktopControl.closed || !app.requestSingleInstanceLock()) app.quit();

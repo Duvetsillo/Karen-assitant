@@ -208,6 +208,8 @@ export class OpenClawAdapter {
           | undefined;
         const run = (event.payload as { runId?: string } | undefined)?.runId;
         if (run && this.retiredRuns.has(run)) return;
+        // The conversation is shared with WhatsApp: only read aloud what was asked here.
+        const askedHere = Boolean(run && (run === this.runId || this.prompts.has(run)));
         if (
           event.event === "chat" &&
           payload?.sessionKey === this.sessionKey &&
@@ -241,6 +243,7 @@ export class OpenClawAdapter {
           previous,
         );
         for (const mapped of events) {
+          if (mapped.type === 'chat' && !askedHere) mapped.speak = false;
           if (mapped.type === "chat") {
             this.upsert(mapped.message);
             if (mapped.final && run && run === this.runId) this.finishRun();

@@ -17,6 +17,7 @@ export interface TtsEngine {
 export interface SttEngine {
   transcribe(pcm16: ArrayBuffer, signal: AbortSignal): Promise<string>;
 }
+const ECHO_TAIL_MS = 500;
 export interface WakeWordDetector {
   start(onWake: (command: string) => void): Promise<void>;
   pause(): void;
@@ -248,6 +249,9 @@ export class AudioDirector {
         this.status("preparing");
       }
       if (generation === this.generation) {
+        // The room and the speakers still hold her last word: do not hear it.
+        await new Promise(resolve => setTimeout(resolve, ECHO_TAIL_MS));
+        if (generation !== this.generation) return;
         this.processing = false;
         this.cleanup();
         this.resumeWake();

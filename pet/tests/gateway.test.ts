@@ -513,6 +513,17 @@ describe("adaptador contra servidor de contrato WebSocket", () => {
     await expect(t.adapter.send('Tercera orden')).resolves.toBeUndefined();
   });
 
+  it('solo lee en voz alta lo que se pidió desde el pet, no lo de WhatsApp', async () => {
+    const t = await setup();
+    await t.adapter.send('Hola');
+    const mine = t.requests.find(r => r.method === 'chat.send')!.params.idempotencyKey;
+    t.event('chat', { sessionKey: 'agent:main:main', runId: 'desde-whatsapp', state: 'final', deltaText: 'Privado' });
+    t.event('chat', { sessionKey: 'agent:main:main', runId: mine, state: 'final', deltaText: 'Hola, aquí estoy' });
+    await until(() => t.events.some(e => e.type === 'chat' && e.message.id === mine && e.final));
+    const reply = (id: string) => t.events.find(e => e.type === 'chat' && e.message.id === id && e.message.role === 'assistant');
+    expect(reply('desde-whatsapp')).toMatchObject({ speak: false });
+    expect((reply(mine) as { speak?: boolean }).speak).not.toBe(false);
+  });
   it('ignora eventos tardíos de una respuesta cancelada sin liberar la nueva', async () => {
     const t = await setup();
     await t.adapter.send('Primera orden');

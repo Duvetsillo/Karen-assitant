@@ -118,6 +118,7 @@ export class NativeVoice {
   }
   prepare() {
     const settings = this.settings();
+    if (settings.voiceEnabled && settings.ttsEngine === 'fast') this.fast.warm(this.root);
     if (!settings.voiceEnabled || settings.ttsEngine !== 'local' || settings.lowPower) return Promise.resolve();
     if (!this.preparing) {
       const controller = new AbortController();
