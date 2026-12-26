@@ -57,7 +57,13 @@ class WeatherTests(unittest.TestCase):
             path.write_text('{"latitude": 12.34567, "longitude": -65.43219}')
             self.assertTrue(weather.load('morning', at(9), path, opener))
             self.assertIn('latitude=12.3&longitude=-65.4&', seen[0])
-            self.assertEqual(weather.load('morning', at(9), path, broken), weather.UNAVAILABLE)
+            waits = []
+            self.assertEqual(weather.load('morning', at(9), path, broken, waits.append), weather.UNAVAILABLE)
+            self.assertEqual(waits, [15, 45])
+            answers = [broken, opener]
+            recovered = weather.load('morning', at(9), path,
+                                     lambda url, timeout: answers.pop(0)(url, timeout), waits.append)
+            self.assertNotEqual(recovered, weather.UNAVAILABLE)
             self.assertEqual(weather.load('night', at(22), path, opener), [])
 
     def test_briefing_section(self):

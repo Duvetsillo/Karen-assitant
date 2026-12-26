@@ -2,6 +2,7 @@
 from datetime import datetime
 import json
 from pathlib import Path
+import time
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
@@ -10,6 +11,7 @@ API = 'https://api.open-meteo.com/v1/forecast'
 FIELDS = ('temperature_2m', 'apparent_temperature', 'precipitation_probability',
           'precipitation', 'weather_code', 'uv_index', 'wind_gusts_10m')
 LAST_HOUR = 22
+RETRY_WAITS = (15, 45)  # El servicio gratuito a veces responde 503 por saturación.
 UNAVAILABLE = ['No pude consultar el pronóstico; míralo antes de salir.']
 
 
@@ -79,12 +81,18 @@ def describe(data, now, place=''):
     return lines
 
 
-def load(slot, now, path=CONFIG, opener=urlopen):
+def load(slot, now, path=CONFIG, opener=urlopen, sleep=time.sleep):
     """Nunca lanza: un fallo del clima no puede impedir el resumen."""
     if slot == 'night' or not Path(path).is_file():
         return []
     try:
         config = json.loads(Path(path).read_text(encoding='utf-8'))
-        return describe(fetch(config, opener), now, str(config.get('place', ''))[:40])
+        for wait in (*RETRY_WAITS, None):
+            try:
+                return describe(fetch(config, opener), now, str(config.get('place', ''))[:40])
+            except (OSError, ValueError):
+                if wait is None:
+                    raise
+                sleep(wait)
     except Exception:
         return list(UNAVAILABLE)
