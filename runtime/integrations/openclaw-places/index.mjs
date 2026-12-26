@@ -4,7 +4,7 @@ import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const FOLDER = '/var/lib/karen/lugares', OWNER = '/etc/karen-browser/policy.json';
-const RECENT = 15 * 60e3, USABLE = 12 * 3600e3, CONFIRM = 10 * 60e3, ANSWER = 2 * 3600e3, QUOTED = 7 * 86400e3, NEAR = 150;
+const RECENT = 15 * 60e3, USABLE = 12 * 3600e3, CONFIRM = 10 * 60e3, ANSWER = 2 * 3600e3, QUOTED = 7 * 86400e3, NEAR = 150, SAME = 40;
 const plain = text => String(text || '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[¿?¡!.,:;"«»“”*]+/g, ' ').replace(/\s+/g, ' ').trim();
 const hash = value => createHash('sha256').update(value).digest('hex');
 const phone = value => /^(?:whatsapp:)?\+?(\d{7,15})(?::\d+)?(?:@s\.whatsapp\.net)?$/i.exec(String(value || ''))?.[1];
@@ -21,7 +21,7 @@ const PAUSE = new RegExp(`${HEAD}(?:deja de (?:seguir|mirar|guardar)|pausa|apaga
 const RESUME = new RegExp(`${HEAD}(?:vuelve a (?:seguir|mirar|guardar)|activa|reanuda|enciende) (?:mi|la) ubicacion${TAIL}`);
 const YES = /^(?:si+|sip|claro|dale|ok|okay|vale|hazlo|guardalo|👍\S*|✅)(?: (?:karen|gracias|dale|por favor|guardalo))*$/u;
 const IGNORE = /^(?:ignoralo|ignora(?:r)?(?: ese sitio)?|no importa|olvidalo|nada|ninguno)(?: (?:karen|gracias))*$/;
-const KINDS = [['courier', /\b(?:couriers?|casillero|paqueteria)\b/], ['supermercado', /\b(?:super|supermercado|colmado|mercado|hipermercado)\b/], ['universidad', /\b(?:universidad|uni|campus|facultad)\b/],
+const KINDS = [['courier', /\b(?:couriers?|casillero|paqueteria)\b/], ['heladeria', /\bheladeria\b/], ['supermercado', /\b(?:super|merca|hiper|supermercado|colmado|mercado|hipermercado)\b/], ['universidad', /\b(?:universidad|uni|campus|facultad)\b/],
   ['plaza', /\b(?:plaza|mall|centro comercial)\b/], ['gimnasio', /\b(?:gym|gimnasio)\b/], ['salud', /\b(?:farmacia|clinica|hospital|consultorio)\b/], ['trabajo', /\b(?:trabajo|oficina)\b/], ['casa', /\b(?:casa|apartamento|apto)\b/]];
 export const kind = name => KINDS.find(([, words]) => words.test(plain(name)))?.[0] ?? 'otro';
 
@@ -47,7 +47,8 @@ export function createPlaces({ owners, load, store, clock = Date.now }) {
   const state = () => { const s = load(); return { ...s, mine: { lugares: [], ignorados: [], ...s.mine } }; };
   const write = (mine, change, text) => { try { store({ ...mine, ...change }); } catch { return say('⚠️ No pude guardarlo. Prueba otra vez en un rato.'); } return say(text); };
   function save(mine, point, name) {
-    const here = at({ ...point, acc: 0 }, mine.lugares);
+    // Shops across the street from each other are different places.
+    const here = ranked(point, mine.lugares).find(({ m }) => m <= SAME)?.place;
     if (here) return say(`Este sitio ya lo tengo como «${here.nombre}». Si quieres cambiarlo, dime primero «olvida el lugar ${here.nombre}».`);
     if (mine.lugares.some(place => plain(place.nombre) === plain(name))) return say(`Ya tengo otro sitio llamado «${name}». Dale un nombre distinto.`);
     const tipo = kind(name);

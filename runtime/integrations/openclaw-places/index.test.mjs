@@ -18,6 +18,10 @@ test('saves a fresh place, keeps his spelling and never shows coordinates', () =
   assert.match(say('guarda aquí como la uni'), /ya lo tengo/);
   assert.match(say('olvida el lugar casa de Diego'), /Olvidado/); assert.equal(s.mine.lugares.length, 1);
 });
+test('shops across the street are told apart', () => {
+  const { say, s } = setup({ mine: { lugares: [{ nombre: 'Tienda A', tipo: 'otro', lat: 10.021, lon: -60 }] } });
+  assert.match(say('guarda este sitio como Merca B'), /Guardado: «Merca B»/); assert.equal(s.mine.lugares[1].tipo, 'supermercado'); assert.match(say('dónde estoy'), /«Merca B»/);
+});
 test('an old fix needs a yes, a stale one is refused', () => {
   const a = setup({ fix: { at: T / 1000 - 7200, lat: 10.02, lon: -60, acc: 15 } });
   assert.match(a.say('guarda este lugar como Courier X'), /hace 2 h/); assert.equal(a.s.mine.lugares.length, 1);

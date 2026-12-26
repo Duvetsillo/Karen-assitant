@@ -75,6 +75,13 @@ class PlacesTests(unittest.TestCase):
         self.assertEqual(len(self.sent), 1)
         self.assertIn('Courier X', self.sent[0])
 
+    def test_courier_next_door_stays_quiet_at_home(self):
+        self.mine(lugares=[{'nombre': 'Casa', 'tipo': 'casa', 'lat': 10.0, 'lon': -60.0}, {'nombre': 'Courier X', 'tipo': 'courier', 'lat': 10.002, 'lon': -60.0}])
+        self.go(fix(t(5, 11), HOME), pending=lambda: ['Paquete'])
+        self.assertEqual(self.sent, [])
+        self.go(fix(t(5, 12), (10.0025, -60.0)), pending=lambda: ['Paquete'])
+        self.assertEqual(len(self.sent), 1)
+
     def test_retention_pause_and_erase(self):
         self.go(fix(t(1, 9), HOME)); self.go(fix(t(1, 9) + 31 * 86400, HOME))
         self.assertEqual(self.rows(), 1)

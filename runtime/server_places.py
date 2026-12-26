@@ -136,7 +136,9 @@ def pasada(carpeta, ahora, traer, enviar, pendientes=paquetes):
             db.execute('INSERT INTO avisos VALUES (?,?)', (clave, ahora))
             return True
         lugares = mios.get('lugares', [])
-        if ahora - p['at'] <= 900 and p['acc'] <= 200:
+        # Con el courier a la vuelta de la esquina, estar en casa no es pasar cerca.
+        en_casa = any(c.get('tipo') == 'casa' and metros(c, p) <= CERCA for c in lugares[:1])
+        if ahora - p['at'] <= 900 and p['acc'] <= 200 and not en_casa:
             courier = next((c for c in lugares if c.get('tipo') == 'courier' and metros(c, p) <= 400), None)
             clave = f"courier:{hoy.date()}:{courier['nombre']}" if courier else ''
             if courier and not dicho(clave):
