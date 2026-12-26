@@ -8,6 +8,7 @@ from spoken_text import spoken_text
 from voice_style import style_audio, validate_style
 
 root = Path(sys.argv[1])
+VOICE = 'if_sara'  # Chosen by ear; the accent rules stay Latin American Spanish.
 model = None
 
 
@@ -17,7 +18,7 @@ def load():
     if model is None:
         model = Kokoro(str(root / 'voice-models/kokoro-v1.0.onnx'), str(root / 'voice-models/voices-v1.0.bin'))
         # The first phrase also loads the Spanish pronunciation rules.
-        model.create('Hola.', voice='ef_dora', speed=1., lang='es-419')
+        model.create('Hola.', voice=VOICE, speed=1., lang='es-419')
 
 
 try:
@@ -34,8 +35,7 @@ for line in sys.stdin.buffer:
         style = validate_style(request.get('style', 'serene'))
         import soundfile as sf
         load()
-        speaker = .85 * model.get_voice_style('ef_dora') + .15 * model.get_voice_style('af_bella')
-        wave, rate = model.create(spoken_text(text) or '.', voice=speaker, speed=1., lang='es-419', sentence_pause=.2, clause_pause=.08)
+        wave, rate = model.create(spoken_text(text) or '.', voice=VOICE, speed=.95, lang='es-419', sentence_pause=.25, clause_pause=.1)
         output = io.BytesIO()
         sf.write(output, wave, rate, format='WAV', subtype='PCM_16')
         audio = style_audio(output.getvalue(), root, style)
