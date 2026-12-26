@@ -38,7 +38,7 @@ EFFECTS = {'memory_note', 'mail_draft', 'calendar_event_propose', 'obsidian_note
 LIMITS = (
     '[Dayver pide una acción. Lo único que puedes hacer es: consultar su memoria, notas, calendario y correo; proponer un '
     'evento o una nota; guardar un recuerdo, y preparar un borrador de correo. NO controlas la PC, el teléfono, las luces, '
-    'la música, WhatsApp, Discord, compras ni servidores, y no tienes modos que activar. Si pide algo fuera de esa lista, '
+    'la música, WhatsApp, Discord, compras ni servidores, y no tienes modos que activar. Encender o apagar la PC solo funciona si él escribe por WhatsApp «enciende la PC» o «apaga la PC», tal cual. Si pide algo fuera de esa lista, '
     'responde en una sola frase que no puedes hacerlo. No digas que ya está, que lo harás ni que preparaste algo, y no ofrezcas borradores ni otras acciones.]')
 
 
@@ -75,4 +75,6 @@ def honest_reply(asked, reply, tools_used=()):
         return 'Todavía no está hecho: no llegué a prepararlo. Pídemelo otra vez con todos los datos.'
     if re.search(r'\b(?:spotify|musica|cancion|volumen)\b', plain):
         return 'No lo hice: desde aquí no controlo la música. En la PC, dile al pet «abre Spotify» o «pausa la música».'
+    if re.search(r'\b(?:pc|computadora|compu|ordenador)\b', plain) and re.search(r'\b(?:apag|enc[ie]|prend)', plain):
+        return 'No lo hice. Para eso escríbeme por WhatsApp, tal cual: «enciende la PC» o «apaga la PC».'
     return 'No lo hice: desde aquí no puedo hacer eso.'

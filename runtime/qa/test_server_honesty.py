@@ -27,6 +27,7 @@ class HonestyTests(unittest.TestCase):
                              ('Manda un WhatsApp a Ana', 'No puedo enviarlo; solo he preparado un borrador.'),
                              ('Llama a mi hermano', 'Estoy llamando a tu hermano.')):
             self.assertIn('No lo hice', honest_reply(asked, reply), reply)
+        self.assertNotIn('WhatsApp', honest_reply('Enciende la luz', 'La luz quedó encendida.'))
         self.assertIn('pet', honest_reply('Pon música', 'Listo, está sonando.'))
         self.assertIn('Todavía no', honest_reply('Agenda una cita mañana', 'He agendado tu cita.'))
 
@@ -55,7 +56,7 @@ class HonestyTests(unittest.TestCase):
                   {'message': {'role': 'assistant', 'content': ''}, 'done': True, 'eval_count': 5}]
         result = checked_frames(payload, frames)
         self.assertEqual(''.join(frame['message']['content'] for frame in result),
-                         'No lo hice: desde aquí no puedo hacer eso.')
+                         'No lo hice. Para eso escríbeme por WhatsApp, tal cual: «enciende la PC» o «apaga la PC».')
         self.assertTrue(result[-1]['done'])
         self.assertEqual(result[-1]['eval_count'], 5)
         frames[1]['message']['tool_calls'] = [{'function': {'name': 'exec'}}]

@@ -1,0 +1,1 @@
+{"id":"karen-power","name":"Karen Power","description":"Wake the owner's PC and shut it down after an explicit approval. No model involved.","activation":{"onStartup":true},"configSchema":{"type":"object","additionalProperties":false,"properties":{}}}

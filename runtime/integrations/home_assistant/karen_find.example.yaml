@@ -1,0 +1,37 @@
+# Lets Karen's karen-find plugin ring the owner's devices, and nothing else.
+# The webhook answers only on the local network. Replace every <...>.
+# Each phone must allow "critical alerts" for the Home Assistant app to ring while silenced.
+- id: karen_find_devices
+  alias: "Karen: hacer sonar un dispositivo"
+  mode: queued
+  triggers:
+    - trigger: webhook
+      webhook_id: <identificador largo y aleatorio>
+      allowed_methods: [POST]
+      local_only: true
+  actions:
+    - choose:
+        - conditions: "{{ trigger.json.device == 'iphone' }}"
+          sequence:
+            - repeat:
+                count: 4
+                sequence:
+                  - device_id: <dispositivo iPhone>
+                    domain: mobile_app
+                    type: notify
+                    title: "Karen"
+                    message: "¡Aquí estoy!"
+                    data: { push: { sound: { name: default, critical: 1, volume: 1.0 } } }
+                  - delay: 3
+        - conditions: "{{ trigger.json.device == 'ipad' }}"
+          sequence:
+            - repeat:
+                count: 4
+                sequence:
+                  - device_id: <dispositivo iPad>
+                    domain: mobile_app
+                    type: notify
+                    title: "Karen"
+                    message: "¡Aquí estoy!"
+                    data: { push: { sound: { name: default, critical: 1, volume: 1.0 } } }
+                  - delay: 3
