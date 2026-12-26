@@ -29,6 +29,8 @@ export interface MusicSnapshot {
   enabled: boolean; status: 'off' | 'starting' | 'ready' | 'unavailable';
   sessions: MediaSession[]; activeId?: string; error?: string; comment?: { id: string; text: string; trackId: string };
   historyAvailable?: boolean; historyEnabled?: boolean;
+  /** The current song is in his liked list, and how many songs that list has. */
+  liked?: boolean; likes?: number;
   playerPinned?: boolean;
   playerOptions?: { hoverExpand: boolean; ambientColors: boolean };
 }
@@ -36,13 +38,23 @@ export interface MusicHistoryRow {
   trackId: string; title: string; artist?: string; album?: string; platform: string;
   plays: number; seconds: number; repeats: number; skips: number; preference: number; lastAt: number;
 }
-export type MusicAction = MusicControl | 'open' | 'close' | 'minimize' | 'pin' | 'select' | 'like' | 'dislike' | 'remember' | 'clear-history' | 'summary' | 'pair-browser' | 'revoke-browser';
+export interface MusicLike { key: string; title: string; artist?: string; album?: string; uri?: string; likedAt: number }
+/** The same song on two albums, or with its guests in the title, is one song. */
+export function songKey(title: string, artist?: string): string {
+  const fold = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const plain = (value: string) => value.replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const name = fold(title).replace(/\s*[(\[](?:feat|ft|with|con)\b[^)\]]*[)\]]/g, '');
+  const lead = fold(artist ?? '').split(/\s*[,;&]\s*|\s+(?:feat|ft)\b/)[0];
+  return `${plain(name) || name.trim()}|${plain(lead) || lead.trim()}`;
+}
+export type MusicAction = MusicControl | 'open' | 'close' | 'minimize' | 'pin' | 'select' | 'like' | 'unlike' | 'dislike' | 'remember' | 'clear-history' | 'summary' | 'pair-browser' | 'revoke-browser';
 export interface MusicRequest { action: MusicAction; sessionId?: string; trackId?: string; value?: number | boolean | string; relative?: boolean }
 export interface MusicBridge {
   layout?(expanded: boolean, height?: number): Promise<void>;
   snapshot(): Promise<MusicSnapshot>;
   action(request: MusicRequest): Promise<unknown>;
   history(): Promise<MusicHistoryRow[]>;
+  likes?(): Promise<MusicLike[]>;
   comment(id: string): Promise<{ text: string; trackId: string; audio: Uint8Array; volume: number } | undefined>;
 }
 export interface MediaProvider { readonly kind: 'native'|'browser'; start(): void; stop(): void; control(request: MusicRequest): Promise<boolean>; }
@@ -102,11 +114,15 @@ export function musicCommand(text: string): MusicCommand | undefined {
   const s = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
     .replace(/^(?:karen|caren)[,.:!]?\s+/, '').replace(/[¿?¡!.]+/g, '').trim();
   const commands: Record<string, MusicCommand> = {
-    'que cancion esta sonando': { action: 'identify' }, 'pausa la musica': { action: 'pause' },
+    'que cancion esta sonando': { action: 'identify' }, 'que esta sonando': { action: 'identify' }, 'que suena': { action: 'identify' },
+    'que cancion es esta': { action: 'identify' }, 'que cancion es': { action: 'identify' }, 'quien canta': { action: 'identify' }, 'quien canta esta cancion': { action: 'identify' },
+    'pausa la musica': { action: 'pause' },
     'continua la musica': { action: 'play' }, 'siguiente cancion': { action: 'next' }, 'cancion anterior': { action: 'previous' },
     'sube el volumen': { action: 'volume', value: .1, relative: true }, 'baja el volumen': { action: 'volume', value: -.1, relative: true },
     'abre tu reproductor': { action: 'open' }, 'cierra tu reproductor': { action: 'close' },
     'no comentes la musica': { action: 'mute-comments' }, 'me gusta esta cancion': { action: 'like' },
+    'me encanta esta cancion': { action: 'like' }, 'dale like': { action: 'like' }, 'dale like a esta cancion': { action: 'like' }, 'dale me gusta': { action: 'like' }, 'guarda esta cancion': { action: 'like' },
+    'quita el like': { action: 'unlike' }, 'quitale el like': { action: 'unlike' },
     'no me gusta esta cancion': { action: 'dislike' }, 'recuerda esta cancion': { action: 'remember' },
   };
   return commands[s];

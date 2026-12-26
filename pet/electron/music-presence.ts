@@ -7,6 +7,8 @@ import { MusicBrowserHub } from './music-browser.js';
 import type { MusicMemory } from './music-memory.js';
 import { GreetingLibrary, ResourceCache, greetingVoiceVersion } from './greeting-library.js';
 
+/** A song skipped before this was not listened to. */
+const COUNTED_SECONDS = 10;
 export class MusicPresence {
   private adapter: WindowsMediaAdapter;
   private browser?: MusicBrowserHub;
@@ -19,6 +21,7 @@ export class MusicPresence {
     executable: string; directory: string; settings: () => Settings; token: () => string | undefined;
     context: () => Omit<MusicCommentContext, 'safeDesktop' | 'callsKnownClear'>;
     memory: () => MusicMemory | undefined; publish: (state: MusicSnapshot) => void;
+    onLike?: () => void;
   }) { this.adapter = new WindowsMediaAdapter(options.executable, (sessions, error) => { this.native = sessions; this.refresh(error); }); }
   snapshot() { return this.state; }
   async desktopSafe() { return (await this.adapter.context()).safeDesktop === true; }
@@ -48,21 +51,26 @@ export class MusicPresence {
     const sessions = settings.musicEnabled ? this.eligible() : [];
     const active = chooseMusicSession(sessions, this.selected);
     const previous = this.play;
-    const changed = previous && (!active || active.trackId !== previous.session.trackId || active.sessionId !== previous.session.sessionId);
+    const changed = previous && (!active || active.trackId !== previous.session.trackId);
     if (changed) { this.save(false); this.play = undefined; this.comments.resetTrack(); }
     if (active && !this.play) this.play = { session: active, id: randomUUID(), seconds: 0, tick: Date.now(), saved: 0, started: Date.now() };
     if (active && this.play) this.play.session = active;
     if (active?.status !== 'playing') this.comments.tick(active, settings, { ...this.options.context(), safeDesktop: false, callsKnownClear: false });
     this.state = { enabled: settings.musicEnabled, status: !settings.musicEnabled ? 'off' : error ? 'unavailable' : 'ready',
       sessions, activeId: active?.sessionId, error, historyAvailable: Boolean(this.memory()), historyEnabled: settings.musicHistory, playerPinned: settings.musicPlayerPinned,
+      ...this.likeState(active),
       playerOptions:{hoverExpand:settings.musicHoverExpand,ambientColors:settings.musicAmbientColors},
       comment: !changed && this.state.comment?.trackId === active?.trackId ? this.state.comment : undefined };
     this.options.publish(this.state);
     if (active?.status === 'playing' && !this.timer) this.timer = setInterval(() => { void this.tick(); }, 1000);
     else if (active?.status !== 'playing' && this.timer) { clearInterval(this.timer); this.timer = undefined; this.save(false); }
   }
+  private likeState(active?: MediaSession): Pick<MusicSnapshot, 'liked' | 'likes'> {
+    try { const memory = this.memory(); return memory ? { liked: active ? memory.liked(active) : false, likes: memory.likeCount() } : {}; }
+    catch { return {}; }
+  }
   private save(skipped: boolean) {
-    if (!this.play || !this.options.settings().musicHistory) return;
+    if (!this.play || this.play.seconds < COUNTED_SECONDS || !this.options.settings().musicHistory) return;
     try {
       this.memory()?.observe(this.play.session, this.play.id, this.play.started, this.play.seconds, skipped);
       this.play.saved = this.play.seconds;
@@ -105,16 +113,23 @@ export class MusicPresence {
   async action(request: MusicRequest) {
     if (!request || typeof request !== 'object') throw new Error('Acción musical inválida.');
     if (request.action === 'clear-history') { this.memory()?.clear(); this.play = undefined; this.refresh(); return; }
+    if (request.action === 'unlike' && typeof request.value === 'string') {
+      const memory = this.memory(); if (!memory) throw new Error('Conecta Karen Core para guardar memoria musical.');
+      memory.unlike(request.value); this.refresh(); return;
+    }
     if (request.action === 'select') {
       if (!this.state.sessions.some(s => s.sessionId === request.sessionId)) throw new Error('La sesión ya no está disponible.');
       this.selected = request.sessionId; this.refresh(); return;
     }
     const active = chooseMusicSession(this.state.sessions, request.sessionId ?? this.state.activeId);
     if (!active || (request.sessionId && active.sessionId !== request.sessionId) || (request.trackId && active.trackId !== request.trackId)) throw new Error('La canción o sesión cambió.');
-    if (['like','dislike','remember'].includes(request.action)) {
+    if (['like','unlike','dislike','remember'].includes(request.action)) {
       if (!this.options.settings().musicHistory) throw new Error('Activa el historial musical para guardar preferencias.');
       const memory = this.memory(); if (!memory) throw new Error('Conecta Karen Core para guardar memoria musical.');
-      memory.preference(active, request.action === 'dislike' ? -1 : request.action === 'like' ? 1 : undefined, request.action === 'remember'); return;
+      memory.preference(active, ({ like: 1, unlike: 0, dislike: -1 } as const)[request.action as 'like'], request.action === 'remember');
+      this.refresh(this.state.error);
+      if (request.action === 'like') this.options.onLike?.();
+      return;
     }
     if (!active.controls.includes(request.action as never)) throw new Error('Esta sesión no admite ese control.');
     if (request.action === 'seek' && (typeof request.value !== 'number' || !Number.isFinite(request.value) || request.value < 0 || active.duration === undefined || request.value > active.duration)) throw new Error('Posición inválida.');
@@ -131,6 +146,7 @@ export class MusicPresence {
       this.memory()?.observe(skipped.session, skipped.id, skipped.started, skipped.seconds, true);
     }
   }
+  likes() { return this.memory()?.likes() ?? []; }
   history() { return this.memory()?.history() ?? []; }
   summary() { return this.memory()?.summary() ?? '# Música\n\nMemoria musical no disponible.'; }
   stop() {

@@ -1,3 +1,4 @@
+import { withoutMusicContext } from '../shared/music-context.js';
 import { GatewayClient } from "@openclaw/gateway-client";
 import type { GatewayClientHostDeps } from "@openclaw/gateway-client";
 import { randomUUID } from "node:crypto";
@@ -76,6 +77,8 @@ export class OpenClawAdapter {
     private modelManager?: TurnModels,
     private localOnly = false,
     private onReply?: (text: string, prompt: string | undefined, usedTool: boolean) => void,
+    /** What the PC knows about this moment. The user's own words are never changed on screen. */
+    private moment?: (text: string) => string,
   ) {}
   get sessionKey() {
     return `agent:${this.storage.settings.agentId}:${this.storage.settings.conversationScope==='desktop'?'karen-desktop':'main'}`;
@@ -344,7 +347,7 @@ export class OpenClawAdapter {
       for (const [i, item] of (data?.messages ?? []).entries()) {
         const m = item as { role?: string; id?: string; content?: unknown };
         if (!["user", "assistant"].includes(m.role ?? "")) continue;
-        const text = extractText(m);
+        const text = withoutMusicContext(extractText(m));
         if (!text) continue;
         const message: ChatMessage = {
           id: m.id || `history-${i}`,
@@ -470,7 +473,7 @@ export class OpenClawAdapter {
     try {
       const result = await this.client.request<{ runId?: string }>(
         "chat.send",
-        { sessionKey: this.sessionKey, message: text, idempotencyKey: id, ...(images.length ? { attachments: images } : {}) },
+        { sessionKey: this.sessionKey, message: skipCore ? text : text + (this.moment?.(text) ?? ''), idempotencyKey: id, ...(images.length ? { attachments: images } : {}) },
       );
       if (this.runId !== id) {
         this.skipCoreRuns.delete(id);

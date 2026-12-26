@@ -48,7 +48,9 @@ import type { ScreenActionProposal } from '../shared/types.js';
 import { performApprovedScreenAction } from './windows-actions.js';
 import { LoopbackRecorder } from "./loopback.js";
 import { ServerTunnel } from './server-tunnel.js';
-import { openApp } from './open-app.js';
+import { openApp, openTrack } from './open-app.js';
+import { LinkFinder, playInSpotify, saySong } from './spotify-library.js';
+import { musicContext } from '../shared/music-context.js';
 import { appCommand } from '../shared/app-commands.js';
 import { DesktopControl, drainTurn, shutdownGrace } from './desktop-control.js';
 import { localTurn } from '../shared/local-turn.js';
@@ -409,7 +411,7 @@ function hideMusicWindow() {
 function showMusicWindow() {
   clearTimeout(musicHideTimer);
   if (musicWindow && !musicWindow.isDestroyed()) { if(!musicWindow.webContents.isLoadingMainFrame())musicWindow.showInactive(); return; }
-  let bounds = { x: pet!.getBounds().x, y: pet!.getBounds().y, width: 392, height: 88 };
+  let bounds = { x: pet!.getBounds().x, y: pet!.getBounds().y, width: 424, height: 88 };
   try { const saved=JSON.parse(readFileSync(join(app.getPath('userData'),'music-window.json'),'utf8'));bounds=clampBounds({...bounds,x:saved.x,y:saved.y}); } catch { bounds=clampBounds(bounds); }
   const w=musicWindow=new BrowserWindow({...bounds,minWidth:320,minHeight:88,resizable:false,frame:false,transparent:true,backgroundColor:'#00000000',show:false,
     title:'Karen · Música',alwaysOnTop:storage.settings.musicPlayerPinned,webPreferences:prefs()});
@@ -652,6 +654,35 @@ async function ready() {
     });
   } catch { log('warn','Iniciativa','No se pudo abrir el diario de iniciativa. Se conserva el archivo; iniciativa desactivada.'); }
   const speechPrivacy = new SpeechPrivacy();
+  // His songs and artists, as last shared with the model: replies that name them stay on the local voice.
+  let sharedMusic: string[] = [];
+  const musicStore = () => { try { return coreStore?.musicMemory(); } catch { return undefined; } };
+  const links = new LinkFinder(musicStore);
+  const momentOf = (text: string) => {
+    try {
+      const { block, names } = musicContext(text, musicPresence!.snapshot(), () => storage.settings.musicHistory ? musicStore()?.taste() : undefined);
+      sharedMusic = names.map(name => name.toLowerCase());
+      return block;
+    } catch { return ''; }
+  };
+  /** Opens Spotify on one of his liked songs, unless something is already playing. */
+  const openSpotify = async () => {
+    const heard = () => musicPresence!.snapshot().sessions.find(s => s.platform === 'spotify' && s.status === 'playing');
+    const before = heard();
+    if (before) { const text = await openApp('spotify'); return heard() ? `Spotify está abierto y suena ${saySong(before)}.` : text; }
+    const store = storage.settings.musicEnabled ? musicStore() : undefined, song = store?.pickLiked();
+    if (!store || !song) { void links.run(); return openApp('spotify'); }
+    try {
+      const result = await playInSpotify(song, { open: openTrack, sessions: () => musicPresence!.snapshot().sessions,
+        play: session => musicPresence!.action({ action: 'play', sessionId: session.sessionId, trackId: session.trackId }),
+        wait: () => new Promise(resolve => setTimeout(resolve, 500)) });
+      if (result !== 'unseen') store.opened(song.key, Date.now());
+      if (result === 'playing') return `Listo, te puse ${saySong(song)}.`;
+      if (result === 'ready') return `Te dejé lista ${saySong(song)}. Dale a reproducir.`;
+    } catch { /* The plain opening below still reports what Windows shows. */ }
+    const text = await openApp('spotify');
+    return `${text} Quise ponerte ${saySong(song)}, pero no veo que suene.`;
+  };
   voice = new NativeVoice(
     process.env.KAREN_PROJECT_ROOT || join(app.getPath("userData"), "voice"),
     () => effectiveSettings(storage.settings),
@@ -710,7 +741,8 @@ async function ready() {
   modelManager=desktopClient || (qa&&!process.argv.includes('--qa-models'))?undefined:new LocalModelManager(()=>storage.settings,()=>storage.localModelEndpoint(),modelPython,
     app.isPackaged?join(process.resourcesPath,'app.asar.unpacked/python/model_manager.py'):join(here,'../../python/model_manager.py'),modelArbiter);
   gateway = new OpenClawAdapter(storage, emitGateway, log, coreStore, modelManager, desktopClient,
-    (text, prompt, usedTool) => { speechPrivacy.review(text, prompt, usedTool); });
+    (text, prompt, usedTool) => { speechPrivacy.review(text, prompt, usedTool || sharedMusic.some(name => text.toLowerCase().includes(name))); },
+    momentOf);
   const area = screen.getPrimaryDisplay().workArea;
   let bounds = {
     x: area.x + area.width - 410,
@@ -757,6 +789,7 @@ async function ready() {
     executable: app.isPackaged ? join(process.resourcesPath, 'app.asar.unpacked/dist-native/KarenMusicBridge.exe') : join(here, '../../dist-native/KarenMusicBridge.exe'),
     directory: app.getPath('userData'), settings: () => storage.settings, token: () => storage.musicToken(),
     memory: () => coreStore?.musicMemory(), publish: snapshot => { emit({ type: 'music', snapshot });mediaWindow?.update(snapshot); },
+    onLike: () => { void links.run(); },
     context: () => ({ now: Date.now(), present: !sessionLocked && powerMonitor.getSystemIdleTime() < 180,
       conversation: environmentQuiet() || storage.settings.resourceProfile==='work' || coreState !== 'IDLE' || Date.now() - lastInteraction < 45000,
       voiceBusy: capture.phase !== 'idle', intro: Boolean(startupIntros?.active) }),
@@ -765,6 +798,7 @@ async function ready() {
     blocked:()=>sessionLocked||quitting||environmentQuiet()||departurePending||storage.settings.mode!=='normal'||Boolean(startupIntros?.active),
     safe:()=>musicPresence!.desktopSafe(),show:showMusicWindow,hide:hideMusicWindow});
   musicPresence.configure();
+  if (storage.settings.musicEnabled && !qa) setTimeout(() => { void links.run(); }, 60000);
   fullscreenPresence=new FullscreenPresence({visible:()=>Boolean(pet?.isVisible()),leave:()=>departure!.play(),
     hide:()=>pet?.hide(),show:()=>{pet?.showInactive();emit({type:'wake'});},
     reset:()=>{departure?.finish();if(pet&&!pet.isDestroyed()){pet.webContents.send('desktop-event',{type:'pet-departure',token:null} satisfies DesktopEvent);pet.setIgnoreMouseEvents(clickThrough,{forward:true});}}},
@@ -889,6 +923,7 @@ async function ready() {
   });
   musicHandle('music-snapshot', () => musicPresence!.snapshot());
   musicHandle('music-history', () => musicPresence!.history());
+  musicHandle('music-likes', () => musicPresence!.likes());
   musicHandle('music-comment', id => typeof id === 'string' && id.length < 100 ? musicPresence!.commentAudio(id) : undefined);
   musicHandle('music-action', async (request: MusicRequest) => {
     if (!request || typeof request !== 'object') throw new Error('Acción musical inválida.');
@@ -936,8 +971,8 @@ async function ready() {
     if (wanted) {
       lastInteraction = Date.now();
       cancelInitiativeSpeech();
-      const text = await openApp(wanted);
-      speechPrivacy.approve(text);
+      const text = wanted === 'spotify' ? await openSpotify() : await openApp(wanted);
+      if (!text.includes('«')) speechPrivacy.approve(text);
       emit({ type: 'chat', message: { id: randomUUID(), role: 'assistant', text }, final: true, speak: false });
       if (effectiveSettings(storage.settings).voiceEnabled) emit({ type: 'voice-speak', text });
       return;
@@ -997,7 +1032,15 @@ async function ready() {
         const text = song ? `${song.title}${song.artist ? ' — ' + song.artist : ''}.` : 'No hay una canción musical confirmada.';
         emit({ type: 'chat', message: { id: randomUUID(), role: 'assistant', text }, final: true, speak: false });
         if (storage.settings.voiceEnabled) emit({ type: 'voice-speak', text });
-      } else await musicPresence!.action(music);
+      } else {
+        const state = musicPresence!.snapshot(), song = chooseMusicSession(state.sessions, state.activeId);
+        await musicPresence!.action(music);
+        if (song && (music.action === 'like' || music.action === 'unlike')) {
+          const text = music.action === 'like' ? `Guardada en tus favoritas: ${saySong(song)}.` : `Quité ${saySong(song)} de tus favoritas.`;
+          emit({ type: 'chat', message: { id: randomUUID(), role: 'assistant', text }, final: true, speak: false });
+          if (effectiveSettings(storage.settings).voiceEnabled) emit({ type: 'voice-speak', text });
+        }
+      }
       return;
     }
     const intro = noImages ? introCommand(value) : undefined;

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Music2, Play, Pause, SkipBack, SkipForward, X, Pin, Minus, Heart } from 'lucide-react';
 import { bridge } from '../native';
 import { report, useStore } from '../state/store';
-import { MUSIC_PLATFORMS, chooseMusicSession, musicPosition, type MusicSnapshot, type MusicRequest, type MusicHistoryRow } from '../../shared/music';
+import { MUSIC_PLATFORMS, chooseMusicSession, musicPosition, type MusicSnapshot, type MusicRequest, type MusicHistoryRow, type MusicLike } from '../../shared/music';
 import type { Settings } from '../../shared/types';
 
 export { useMusic } from './state';
@@ -39,7 +39,7 @@ export function MusicPlayer({ mini = false }: { mini?: boolean }) {
       <div className="music-controls"><button aria-label="Canción anterior" disabled={!supported('previous')} onClick={() => control('previous')}><SkipBack size={21}/></button>
         <button className="music-play" aria-label={song.status === 'playing' ? 'Pausar música' : 'Reproducir música'} disabled={!supported(song.status === 'playing' ? 'pause' : 'play')} onClick={() => control(song.status === 'playing' ? 'pause' : 'play')}>{song.status === 'playing' ? <Pause size={24}/> : <Play size={24}/>}</button>
         <button aria-label="Siguiente canción" disabled={!supported('next')} onClick={() => control('next')}><SkipForward size={21}/></button>
-        <button aria-label="Me gusta esta canción" onClick={() => void invoke({ action: 'like', sessionId: song.sessionId, trackId: song.trackId })}><Heart size={19}/></button></div>
+        <button className="music-like" aria-label={state.liked ? 'Quitar me gusta' : 'Me gusta esta canción'} aria-pressed={state.liked ?? false} onClick={() => control(state.liked ? 'unlike' : 'like')}><Heart size={19} fill={state.liked ? 'currentColor' : 'none'}/></button></div>
       {supported('volume') && song.volume !== undefined && <label>Volumen de esta sesión<input type="range" min="0" max="1" step=".05" value={song.volume} onChange={e => control('volume', Number(e.target.value))}/></label>}
       {supported('shuffle') && <button aria-pressed={song.shuffle ?? false} onClick={() => control('shuffle', !song.shuffle)}>Aleatorio</button>}
       {supported('repeat') && <label>Repetición<select value={song.repeat ?? 'none'} onChange={e => control('repeat', e.target.value)}><option value="none">Desactivada</option><option value="track">Canción</option><option value="list">Lista</option></select></label>}
@@ -50,7 +50,8 @@ export function MusicPlayer({ mini = false }: { mini?: boolean }) {
 }
 export function MusicSettings() {
   const s = useStore(x => x.settings), state = useMusic();
-  const [history, setHistory] = useState<MusicHistoryRow[]>([]), [token, setToken] = useState('');
+  const [history, setHistory] = useState<MusicHistoryRow[]>([]), [token, setToken] = useState(''), [likes, setLikes] = useState<MusicLike[]>([]);
+  useEffect(() => { void bridge.music?.likes?.().then(setLikes).catch(report); }, [state.likes]);
   const save = async (patch: Partial<Settings>) => { try { useStore.setState({ settings: await bridge.settings(patch) }); } catch (e) { report(e); } };
   const toggle = (label: string, key: keyof Settings, description: string) => <div className="setting-row"><div><label>{label}</label><p>{description}</p></div>
     <button className="toggle" role="switch" aria-label={label} aria-checked={Boolean(s[key])} disabled={!bridge.music} onClick={() => void save({ [key]: !s[key] })}><span/></button></div>;
@@ -77,12 +78,19 @@ export function MusicSettings() {
     <div className="music-fields">
       {([['Probabilidad por canción','musicCommentProbability',0,1,.05],['Volumen de comentarios','musicCommentVolume',0,1,.05],['Minutos entre comentarios','musicCooldownMinutes',1,240,1],['Máximo cada tres horas','musicMaxComments',1,10,1]] as const).map(([label,key,min,max,step]) => <label key={key}>{label}<input type="number" min={min} max={max} step={step} value={s[key]} onChange={e => void save({ [key]: Number(e.target.value) })}/></label>)}
     </div><p className="quiet-note">Se bloquean por actividad de Karen, ausencia, introducciones, No molestar y escritorio ocupado. Apps de comunicación o micrófono en uso también bloquean por precaución.</p>
+  </section><section className="group"><h2>Tus canciones favoritas{likes.length > 0 ? ` (${likes.length})` : ''}</h2>
+    <p className="group-description">Las que marcas con el corazón. Cuando pidas «abre Spotify», Karen pone una de estas.</p>
+    {likes.length > 0 ? <ul className="music-likes">{likes.map(like => <li key={like.key}><div><strong>{like.title}</strong><span>{[like.artist, like.album !== like.title ? like.album : ''].filter(Boolean).join(' · ')}</span></div>
+      <button className="music-like" aria-label={`Quitar ${like.title} de tus favoritas`} aria-pressed onClick={() => void act({ action: 'unlike', value: like.key })}><Heart size={16} fill="currentColor"/></button></li>)}</ul>
+      : <p className="quiet-note">Todavía no hay ninguna. Dale al corazón del reproductor o di «me gusta esta canción».</p>}
+    <p className="quiet-note">Para abrir la canción exacta, Karen busca su título, artista y álbum en MusicBrainz y Spotify, sin tu nombre ni tu cuenta.</p>
   </section><section className="group"><h2>Memoria musical</h2>
     {toggle('Historial musical', 'musicHistory', 'Guarda solo metadatos y tiempo estimado en la memoria Core conectada. Una reproducción no indica gusto.')}
     {!state.historyAvailable && <p className="quiet-note">Conecta Karen Core para guardar el historial y las preferencias musicales.</p>}
     {toggle('Exportar resúmenes para Obsidian', 'musicObsidian', 'Exporta un resumen agregado en el archivo Markdown que elijas; no crea notas por reproducción.')}
     <div className="button-row"><button onClick={() => { void bridge.music?.history().then(setHistory).catch(report); }}>Ver historial</button><button disabled={!s.musicObsidian} onClick={() => void act({ action: 'summary' })}>Exportar resumen</button>
       <button onClick={() => { void act({ action: 'clear-history' }).then(() => setHistory([])); }}>Borrar historial musical</button></div>
-    {history.length > 0 && <ul>{history.map(row => <li key={row.trackId}>{row.title}{row.artist ? ' — ' + row.artist : ''} · {row.plays} reproducciones · {Math.round(row.seconds)} s</li>)}</ul>}
+    <p className="quiet-note">Borrar el historial no toca tus canciones favoritas.</p>
+    {history.length > 0 && <ul>{history.map(row => <li key={row.trackId}>{row.title}{row.artist ? ' — ' + row.artist : ''} · {row.seconds < 60 ? 'menos de 1 min' : `${Math.round(row.seconds / 60)} min`}</li>)}</ul>}
   </section><div className="music-inline-status"><Music2 size={19}/><div><strong>{chooseMusicSession(state.sessions,state.activeId)?.title??'Tu música, cuando decidas compartirla.'}</strong><p>La cápsula aparece fuera del panel y no ocupa espacio aquí.</p></div></div></div>;
 }

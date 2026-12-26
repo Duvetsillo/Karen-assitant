@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('karen', {
     snapshot: () => ipcRenderer.invoke('music-snapshot'),
     action: request => ipcRenderer.invoke('music-action', request),
     history: () => ipcRenderer.invoke('music-history'),
+    likes: () => ipcRenderer.invoke('music-likes'),
     comment: id => ipcRenderer.invoke('music-comment', id),
   },
   playIntro: id => ipcRenderer.invoke('play-intro', id),

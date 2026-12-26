@@ -10,3 +10,7 @@ CREATE TABLE IF NOT EXISTS core_music_plays (
 );
 CREATE INDEX IF NOT EXISTS core_music_plays_time ON core_music_plays(started_at);
 INSERT OR IGNORE INTO core_meta(key,value) VALUES('music_version','1');
+CREATE TABLE IF NOT EXISTS core_music_likes (
+  song_key TEXT PRIMARY KEY, title TEXT NOT NULL, artist TEXT, album TEXT, platform TEXT NOT NULL,
+  liked_at INTEGER NOT NULL, spotify_uri TEXT, checked_at INTEGER, opened_at INTEGER
+);
