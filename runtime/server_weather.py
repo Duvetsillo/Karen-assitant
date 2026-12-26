@@ -1,6 +1,7 @@
 """Pronóstico para los resúmenes diarios. Solo envía coordenadas redondeadas de la ciudad."""
 from datetime import datetime
 import json
+import math
 from pathlib import Path
 import time
 from urllib.parse import urlencode
@@ -10,9 +11,23 @@ CONFIG = Path('/etc/karen-weather/config.json')
 API = 'https://api.open-meteo.com/v1/forecast'
 FIELDS = ('temperature_2m', 'apparent_temperature', 'precipitation_probability',
           'precipitation', 'weather_code', 'uv_index', 'wind_gusts_10m')
+LOCATION = Path('/var/lib/karen/lugares/ubicacion.json')
 LAST_HOUR = 22
 RETRY_WAITS = (15, 45)  # El servicio gratuito a veces responde 503 por saturación.
 UNAVAILABLE = ['No pude consultar el pronóstico; míralo antes de salir.']
+
+
+def located(config, now, path=LOCATION):
+    """Si está lejos de casa y se sabe hace poco, usa la zona donde está; fetch redondea a unos 11 km."""
+    try:
+        point = json.loads(Path(path).read_text(encoding='utf-8'))
+        lat, lon = float(point['lat']), float(point['lon'])
+        away = 111 * math.hypot(lat - config['latitude'], (lon - config['longitude']) * math.cos(math.radians(lat)))
+        if 0 <= now.timestamp() - point['at'] <= 6 * 3600 and away > 15:
+            return {'place': 'Donde estás ahora', 'latitude': lat, 'longitude': lon}
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return config
 
 
 def fetch(config, opener=urlopen):
@@ -86,7 +101,7 @@ def load(slot, now, path=CONFIG, opener=urlopen, sleep=time.sleep):
     if slot == 'night' or not Path(path).is_file():
         return []
     try:
-        config = json.loads(Path(path).read_text(encoding='utf-8'))
+        config = located(json.loads(Path(path).read_text(encoding='utf-8')), now)
         for wait in (*RETRY_WAITS, None):
             try:
                 return describe(fetch(config, opener), now, str(config.get('place', ''))[:40])
