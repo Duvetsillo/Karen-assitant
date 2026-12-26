@@ -1,5 +1,6 @@
 // Casa · Horizonte. Interfaz propia para Home Assistant, sin dependencias.
-// Una idea: la línea del día. El sol marca la hora y cada cosa encendida es un sol pequeño.
+// Una idea: el día. El fondo es el cielo según la altura real del sol, los paneles son cristal
+// y cada cosa encendida es un sol pequeño.
 const LUZ = 'switch.luz_habitacion_interruptor_1';
 const ABANICO = 'switch.smart_switch_6231';
 const YO = /^person\.(?!mami$)/;
@@ -23,33 +24,56 @@ const poner = (n, t) => { if (n.textContent !== t) n.textContent = t; };
 const ver = (n, si) => { n.style.display = si ? '' : 'none'; };
 const enLinea = (d) => { const x = new Date(d); return (((x.getHours() + x.getMinutes() / 60 - INICIO + 24) % 24) / 24) * 100; };
 
+// Cielo: [altura del sol, arriba, medio, horizonte]. Por debajo de -2 el texto pasa a claro.
+const CIELO_DIA = [[-2, '#B3BEDA', '#EBCFC9', '#FFC79C'], [6, '#AECBE6', '#E6DCD6', '#FFDFB0'], [25, '#A6D1EE', '#CFE6F2', '#F4F1E6'], [60, '#9CCDEE', '#C6E3F3', '#EAF3F4']];
+const CIELO_NOCHE = [[-18, '#070C15', '#0D1725', '#16263A'], [-8, '#0A1220', '#141F36', '#262A42'], [-2, '#0E1830', '#1E2540', '#3A2C3F']];
+const mezcla = (a, b, k) => `#${[1, 3, 5].map((i) => { const x = parseInt(a.slice(i, i + 2), 16); return Math.round(x + (parseInt(b.slice(i, i + 2), 16) - x) * k).toString(16).padStart(2, '0'); }).join('')}`;
+const cielo = (alt) => {
+  const t = alt < -2 ? CIELO_NOCHE : CIELO_DIA; const x = Math.min(Math.max(alt, t[0][0]), t[t.length - 1][0]);
+  const i = Math.max(1, t.findIndex((p) => p[0] >= x)); const a = t[i - 1]; const b = t[i]; const k = (x - a[0]) / (b[0] - a[0]);
+  return [1, 2, 3].map((n) => mezcla(a[n], b[n], k));
+};
+
 const CSS = `
-:host{display:block;--f:#ECEFF0;--t:#121617;--s:#596266;--r:rgba(18,22,23,.15);--sol:#FFB300;--agua:#2F7F9B;--mal:#A8321A;
+:host{display:block;--f:#F2F6F7;--t:#0F171B;--s:#3B484F;--r:rgba(15,23,27,.13);--sol:#FFB300;--agua:#1F6F8D;--mal:#8C2510;
+ --v:rgba(255,255,255,.44);--v2:rgba(255,255,255,.62);--canto:rgba(255,255,255,.7);--sombra:0 20px 50px -18px rgba(24,56,80,.28);
  color:var(--t);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Variable Display","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.011em}
-:host([noche]){--f:#0E1113;--t:#EDF0F0;--s:#98A2A6;--r:rgba(237,240,240,.17);--sol:#FFC23D;--agua:#74BCD4;--mal:#FF9D82}
+:host([noche]){--f:#0E1623;--t:#F1F4F6;--s:#C0CBD4;--r:rgba(235,242,250,.14);--sol:#FFC23D;--agua:#7FC8E2;--mal:#FFAF99;
+ --v:rgba(170,200,235,.09);--v2:rgba(170,200,235,.13);--canto:rgba(225,238,255,.16);--sombra:0 20px 50px -18px rgba(0,0,0,.55)}
 *{box-sizing:border-box}
 button{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;padding:0;margin:0;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button:focus-visible,input:focus-visible{outline:2px solid var(--t);outline-offset:4px;border-radius:6px}
-.app{min-height:100vh;min-height:100dvh;background:var(--f)}
-.capa{max-width:1120px;margin:0 auto;padding:env(safe-area-inset-top) 24px calc(104px + env(safe-area-inset-bottom))}
+.app{position:relative;overflow-x:clip;min-height:100vh;min-height:100dvh;background:var(--c3,var(--f))}
+.cielo{position:sticky;top:0;height:100vh;height:100lvh;margin-bottom:-100vh;margin-bottom:-100lvh;overflow:hidden;pointer-events:none;background:linear-gradient(180deg,var(--c1,var(--f)),var(--c2,var(--f)) 58%,var(--c3,var(--f)))}
+.cielo i{position:absolute;left:var(--ax,50%);top:var(--ay,20%);width:760px;height:760px;margin:-380px;border-radius:50%;background:radial-gradient(circle,rgba(255,247,220,.95) 0 8.5%,rgba(255,226,150,.5) 9.5%,rgba(255,226,160,.2) 32%,rgba(255,226,160,0) 68%)}
+:host([noche]) .cielo i{background:radial-gradient(circle,rgba(226,236,250,.15) 0 5%,rgba(170,195,230,.1) 6%,rgba(150,180,220,.05) 32%,rgba(150,180,220,0) 66%)}
+section,nav,.escribe{background:var(--v);border:1px solid var(--canto);box-shadow:var(--sombra);-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5)}
+section{border-radius:28px;padding:20px 20px 22px;margin-top:16px}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){section,nav,.escribe{background:var(--f)}}
+@media(prefers-reduced-transparency:reduce){section,nav,.escribe{background:var(--f)}}
+.capa{position:relative;max-width:1120px;margin:0 auto;padding:env(safe-area-inset-top) 16px calc(112px + env(safe-area-inset-bottom))}
+.barra,.frase,.dia,h1{margin-left:8px;margin-right:8px}
 .barra{display:flex;align-items:center;justify-content:space-between;height:68px;font-size:16px;font-variant-numeric:tabular-nums}
 .menu{width:44px;height:44px;margin-left:-11px;display:grid;place-items:center}
 .menu i{display:block;width:20px;height:8px;border:solid var(--t);border-width:1.5px 0}
 .temp{min-height:44px;color:var(--s)}
-.frase{margin:28px 0 0;font-size:31px;line-height:1.2;font-weight:500;letter-spacing:-.028em;text-wrap:pretty;max-width:19em}
+.frase{margin-top:28px;margin-bottom:0;font-size:31px;line-height:1.2;font-weight:500;letter-spacing:-.028em;text-wrap:pretty;max-width:19em}
 .frase span{color:var(--s)}
-.dia{position:relative;height:148px;margin:20px 0 0;font-variant-numeric:tabular-nums}
-.dia .eje,.dia .ido{position:absolute;top:74px;left:0;height:1.5px;background:var(--r);width:100%}
-.dia .ido{background:var(--t);width:var(--p)}
+.dia{position:relative;height:148px;margin-top:20px;font-variant-numeric:tabular-nums}
+.dia .eje,.dia .ido{position:absolute;top:74px;height:2px;border-radius:1px}
+.dia .eje{left:calc(var(--p) + 19px);right:0;background:var(--t);opacity:.28}
+.dia .ido{left:0;width:max(0px,calc(var(--p) - 19px));background:var(--t)}
 .dia .agua{position:absolute;top:72px;height:5px;background:var(--agua);border-radius:3px}
 .dia .cita{position:absolute;top:62px;width:1.5px;height:12px;background:var(--t)}
-.dia .sol{position:absolute;top:75px;left:var(--p);width:26px;height:26px;border-radius:50%;background:var(--sol);transform:translate(-50%,-50%);box-shadow:0 0 0 6px var(--f)}
+.dia .sol{position:absolute;top:75px;left:var(--p);width:26px;height:26px;border-radius:50%;background:var(--sol);transform:translate(-50%,-50%)}
 .dia .ahora{position:absolute;top:18px;left:clamp(0px,calc(var(--p) - 34px),calc(100% - 74px));font-size:26px;font-weight:500;letter-spacing:-.03em;white-space:nowrap}
 .dia .marca{position:absolute;top:98px;transform:translateX(-50%);font-size:13px;line-height:1.45;text-align:center;color:var(--s);white-space:nowrap}
 .dia .marca b{display:block;font-weight:500;font-size:15px;color:var(--t)}
 .dia .marca.extra{display:none}
-h1{margin:28px 0 0;font-size:40px;line-height:1.1;font-weight:500;letter-spacing:-.035em}
-h2{margin:40px 0 4px;font-size:15px;font-weight:400;color:var(--s)}
+h1{margin-top:28px;margin-bottom:26px;font-size:40px;line-height:1.1;font-weight:500;letter-spacing:-.035em}
+h2{margin:0 0 4px;font-size:15px;font-weight:400;color:var(--s)}
+section *~h2{margin-top:30px}
+.fila:last-child{border-bottom:0}
 .fila{display:flex;align-items:center;gap:18px;width:100%;min-height:64px;padding:12px 0;border-bottom:1px solid var(--r);font-size:17px;line-height:1.35}
 .fila .crece{flex:1;min-width:0;overflow-wrap:anywhere}
 .fila small{display:block;font-size:14px;color:var(--s)}
@@ -64,7 +88,7 @@ h2{margin:40px 0 4px;font-size:15px;font-weight:400;color:var(--s)}
 .cosa.espera .punto{animation:late .7s ease-in-out infinite alternate}
 @keyframes late{to{transform:scale(.72)}}
 .acciones{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
-.accion{min-height:46px;padding:0 20px;border:1px solid var(--r);border-radius:23px;font-size:15px;transition:background .2s,color .2s,border-color .2s}
+.accion{min-height:46px;padding:0 20px;border:1px solid var(--canto);background:var(--v2);border-radius:23px;font-size:15px;transition:background .2s,color .2s,border-color .2s}
 .accion:active,.accion.hecho{background:var(--t);border-color:var(--t);color:var(--f)}
 .nota{margin:22px 0 0;font-size:15px;line-height:1.5;color:var(--s);max-width:34em}
 .cifras{display:grid;grid-template-columns:1fr 1fr;gap:28px;padding:10px 0 20px;border-bottom:1px solid var(--r)}
@@ -75,27 +99,48 @@ h2{margin:40px 0 4px;font-size:15px;font-weight:400;color:var(--s)}
 .avance{height:1.5px;background:var(--r);margin-top:9px}
 .avance i{display:block;height:3px;transform:translateY(-1px);background:var(--t);border-radius:2px;transition:width .6s}
 .avance i.alto{background:var(--mal)}
-.camara{display:block;position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:var(--r);margin-top:12px}
+.camara{display:block;position:relative;width:100%;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:var(--r);margin-top:12px}
 .camara img{width:100%;height:100%;object-fit:cover;display:block}
-.charla{display:flex;flex-direction:column;gap:20px;max-width:660px;padding-top:28px;font-size:20px;line-height:1.42}
+.charla{display:flex;flex-direction:column;gap:20px;max-width:660px;padding:0 8px;font-size:20px;line-height:1.42}
 .charla div{white-space:pre-wrap;overflow-wrap:anywhere}
 .charla .yo{color:var(--s)}
 .charla .mal{color:var(--mal)}
-.escribe{display:flex;align-items:center;gap:14px;max-width:660px;margin-top:32px;border-bottom:1.5px solid var(--t)}
+.escribe{display:flex;align-items:center;gap:14px;max-width:660px;margin-top:28px;border-radius:30px;padding:0 20px}
+.escribe:focus-within{border-color:var(--t)}
 .escribe input{flex:1;min-width:0;height:56px;border:0;border-radius:0;background:none;color:var(--t);font:inherit;font-size:20px;letter-spacing:inherit;padding:0;outline:0}
 .escribe input::placeholder{color:var(--s);opacity:1}
 .enviar{min-height:44px;font-size:16px;font-weight:500}
-nav{position:fixed;z-index:5;inset:auto 0 0;display:flex;justify-content:space-between;padding:0 14px env(safe-area-inset-bottom);background:var(--f);border-top:1px solid var(--r)}
-nav button{position:relative;height:60px;padding:0 9px;font-size:14.5px;color:var(--s)}
-nav button[aria-current=page]{color:var(--t);font-weight:500}
-nav button[aria-current=page]::after{content:"";position:absolute;left:50%;top:-4px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:var(--sol)}
+nav{position:fixed;z-index:5;inset:auto 12px calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;padding:0 6px;border-radius:29px}
+nav button{position:relative;height:56px;padding:0 8px;font-size:14px;color:var(--s)}
+nav button[aria-current=page]{color:var(--t);font-weight:600}
+nav button[aria-current=page]::after{content:"";position:absolute;left:50%;bottom:8px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--sol)}
+.astros{display:grid;grid-template-columns:1fr 1fr;gap:6px 4px;margin:26px 0 18px}
+.astro{display:block;text-align:center;padding:8px 2px 14px;border-radius:28px;border:1px solid transparent;transition:background .25s,border-color .25s}
+.astro[aria-pressed=true]{background:var(--v);border-color:var(--canto)}
+.astro strong{display:block;font-size:19px;font-weight:500;letter-spacing:-.02em}.astro small{display:block;font-size:14px;color:var(--s)}
+.orbe{position:relative;display:block;width:min(100%,210px);aspect-ratio:1;margin:0 auto 4px}
+.orbe svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.orbe .orbita{animation:gira 150s linear infinite;will-change:transform}.orbe .orbita.dos-{animation-duration:220s;animation-direction:reverse}
+@keyframes gira{to{transform:rotate(360deg)}}
+.orbita circle{fill:none;stroke:var(--t);stroke-opacity:.2;stroke-width:1}.orbita .luna{fill:var(--sol);stroke:none}.orbita .luna.no{fill:none;stroke-opacity:.55;stroke-width:1.3}
+.anillo circle{fill:none;stroke-width:6;stroke:var(--t);stroke-opacity:.14}.anillo .lleno{stroke-opacity:1;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dasharray .9s ease-out}.anillo .lleno.b{stroke-opacity:.5}.anillo .lleno.alto{stroke:var(--mal);stroke-opacity:1}
+.centro{position:absolute;inset:27.5%;border-radius:50%;display:grid;place-content:center;background:var(--v2);border:1px solid var(--canto);font-size:clamp(20px,6vw,29px);line-height:1;font-weight:500;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.astro.off .orbe{opacity:.55}.astro.off .centro{font-size:14px;letter-spacing:0;font-weight:400}
+.leyenda{text-align:center;margin:0 0 18px;font-size:14px;color:var(--s)}
+.fichas{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.ficha{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:0 13px 0 11px;border-radius:17px;background:var(--v2);font-size:14.5px}
+.ficha i{width:8px;height:8px;border-radius:50%;background:var(--sol)}.ficha.no{color:var(--s);background:none}.ficha.no i{background:none;border:1.5px solid var(--s)}
+.fichas+h2{margin-top:22px}
+.accion.encender{background:var(--sol);border-color:var(--sol);color:#0F171B;font-weight:600}.accion:disabled{opacity:.75;cursor:default}
+.mapa{display:block;height:340px;border-radius:18px;overflow:hidden;margin-top:12px;isolation:isolate}.mapa>*{display:block;height:100%}
 @media(min-width:760px){
- .capa{padding-left:48px;padding-right:48px;padding-bottom:64px}
- nav{position:absolute;inset:env(safe-area-inset-top) 0 auto;justify-content:center;gap:10px;border:0;background:none;height:68px;width:max-content;margin:0 auto;padding:0}
- nav button{height:68px;padding:0 12px;font-size:15px}nav button[aria-current=page]::after{top:auto;bottom:14px}
- .app{position:relative}.frase{font-size:44px;line-height:1.14;margin-top:44px}.dia{height:172px;margin-top:36px}
+ .astros{grid-template-columns:repeat(4,1fr);gap:12px;margin-top:34px}.centro{font-size:34px}.astro strong{font-size:22px}.mapa{height:460px}
+ .capa{padding-left:40px;padding-right:40px;padding-bottom:64px}
+ nav{position:absolute;inset:calc(10px + env(safe-area-inset-top)) 0 auto;gap:4px;height:48px;width:max-content;margin:0 auto;padding:0 10px;border-radius:24px}
+ nav button{height:46px;padding:0 13px;font-size:15px}nav button[aria-current=page]::after{bottom:5px;width:5px;height:5px;margin-left:-2.5px}
+ section{padding:26px 28px 28px;margin-top:0}
+ .frase{font-size:44px;line-height:1.14;margin-top:44px}.dia{height:172px;margin-top:36px}
  .dia .ahora{font-size:34px;top:8px;left:clamp(0px,calc(var(--p) - 42px),calc(100% - 92px))}.dia .marca.extra{display:block}
- .dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 72px}h1{font-size:56px;margin-top:44px}.cifras b,.grande{font-size:60px}
+ .dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}h1{font-size:56px;margin-top:44px;margin-bottom:34px}.cifras b,.grande{font-size:60px}
 }
 @media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
 `;
@@ -167,7 +212,7 @@ class CasaHorizonte extends HTMLElement {
     this._temp = el('button', 'temp'); this._temp.setAttribute('aria-label', 'Ver el tiempo'); this._temp.onclick = () => this._detalle(CLIMA);
     this._cuerpo = el('main'); this._nav = el('nav'); this._nav.setAttribute('aria-label', 'Secciones');
     for (const [id, nombre] of VISTAS) { const b = el('button', '', nombre); b.dataset.id = id; b.onclick = () => this._ir(id); this._nav.append(b); }
-    this.shadowRoot.append(st, el('div', 'app', el('div', 'capa', el('div', 'barra', menu, this._temp), this._cuerpo), this._nav));
+    this.shadowRoot.append(st, el('div', 'app', el('div', 'cielo', el('i')), el('div', 'capa', el('div', 'barra', menu, this._temp), this._cuerpo), this._nav));
     this._ir(location.hash.slice(1), true);
   }
 
@@ -182,14 +227,22 @@ class CasaHorizonte extends HTMLElement {
 
   _pintar() {
     if (!this._hass || !this._pinta) return;
-    const sol = this._e('sun.sun'); if (sol) this.toggleAttribute('noche', sol.attributes.elevation < -2);
+    const sol = this._e('sun.sun'); if (sol) this._pintarCielo(sol.attributes);
     const c = this._e(CLIMA); if (vivo(c)) poner(this._temp, `${Math.round(c.attributes.temperature)}°`);
     for (const f of this._pinta) { try { f(); } catch (e) { console.warn('casa-horizonte', e); } }
   }
 
+  // El sol sale por la izquierda (este) y se pone por la derecha; de noche queda una luna tenue.
+  _pintarCielo({ elevation: alt = 30, azimuth: az = 180 }) {
+    const noche = alt < -2; this.toggleAttribute('noche', noche);
+    cielo(alt).forEach((c, i) => this.style.setProperty(`--c${i + 1}`, c));
+    this.style.setProperty('--ax', noche ? '80%' : `${Math.min(90, Math.max(10, 10 + ((az - 70) / 220) * 80)).toFixed(1)}%`);
+    this.style.setProperty('--ay', noche ? '15%' : `${(74 - Math.min(Math.max(alt, 0), 60)).toFixed(1)}%`);
+  }
+
   // ---- Piezas ----
   // Toda la fila enciende o apaga; mantenerla pulsada abre los detalles.
-  _cosa(id, nombre, sitio) {
+  _cosa(id, nombre, sitio, fin = 'o') {
     const st = el('small'); const b = el('button', 'fila cosa', el('span', 'crece', nombre, st), el('span', 'punto'));
     let pulso; let largo = false; const soltar = () => clearTimeout(pulso);
     b.onpointerdown = () => { largo = false; pulso = setTimeout(() => { largo = true; this._detalle(id); }, 550); };
@@ -201,7 +254,7 @@ class CasaHorizonte extends HTMLElement {
       b._ocupado = false; b.classList.remove('espera'); this._pintar();
     };
     this._pinta.push(() => { const e = this._e(id); ver(b, vivo(e)); if (!vivo(e) || b._ocupado) return;
-      b.setAttribute('aria-pressed', String(e.state === 'on')); poner(st, sitio); });
+      b.setAttribute('aria-pressed', String(e.state === 'on')); poner(st, `${sitio}, ${e.state === 'on' ? 'encendid' : 'apagad'}${fin}`); });
     return b;
   }
 
@@ -252,7 +305,7 @@ class CasaHorizonte extends HTMLElement {
     for (const [re, n] of [[/_llegue$/, 'Llegué'], [/_me_voy$/, 'Me voy'], [/_wake_up_routine$/, 'Despertar']]) { const id = Object.keys(this._hass?.states || {}).find((k) => k.startsWith('button.') && re.test(k)); if (id) acc.append(this._accion(id, n, 'press')); }
     const nota = el('p', 'nota'); this._pinta.push(() => { const f = [['switch.smart_switch_dd5a', 'el cargador'], ['switch.smart_switch_1a83', 'el air fryer']].filter(([id]) => !vivo(this._e(id))).map((x) => x[1]); ver(nota, f.length); poner(nota, `Sin conexión: ${f.join(' y ')}.`); });
     v.append(el('p', 'frase', saludo, resto), this._dia, el('div', 'dos',
-      el('section', '', el('h2', '', 'Encendido y apagado'), this._cosa(LUZ, 'Luz', 'Cuarto'), this._cosa(ABANICO, 'Abanico', 'Cuarto'), this._cosa('switch.smart_switch_dd5a', 'Cargador', 'Escritorio'), this._cosa('switch.smart_switch_1a83', 'Air fryer', 'Cocina'), lav, nevera, acc, nota),
+      el('section', '', el('h2', '', 'Encendido y apagado'), this._cosa(LUZ, 'Luz', 'Cuarto', 'a'), this._cosa(ABANICO, 'Abanico', 'Cuarto'), this._cosa('switch.smart_switch_dd5a', 'Cargador', 'Escritorio'), this._cosa('switch.smart_switch_1a83', 'Air fryer', 'Cocina'), lav, nevera, acc, nota),
       el('section', '', el('h2', '', 'Agenda'), this._cajaAgenda)));
   }
 
@@ -320,16 +373,25 @@ class CasaHorizonte extends HTMLElement {
     v.append(el('h1', '', 'Balcón'), el('section', '', el('h2', '', 'Lavado'), gr, sub, av, caja, datos));
   }
 
+  _bat(n, ...ids) { return this._fila(n, () => { const e = ids.map((x) => this._e(x)).find(vivo); const p = parseFloat(e?.state); return vivo(e) && !Number.isNaN(p) && { dato: `${Math.round(p)} %`, sub: /última lectura/.test(e.state) ? 'Última lectura' : '', mal: p <= 20 }; }, () => this._detalle(ids.find((x) => vivo(this._e(x))) || ids[0])); }
+
+  // El mapa es el de Home Assistant: enseña a la familia y los sitios guardados como zonas.
+  async _mapa(caja) {
+    const zonas = Object.keys(this._hass?.states || {}).filter((k) => k.startsWith('zone.')); const ayuda = await window.loadCardHelpers?.(); if (!ayuda) return;
+    const m = ayuda.createCardElement({ type: 'map', entities: [this._id(YO), 'person.mami', ...zonas], theme_mode: this.hasAttribute('noche') ? 'dark' : 'light', default_zoom: 15 });
+    m.hass = this._hass; caja.replaceChildren(m); this._pinta.push(() => { m.hass = this._hass; });
+  }
+
   // ---- Familia ----
   _v_familia(v) {
     const lugar = (s) => (s === 'home' ? 'En casa' : s === 'not_home' ? 'Fuera' : s);
-    const bat = (n, ...ids) => this._fila(n, () => { const e = ids.map((x) => this._e(x)).find(vivo); const p = parseFloat(e?.state); return vivo(e) && !Number.isNaN(p) && { dato: `${Math.round(p)} %`, sub: /última lectura/.test(e.state) ? 'Última lectura' : '', mal: p <= 20 }; }, () => this._detalle(ids.find((x) => vivo(this._e(x))) || ids[0]));
     // Tras reiniciar Home Assistant todas las marcas son la del arranque: no se muestran.
     const gente = (n, id) => this._fila(n, () => { const e = this._e(id); if (!vivo(e)) return null; const d = new Date(e.last_changed); const arranque = new Date(this._e('zone.home')?.last_changed || 0);
       return { dato: lugar(e.state), sub: d - arranque < 180000 ? '' : `Desde ${dia(d) === dia(new Date()) ? '' : `el ${d.toLocaleDateString('es-DO', { day: 'numeric', month: 'long' })}, `}${hora(d)}` }; }, () => this._detalle(id));
-    const mapa = el('button', 'accion', 'Ver en el mapa'); mapa.onclick = () => this._navegar('/map');
-    v.append(el('h1', '', 'Familia'), el('div', 'dos', el('section', '', el('h2', '', 'Dónde están'), gente('Tú', YO), gente('Mami', 'person.mami'), el('div', 'acciones', mapa)),
-      el('section', '', el('h2', '', 'Baterías'), bat('iPhone', /^sensor\.iphone_de_[a-z]+_bateria_actual$/, /^sensor\.iphone_de_[a-z]+_battery_level_2$/), bat('Apple Watch', 'sensor.apple_watch_bateria', /^sensor\.iphone_de_[a-z]+1_watch_battery_level$/), bat('iPad', /^sensor\.ipad_de_[a-z]+_bateria_actual$/, /^sensor\.ipad_de_[a-z]+_battery_level$/), bat('iPad 6.ª generación', 'sensor.ipad_sexta_generacion_bateria'), bat('Celular de Mami', 'sensor.mami_bateria_actual', 'sensor.25028rn03l_battery_level'))));
+    const mapa = el('button', 'accion', 'Abrir en grande'); mapa.onclick = () => this._navegar('/map');
+    const caja = el('div', 'mapa'); this._mapa(caja).catch(() => {});
+    v.append(el('h1', '', 'Familia'), el('div', 'dos', el('section', '', el('h2', '', 'Dónde están'), gente('Tú', YO), gente('Mami', 'person.mami'), this._bat('Batería de Mami', 'sensor.mami_bateria_actual', 'sensor.25028rn03l_battery_level')),
+      el('section', '', el('h2', '', 'Mapa'), caja, el('div', 'acciones', mapa))));
   }
 
   // ---- Sistema ----
@@ -341,15 +403,88 @@ class CasaHorizonte extends HTMLElement {
     return caja;
   }
 
+  // Cada máquina es un cuerpo: anillos de procesador y memoria, y sus servicios girando como lunas.
+  _maquinas() {
+    const m = this._e('sensor.homelab_metricas')?.attributes || {}; const k = this._e('sensor.salud_karen')?.attributes || {}; const p = this._e('sensor.salud_pc')?.attributes || {};
+    const seg = Date.now() / 1000; const fresco = seg - Date.parse(this._e('sensor.homelab_metricas')?.state) / 1000 < 400;
+    const bonito = (n) => { const x = n.replace(/^karen-hindsight-/, 'memoria-').replace(/-1$/, '').replace(/[-_]+/g, ' ').trim(); return ({ docker: 'Docker', 'unifi os server': 'UniFi', adguard: 'AdGuard', opnsense: 'OPNsense', homeassistant: 'Home Assistant', qbittorrent: 'qBittorrent' })[x] || x[0].toUpperCase() + x.slice(1); };
+    const nodo = (id, clave, nombre) => { const n = m.nodes?.[clave]; const h = m.salud?.[clave] || {};
+      return { id, nombre, on: fresco && !!n, cpu: n?.cpu, ram: n?.memory, ramGb: n?.memory_total_gb, temp: h.temp, horas: n?.uptime_hours, discos: h.discos || [],
+        espacio: (m.storage || []).filter((x) => x.node === clave && x.used != null).map((x) => ({ nombre: x.name, uso: x.used, libre: x.free_gb })),
+        lunas: (m.workloads || []).filter((w) => w.node === clave).map((w) => ({ nombre: bonito(w.name), activo: w.status === 'running' })),
+        lunas2: clave === 'Datacenter' ? (m.docker || []).filter((d) => d.status === 'running').map((d) => ({ nombre: bonito(d.name), activo: true })) : [] }; };
+    const u = k.uso || {}; const pcOn = seg - (p.at || 0) < 90;
+    return [nodo('datacenter', 'Datacenter', 'Datacenter'), nodo('casa', 'home', 'Casa'),
+      { id: 'karen', nombre: 'Karen', on: seg - (k.at || 0) < 180, cpu: u.cpu, ram: u.memory, ramGb: u.memory_total_gb, temp: k.temp, horas: u.uptime_hours, discos: k.discos || [], espacio: u.root != null ? [{ nombre: 'Sistema', uso: u.root }] : [],
+        lunas: k.karen?.servicios || [], lunas2: [], modo: k.karen?.modo, boton: 'button.pc_principal' },
+      { id: 'pc', nombre: 'Tu PC', on: pcOn, muda: !pcOn && fresco && !!m.pc?.encendida, cpu: p.cpu, ram: p.memoria, temp: p.grafica?.temp, gpu: p.grafica, horas: p.horas, discos: [], espacio: (p.discos || []).map((d) => ({ nombre: d.nombre, uso: d.uso, libre: d.libre_gb })),
+        lunas: (p.discos || []).map((d) => ({ nombre: d.nombre, activo: true })), lunas2: [], boton: 'button.encender_pc' }];
+  }
+
+  _avisos(ms) {
+    const a = [];
+    for (const m of ms) { const de = m.id === 'pc' ? 'de tu PC' : m.id === 'karen' ? 'de Karen' : `de ${m.nombre}`;
+      if (!m.on) { if (m.id !== 'pc') a.push(`${m.nombre} no da señales.`); continue; }
+      for (const d of m.espacio) if (d.uso >= 90) a.push(`${/^Disco/.test(d.nombre) ? `El ${d.nombre.replace('Disco', 'disco')}` : `El espacio ${d.nombre}`} ${de} está al ${Math.round(d.uso)} %.`);
+      for (const d of m.discos) if (d.bien === false) a.push(`Un disco ${de} avisa de fallo.`);
+      if (m.temp >= 82) a.push(`${m.nombre} está muy caliente.`);
+      if (m.id === 'karen') for (const x of m.lunas) if (!x.activo) a.push(`${x.nombre} ${de} está parado.`); }
+    return a;
+  }
+
+  _astro(id, elegir) {
+    const ns = 'http://www.w3.org/2000/svg'; const svg = (cls) => { const n = document.createElementNS(ns, 'svg'); n.setAttribute('viewBox', '0 0 200 200'); n.setAttribute('class', cls); n.setAttribute('aria-hidden', 'true'); return n; };
+    const o1 = svg('orbita'); const o2 = svg('orbita dos-'); const an = svg('anillo');
+    an.innerHTML = [[68, ''], [58, ' b']].map(([rd, c]) => `<circle cx="100" cy="100" r="${rd}"/><circle class="lleno${c}" cx="100" cy="100" r="${rd}" pathLength="100" stroke-dasharray="0 100"/>`).join('');
+    const [cpu, ram] = an.querySelectorAll('.lleno'); const centro = el('span', 'centro'); const st = el('strong'); const sub = el('small'); let firma;
+    const b = el('button', 'astro', el('span', 'orbe', o1, o2, an, centro), st, sub); b.onclick = () => elegir(id);
+    const lunas = (n, xs, rd, g) => { n.innerHTML = xs.length ? `<circle cx="100" cy="100" r="${rd}"/>${xs.map((x, i) => { const t = (i / xs.length) * 2 * Math.PI; return `<circle class="luna${x.activo ? '' : ' no'}" cx="${(100 + rd * Math.cos(t)).toFixed(1)}" cy="${(100 + rd * Math.sin(t)).toFixed(1)}" r="${g}"/>`; }).join('')}` : ''; };
+    b.pinta = (m, elegida) => {
+      b.setAttribute('aria-pressed', String(elegida)); b.classList.toggle('off', !m.on); poner(st, m.nombre);
+      const f = m.on ? JSON.stringify([m.lunas.map((x) => x.activo), m.lunas2.length]) : ''; if (f !== firma) { firma = f; lunas(o1, m.on ? m.lunas : [], 82, 4); lunas(o2, m.on ? m.lunas2 : [], 95, 2.4); }
+      for (const [n, x] of [[cpu, m.cpu], [ram, m.ram]]) { const y = m.on ? Math.max(1, Math.min(100, x || 0)) : 0; n.setAttribute('stroke-dasharray', `${y} 100`); n.classList.toggle('alto', m.on && x >= 90); n.style.visibility = y ? '' : 'hidden'; }
+      poner(centro, m.on ? (m.temp != null ? `${m.temp}°` : `${Math.round(m.cpu || 0)} %`) : m.muda ? 'Sin datos' : 'Apagada');
+      const n = m.lunas.filter((x) => x.activo).length + m.lunas2.length; const t = !m.on ? (m.muda ? 'Encendida, sin sesión' : 'Sin señal') : m.id === 'pc' ? (m.gpu ? `${m.gpu.nombre}, ${m.gpu.uso} %` : 'Encendida') : `${n} servicios`; poner(sub, m.id === 'pc' && !m.on && !m.muda ? 'Toca para encenderla' : t);
+      b.setAttribute('aria-label', `${m.nombre}, ${t}${m.on ? `, procesador ${Math.round(m.cpu)} %, memoria ${Math.round(m.ram)} %` : ''}`);
+    };
+    return b;
+  }
+
+  _encender() {
+    const b = el('button', 'accion'); let desde = 0; let cual;
+    b.onclick = async () => { const m = b.m; if (!m?.boton) return; desde = Date.now(); cual = m.id; try { await this._llamar(m.boton, 'press'); } catch (_) { desde = 0; poner(b, 'No respondió'); return; } b.pinta(m); };
+    b.pinta = (m) => { b.m = m; ver(b, m.boton); if (!m.boton) return; const on = m.on || m.muda; if (on && cual === m.id) desde = 0; const va = cual === m.id && Date.now() - desde < 180000;
+      b.disabled = on || va; b.classList.toggle('encender', !on); poner(b, on ? 'Ya está encendida' : va ? 'Encendiendo, dale un par de minutos…' : m.id === 'pc' ? 'Encender mi PC' : 'Encender servidor'); };
+    return b;
+  }
+
   _v_sistema(v) {
-    const uso = (n, id) => { const i = el('i'); const d = el('span', 'dato'); const f = el('button', 'fila', el('span', 'crece', n, el('div', 'avance', i)), d); f.onclick = () => this._detalle(id);
-      this._pinta.push(() => { const e = this._e(id); const p = Number(e?.state); ver(f, vivo(e)); poner(d, `${Math.round(p)} %`); i.style.width = `${p}%`; i.className = p >= 85 ? 'alto' : ''; }); return f; };
+    this._astroSel ||= 'pc'; const orden = ['datacenter', 'casa', 'karen', 'pc']; const elegir = (id) => { this._astroSel = id; firma = null; this._pintar(); };
+    const astros = orden.map((id) => this._astro(id, elegir)); const estado = document.createTextNode(''); const cuenta = el('span'); const ficha = el('div'); const corre = el('div'); const titulo = el('h2'); const prende = this._encender(); let firma;
+    const tiempo = (h) => (h == null ? '—' : h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : h < 48 ? `${Math.round(h)} h` : `${Math.round(h / 24)} días`);
+    const barra = (n, p, nota, tope = 90) => { const i = el('i', p >= tope ? 'alto' : ''); i.style.width = `${Math.min(100, p || 0)}%`; return el('div', 'fila', el('span', 'crece', n, nota ? el('small', '', nota) : null, el('div', 'avance', i)), el('span', `dato${p >= tope ? ' mal' : ''}`, `${Math.round(p || 0)} %`)); };
+    const dato = (n, t) => el('div', 'fila', el('span', 'crece', n), el('span', 'dato', t)); const fichas = (xs) => el('div', 'fichas', ...xs.map((x) => el('span', `ficha${x.activo ? '' : ' no'}`, el('i'), x.nombre)));
+    this._pinta.push(() => {
+      const ms = this._maquinas(); const av = this._avisos(ms); const vivas = ms.filter((m) => m.on || m.muda).length; const serv = ms.reduce((t, m) => t + (m.on && m.id !== 'pc' ? m.lunas.filter((x) => x.activo).length + m.lunas2.length : 0), 0);
+      poner(cuenta, `${vivas} máquinas encendidas, ${serv} servicios en marcha. `); const e = av.length ? av.slice(0, 2).join(' ') : 'Todo en orden.'; if (estado.data !== e) estado.data = e;
+      ms.forEach((m, i) => astros[i].pinta(m, m.id === this._astroSel)); const m = ms.find((x) => x.id === this._astroSel); prende.pinta(m); const f = JSON.stringify(m); if (f === firma) return; firma = f;
+      poner(titulo, m.nombre);
+      if (!m.on) { ficha.replaceChildren(el('p', 'nota', m.muda ? 'Está encendida, pero aún no ha enviado sus datos.' : m.id === 'pc' ? 'Está apagada o suspendida.' : 'No recibo datos de esta máquina.')); corre.replaceChildren(el('p', 'nota', 'Nada que mostrar por ahora.')); return; }
+      ficha.replaceChildren(barra('Procesador', m.cpu), barra('Memoria', m.ram, m.ramGb ? `de ${Math.round(m.ramGb)} GB` : ''), ...(m.gpu ? [barra('Gráfica', m.gpu.uso, `${m.gpu.nombre}, memoria al ${m.gpu.memoria} %`, 101)] : []),
+        ...(m.temp != null ? [dato(m.gpu ? 'Temperatura de la gráfica' : 'Temperatura', `${m.temp} °C`)] : []), dato('Encendida hace', tiempo(m.horas)),
+        ...(m.modo ? [dato('Karen piensa con', m.modo === 'gpu' ? 'la gráfica de tu PC' : 'su propio servidor')] : []));
+      const g = [];
+      if (m.id !== 'pc') g.push(el('h2', '', m.id === 'karen' ? 'Partes de Karen' : 'Qué corre aquí'), fichas([...m.lunas, ...m.lunas2]));
+      if (m.espacio.length) g.push(el('h2', '', 'Espacio'), ...m.espacio.map((d) => barra(d.nombre, d.uso, d.libre != null ? `${Math.round(d.libre)} GB libres` : '')));
+      if (m.discos.length) g.push(el('h2', '', 'Salud de los discos'), ...m.discos.map((d) => { const x = dato(d.nombre, `${d.bien === false ? 'Con fallos' : d.bien ? 'Sano' : 'En reposo'}${d.temp ? `, ${d.temp} °C` : ''}`); x.lastChild.classList.toggle('mal', d.bien === false); return x; }));
+      corre.replaceChildren(...g);
+    });
     const anterior = el('button', 'accion', 'Panel anterior'); anterior.onclick = () => this._navegar('/dashboard-casa/panorama');
     const cifras = el('div', 'cifras', this._grafica('sensor.docsis_velocidad_de_descarga', 'Mbps de bajada', this._baja), this._grafica('sensor.docsis_velocidad_de_subida', 'Mbps de subida', this._sube)); this._pinta.push(() => ver(cifras, vivo(this._e('sensor.docsis_velocidad_de_descarga'))));
-    v.append(el('h1', '', 'Sistema'), el('div', 'dos', el('section', '', el('h2', '', 'Internet'), cifras,
-      this._fila('Conexión', () => { const e = this._e('binary_sensor.docsis_estado_wan'); return e && { dato: e.state === 'on' ? 'Conectada' : e.state === 'off' ? 'Sin internet' : 'El router no da el dato', mal: e.state === 'off' }; }), el('h2', '', 'Encender a distancia'), el('div', 'acciones', this._accion('button.pc_principal', 'PC principal', 'press'), this._accion('button.homelab', 'Servidor de casa', 'press'))),
-    el('section', '', el('h2', '', 'Servidores'), uso('Datacenter, procesador', 'sensor.homelab_datacenter_cpu'), uso('Datacenter, memoria', 'sensor.homelab_datacenter_ram'), uso('Casa, procesador', 'sensor.homelab_home_cpu'), uso('Casa, memoria', 'sensor.homelab_home_ram'),
-      this._fila('Servicios activos', () => { const a = this._e('sensor.homelab_lxc_activos'); const b = this._e('sensor.homelab_docker_activos'); return vivo(a) && vivo(b) && { dato: String(Number(a.state) + Number(b.state)) }; }), el('div', 'acciones', anterior))));
+    v.append(el('p', 'frase', cuenta, estado), el('div', 'astros', ...astros), el('p', 'leyenda', 'Al centro, la temperatura. Anillo de fuera, procesador; el de dentro, memoria.'), el('div', 'dos',
+      el('section', '', titulo, ficha, el('div', 'acciones', prende)), el('section', '', corre),
+      el('section', '', el('h2', '', 'Tus equipos'), this._bat('iPhone', /^sensor\.iphone_de_[a-z]+_bateria_actual$/, /^sensor\.iphone_de_[a-z]+_battery_level_2$/), this._bat('Apple Watch', 'sensor.apple_watch_bateria', /^sensor\.iphone_de_[a-z]+1_watch_battery_level$/), this._bat('iPad', /^sensor\.ipad_de_[a-z]+_bateria_actual$/, /^sensor\.ipad_de_[a-z]+_battery_level$/), this._bat('iPad 6.ª generación', 'sensor.ipad_sexta_generacion_bateria')),
+      el('section', '', el('h2', '', 'Internet'), cifras, this._fila('Conexión', () => { const e = this._e('binary_sensor.docsis_estado_wan'); return e && { dato: e.state === 'on' ? 'Conectada' : e.state === 'off' ? 'Sin internet' : 'El router no da el dato', mal: e.state === 'off' }; }), el('div', 'acciones', anterior))));
   }
 
   // ---- Karen ----
@@ -358,7 +493,7 @@ class CasaHorizonte extends HTMLElement {
     const f = el('form', 'escribe', inp, el('button', 'enviar', 'Enviar'));
     const dibuja = () => { caja.replaceChildren(...(this._charla.length ? this._charla.map((m) => el('div', m.q, m.t)) : [el('div', 'yo', 'Pregúntale por tu día, tus notas o la casa.')])); if (this._charla.length) f.scrollIntoView({ block: 'end' }); };
     f.onsubmit = async (ev) => { ev.preventDefault(); const t = inp.value.trim(); if (!t || this._pensando) return; inp.value = ''; this._pensando = true; const r = { q: '', t: 'Pensando…' }; this._charla.push({ q: 'yo', t }, r); dibuja();
-      try { const x = await this._hass.callWS({ type: 'conversation/process', text: t, language: 'es', agent_id: 'conversation.karen', conversation_id: this._cid || null }); this._cid = x.conversation_id; r.t = x.response?.speech?.plain?.speech || 'No recibí respuesta.'; } catch (_) { r.q = 'mal'; r.t = 'Karen no respondió. Prueba otra vez.'; }
+      try { const x = await this._hass.callWS({ type: 'conversation/process', text: t, language: 'es', agent_id: 'conversation.karen', conversation_id: this._cid || null }); this._cid = x.conversation_id; const falla = x.response?.response_type === 'error'; r.q = falla ? 'mal' : ''; r.t = falla ? 'Desde aquí todavía no llego a la Karen del servidor. Escríbele por WhatsApp o háblale desde la PC.' : x.response?.speech?.plain?.speech || 'No recibí respuesta.'; } catch (_) { r.q = 'mal'; r.t = 'Karen no respondió. Prueba otra vez.'; }
       this._pensando = false; if (this._vista === 'karen') dibuja(); };
     v.append(el('h1', '', 'Karen'), caja, f); dibuja();
   }
