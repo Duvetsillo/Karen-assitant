@@ -306,7 +306,7 @@ def cognitive(pool, advice, recent_farewells, session=None):
 
 
 def build(sources, failures, now, slot, history=(), feedback=(), recent=(), session=None,
-          memory=(), geography=None, browser_hint=None, announced=None):
+          memory=(), geography=None, browser_hint=None, announced=None, weather=()):
     snapshot = normalize(sources, failures, now, slot)
     now = now.astimezone(TZ)
     chosen = select(snapshot, history, feedback, now, slot)
@@ -329,6 +329,7 @@ def build(sources, failures, now, slot, history=(), feedback=(), recent=(), sess
     def section(title, entries):
         if entries:
             lines.extend(['', title, *['• ' + item for item in entries]])
+    section('🌤️ *Clima de hoy*', list(weather))
     section('📅 *Agenda*' if slot in ('morning', 'midday') else '📅 *Próximos compromisos*', [
         event['title'] + ': ' + time_range(event) + (' — horario modificado' if event['changed'] else '')
         for event in chosen['events']])
@@ -537,9 +538,14 @@ def scheduled(slot, secrets, store, job_id, now=None, morning=(7, 0), session=Fa
         browser_hint = load_hint() if slot != 'night' else None
     except ImportError:
         browser_hint = None  # Optional integration; existing briefings remain independent.
+    try:
+        from server_weather import load as load_weather
+        weather = load_weather(slot, now)
+    except ImportError:
+        weather = []
     result = build(sources, failures, now, slot, history, feedback, recent, session,
                    memory=store.contextual_memory(), browser_hint=browser_hint,
-                   announced=store.briefing_announced())
+                   announced=store.briefing_announced(), weather=weather)
     # Expiry is rechecked after slow I/O/inference as well.
     if now + timedelta(seconds=time.monotonic() - started) > due + timedelta(minutes=45):
         return None
