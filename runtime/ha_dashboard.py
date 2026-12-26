@@ -41,7 +41,7 @@ def redesign(config):
     native = next(deepcopy(c) for c in root['cards'] if c['type'] == 'custom:karen-home-card')
     native['hide_media'] = True
     location = next(deepcopy(c) for c in root['cards'] if c['type'] == 'custom:karen-location-card')
-    controls = [tile('switch.dormitorio_luz_interruptor_1', 'Luz del cuarto'),
+    controls = [tile('switch.luz_habitacion_interruptor_1', 'Luz del cuarto'),
                 tile('switch.smart_switch_6231', 'Abanico'),
                 tile('switch.smart_switch_d557', 'Nevera'),
                 tile('binary_sensor.bati_cueva_puerta', 'Puerta')]
@@ -77,7 +77,7 @@ def redesign(config):
     }
     metrics = [dict(name='Internet', entity='binary_sensor.docsis_estado_wan', states={'on': 'Conectado', 'off': 'Sin conexión'}),
                dict(name='Puerta', entity='binary_sensor.bati_cueva_puerta', states={'on': 'Abierta', 'off': 'Cerrada'}),
-               dict(name='Luz del cuarto', entity='switch.dormitorio_luz_interruptor_1'),
+               dict(name='Luz del cuarto', entity='switch.luz_habitacion_interruptor_1'),
                dict(name='Abanico', entity='switch.smart_switch_6231')]
     for path, (title, subtitle, groups) in layouts.items():
         view = existing.get(path)

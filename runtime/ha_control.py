@@ -18,7 +18,7 @@ import requests
 
 CONFIG_PATH = Path(__file__).resolve().parent / ".private" / "ha_bridge.json"
 DEVICES = {
-    "luz": ("switch.dormitorio_luz_interruptor_1", ("luz", "lampara", "bombillo")),
+    "luz": ("switch.luz_habitacion_interruptor_1", ("luz", "lampara", "bombillo")),
     "abanico": ("switch.smart_switch_6231", ("abanico", "ventilador")),
     "cargador": ("switch.smart_switch_dd5a", ("cargador", "escritorio")),
     "nevera": ("switch.smart_switch_d557", ("nevera", "refrigerador", "frigorifico")),
