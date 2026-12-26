@@ -38,7 +38,8 @@ import { bridge } from "./native";
 import { machine, signals, useStore, report } from "./state/store";
 import { PetRenderer } from "./pet/Renderer";
 import { AudioDirector } from "./voice/audio";
-import { plainReply, VoiceReplies } from "./voice/replies";
+import { VoiceReplies } from "./voice/replies";
+import { plainReply } from "../shared/plain-text";
 import "./style.css";
 import "./settings-surface.css";
 import "./design/tokens.css";
@@ -851,10 +852,19 @@ function Voice() {
         </div>
         {s.ttsEngine === "local" && <p className="quiet-note">Usa el mismo perfil fijo que Karen Local y WhatsApp. Se inicia al hablar; si no está disponible, muestra un error sin sustituir la voz.</p>}
         {s.ttsEngine === 'fast' && <p className="quiet-note">Prioriza rapidez con Kokoro en CPU. Usa otro timbre fijo; no es la referencia original de WhatsApp. Requiere tus modelos locales de Kokoro.</p>}
+        {s.ttsEngine === 'fast' && <div className="input-field">
+          <label htmlFor="cloud-voice">Voz por internet para lo que no es privado</label>
+          <select id="cloud-voice" value={s.cloudVoice} onChange={e => void patch({cloudVoice:e.target.value as Settings['cloudVoice']})}>
+            <option value="off">Ninguna · todo se queda en este PC</option>
+            <option value="salome">Salomé · colombiana</option>
+            <option value="dalia">Dalia · mexicana</option>
+          </select>
+        </div>}
+        {s.ttsEngine === 'fast' && s.cloudVoice !== 'off' && <p className="quiet-note">Microsoft recibe el texto de esas respuestas. Sara, la voz local, dice agenda, correos, notas y lo que pueda ser personal, y habla cuando no hay internet.</p>}
         {s.ttsEngine === 'edge' && <p className="quiet-note">Voz femenina neural en español de México. Necesita internet; si falla, conserva la respuesta escrita.</p>}
         <div className="input-field">
           <label htmlFor="voice-style">Estilo de la voz original</label>
-          <select id="voice-style" value={s.voiceStyle} disabled={s.ttsEngine === 'system' || s.ttsEngine === 'edge'} onChange={e => void patch({voiceStyle:e.target.value as Settings['voiceStyle']})}>
+          <select id="voice-style" value={s.voiceStyle} disabled={s.ttsEngine !== 'local'} onChange={e => void patch({voiceStyle:e.target.value as Settings['voiceStyle']})}>
             <option value="serene">Serena · madura y pausada</option>
             <option value="warm">Cercana · cálida</option>
             <option value="serious">Seria · sobria</option>

@@ -20,6 +20,7 @@ export class NativeVoice {
     private settings: () => Settings,
     private worker?: string,
     private serviceWorker?: string,
+    private publicSpeech: (phrase: string) => boolean = () => false,
   ) {
     this.recognizer = new LocalRecognizer(worker);
     this.fast = new FastVoice(join(serviceWorker ? dirname(serviceWorker) : join(this.defaultRoot, 'desktop-pet/python'), 'fast_voice.py'));
@@ -241,7 +242,12 @@ export class NativeVoice {
       }
       throw new Error('La voz neural no respondió.');
     }
-    if (this.settings().ttsEngine === 'fast') return this.fast.synthesize(this.root,text,this.settings().voiceStyle);
+    if (this.settings().ttsEngine === 'fast') {
+      const { cloudVoice } = this.settings();
+      // The shared style belongs to the original voice; this one was chosen as it sounds.
+      const online = cloudVoice !== 'off' && this.publicSpeech(text) ? cloudVoice : undefined;
+      return this.fast.synthesize(this.root,text,'neutral',online);
+    }
     if (this.settings().ttsEngine === "local") {
       const controller = new AbortController();
       this.controller = controller;

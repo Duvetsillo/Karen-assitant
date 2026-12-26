@@ -18,7 +18,7 @@ export class FastVoice {
     this.pending?.reject(new Error('Voz rápida cancelada.'));
     this.pending=undefined;this.output='';child?.kill();
   }
-  synthesize(root:string,text:string,style:VoiceStyle):Promise<ArrayBuffer> {
+  synthesize(root:string,text:string,style:VoiceStyle,online?:string):Promise<ArrayBuffer> {
     if(this.pending)return Promise.reject(new Error('Ya hay una síntesis rápida en curso.'));
     if(this.root!==root)this.close();
     this.root=root;clearTimeout(this.timer);
@@ -29,7 +29,7 @@ export class FastVoice {
       this.pending={resolve,reject};
       if(!this.child)this.start(python,root);
       this.timer=setTimeout(()=>this.close(),60000);
-      this.child!.stdin.write(JSON.stringify({text,style})+'\n');
+      this.child!.stdin.write(JSON.stringify({text,style,...(online?{online}:{})})+'\n');
     });
   }
   /** Load the model while Karen thinks, so that her first word is not late. */

@@ -28,7 +28,7 @@ async function until(check: () => boolean, timeout = 4000) {
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
 }
-async function setup(core?: { appendOpenClawTurn(sessionKey: string, runId: string, prompt: string, answer: string): void }, manager?:TurnModels,scope:'shared'|'desktop'='shared', startup=false, inferenceLocation:'local'|'server'='local') {
+async function setup(core?: { appendOpenClawTurn(sessionKey: string, runId: string, prompt: string, answer: string): void }, manager?:TurnModels,scope:'shared'|'desktop'='shared', startup=false, inferenceLocation:'local'|'server'='local', onReply?: (text: string, prompt: string | undefined, usedTool: boolean) => void) {
   const server = new WebSocketServer({ port: 0, host: "127.0.0.1" });
   await new Promise<void>((resolve) => server.once("listening", resolve));
   const address = server.address();
@@ -73,8 +73,7 @@ async function setup(core?: { appendOpenClawTurn(sessionKey: string, runId: stri
     (event) => events.push(event),
     () => {},
     core,
-    manager,
-  );
+    manager, false, onReply);
   resources.push({ adapter, server });
   server.on("connection", (ws) => {
     socket = ws;
@@ -523,6 +522,22 @@ describe("adaptador contra servidor de contrato WebSocket", () => {
     const reply = (id: string) => t.events.find(e => e.type === 'chat' && e.message.id === id && e.message.role === 'assistant');
     expect(reply('desde-whatsapp')).toMatchObject({ speak: false });
     expect((reply(mine) as { speak?: boolean }).speak).not.toBe(false);
+  });
+  it('entrega cada respuesta al control de privacidad con su pregunta y si usó herramientas', async () => {
+    const seen: unknown[][] = [];
+    const t = await setup(undefined, undefined, 'shared', false, 'local', (...reply) => { seen.push(reply); });
+    const answer = async (question: string, reply: string, tool: boolean) => {
+      await t.adapter.send(question);
+      const run = String(t.requests.filter(r => r.method === 'chat.send').at(-1)!.params.idempotencyKey);
+      if (tool) t.event('agent', { sessionKey: 'agent:main:main', runId: run, stream: 'tool', data: { phase: 'start', name: 'calendar' } });
+      t.event('chat', { sessionKey: 'agent:main:main', runId: run, state: 'final', deltaText: reply });
+      await until(() => t.events.some(e => e.type === 'chat' && e.message.id === run && e.final));
+    };
+    await answer('¿Cómo estás?', 'Muy bien', false);
+    await answer('¿Qué tengo?', 'Todo libre', true);
+    t.event('chat', { sessionKey: 'agent:main:main', runId: 'desde-whatsapp', state: 'final', deltaText: 'Privado' });
+    await until(() => seen.length === 3);
+    expect(seen).toEqual([['Muy bien', '¿Cómo estás?', false], ['Todo libre', '¿Qué tengo?', true], ['Privado', undefined, false]]);
   });
   it('ignora eventos tardíos de una respuesta cancelada sin liberar la nueva', async () => {
     const t = await setup();

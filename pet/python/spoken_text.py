@@ -30,10 +30,11 @@ def _hour(match):
     return said + (_part(letter, hour) if letter else '')
 
 
-def spoken_text(text):
+def spoken_text(text, respell=True):
     text = unicodedata.normalize('NFC', text)
     text = re.sub(r'^\s*(?:#{1,6}\s+|>\s+|[-*•+]\s+)', '', text, flags=re.M)
-    text = _NAME.sub(lambda m: _NAMES[m[0].lower()], text)
+    if respell:
+        text = _NAME.sub(lambda m: _NAMES[m[0].lower()], text)
     text = _SHOUTED.sub(lambda m: m[0].lower(), text)
     text = _HOUR.sub(_hour, text)
     text = _MERIDIEM.sub(lambda m: m[1] + _part(m[2], int(m[1])), text)

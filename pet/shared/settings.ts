@@ -44,6 +44,7 @@ export const defaults: Settings = {
   voiceEnabled: false,
   ttsEngine: "system",
   voiceStyle: 'serene',
+  cloudVoice: 'off',
   wakeWordEnabled: false,
   bargeInEnabled: false,
   inputDevice: "",
@@ -224,6 +225,7 @@ export function validateSettings(
     s.authSource = raw.authSource;
   if (raw.ttsEngine === "system" || raw.ttsEngine === "local" || raw.ttsEngine === 'fast' || raw.ttsEngine === 'edge')
     s.ttsEngine = raw.ttsEngine;
+  if (raw.cloudVoice === 'off' || raw.cloudVoice === 'salome' || raw.cloudVoice === 'dalia') s.cloudVoice = raw.cloudVoice;
   if (raw.voiceStyle !== undefined) {
     if (!VOICE_STYLES.includes(raw.voiceStyle)) throw new Error('Estilo de voz desconocido.');
     s.voiceStyle = raw.voiceStyle;

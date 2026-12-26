@@ -84,6 +84,8 @@ export interface Settings extends IntroPreferences, MusicPreferences {
   voiceEnabled: boolean;
   ttsEngine: "system" | "local" | "fast" | "edge";
   voiceStyle: VoiceStyle;
+  /** Online voice for replies that are not private; the local one says the rest. */
+  cloudVoice: "off" | "salome" | "dalia";
   wakeWordEnabled: boolean;
   bargeInEnabled: boolean;
   inputDevice: string;

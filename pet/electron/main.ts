@@ -39,6 +39,7 @@ import { MusicPresence } from './music-presence.js';
 import { musicCommand, chooseMusicSession, type MusicRequest } from '../shared/music.js';
 import { INTRO_IDS, introCommand, type IntroId } from '../shared/startup-intros.js';
 import { petBounds } from "../shared/pet-layout.js";
+import { SpeechPrivacy } from "../shared/speech-privacy.js";
 import { effectiveSettings } from '../shared/settings.js';
 import { ScreenCapture } from "./capture.js";
 import { pointCoordinates, pointingMarkup, parsePointDirective, screenPointIntent, stripPointPrefix } from "./pointing.js";
@@ -650,11 +651,13 @@ async function ready() {
       }
     });
   } catch { log('warn','Iniciativa','No se pudo abrir el diario de iniciativa. Se conserva el archivo; iniciativa desactivada.'); }
+  const speechPrivacy = new SpeechPrivacy();
   voice = new NativeVoice(
     process.env.KAREN_PROJECT_ROOT || join(app.getPath("userData"), "voice"),
     () => effectiveSettings(storage.settings),
     app.isPackaged ? join(process.resourcesPath, "app.asar.unpacked/python/recognize.py") : join(here, "../../python/recognize.py"),
     app.isPackaged ? join(process.resourcesPath, "app.asar.unpacked/python/shared_voice_service.py") : join(here, "../../python/shared_voice_service.py"),
+    phrase => speechPrivacy.allows(phrase),
   );
   microphoneArbiter = new MicrophoneArbiter(
     () => join(storage.settings.voiceRoot || process.env.KAREN_PROJECT_ROOT || join(app.getPath('userData'), 'voice'), 'voice-runtime', 'Scripts', 'python.exe'),
@@ -706,7 +709,8 @@ async function ready() {
     ()=>{void gateway?.abort();log('error','Modelos','Se perdió la propiedad de la inferencia.');},'inference');
   modelManager=desktopClient || (qa&&!process.argv.includes('--qa-models'))?undefined:new LocalModelManager(()=>storage.settings,()=>storage.localModelEndpoint(),modelPython,
     app.isPackaged?join(process.resourcesPath,'app.asar.unpacked/python/model_manager.py'):join(here,'../../python/model_manager.py'),modelArbiter);
-  gateway = new OpenClawAdapter(storage, emitGateway, log, coreStore, modelManager, desktopClient);
+  gateway = new OpenClawAdapter(storage, emitGateway, log, coreStore, modelManager, desktopClient,
+    (text, prompt, usedTool) => { speechPrivacy.review(text, prompt, usedTool); });
   const area = screen.getPrimaryDisplay().workArea;
   let bounds = {
     x: area.x + area.width - 410,
@@ -933,6 +937,7 @@ async function ready() {
       lastInteraction = Date.now();
       cancelInitiativeSpeech();
       const text = await openApp(wanted);
+      speechPrivacy.approve(text);
       emit({ type: 'chat', message: { id: randomUUID(), role: 'assistant', text }, final: true, speak: false });
       if (effectiveSettings(storage.settings).voiceEnabled) emit({ type: 'voice-speak', text });
       return;
@@ -1056,7 +1061,9 @@ async function ready() {
   handle("test-voice", () => {
     if (!storage.settings.voiceEnabled) throw new Error("Activa Leer las respuestas primero.");
     if (capture.kind === "system" && capture.phase !== "idle") throw new Error("Finaliza el audio del PC antes de reproducir la voz de Karen.");
-    pet?.webContents.send("desktop-event", { type: "voice-speak", text: "Hola. Soy Karen. Ya puedo hablar contigo." });
+    const hello = "Hola. Soy Karen. Ya puedo hablar contigo.";
+    speechPrivacy.approve(hello);
+    pet?.webContents.send("desktop-event", { type: "voice-speak", text: hello });
   });
   handle("choose-voice-root", async () => {
     const result = await dialog.showOpenDialog({ title: "Carpeta de recursos de voz", properties: ["openDirectory"] });

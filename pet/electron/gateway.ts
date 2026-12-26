@@ -57,6 +57,7 @@ export class OpenClawAdapter {
   private historyMethod: 'chat.history' | 'chat.startup' = 'chat.history';
   private ownsLocalLease = false;
   private knownRuns = new Set<string>();
+  private toolRuns = new Set<string>();
   private retiredRuns = new Set<string>();
   private rawText = new Map<string, string>();
   private prompts = new Map<string, string>();
@@ -74,6 +75,7 @@ export class OpenClawAdapter {
     private core?: CoreTurnSink,
     private modelManager?: TurnModels,
     private localOnly = false,
+    private onReply?: (text: string, prompt: string | undefined, usedTool: boolean) => void,
   ) {}
   get sessionKey() {
     return `agent:${this.storage.settings.agentId}:${this.storage.settings.conversationScope==='desktop'?'karen-desktop':'main'}`;
@@ -210,6 +212,10 @@ export class OpenClawAdapter {
         if (run && this.retiredRuns.has(run)) return;
         // The conversation is shared with WhatsApp: only read aloud what was asked here.
         const askedHere = Boolean(run && (run === this.runId || this.prompts.has(run)));
+        if (run && event.event === 'agent' && (event.payload as { stream?: string }).stream === 'tool') {
+          this.toolRuns.add(run);
+          if (this.toolRuns.size > 100) this.toolRuns.delete(this.toolRuns.values().next().value!);
+        }
         if (
           event.event === "chat" &&
           payload?.sessionKey === this.sessionKey &&
@@ -248,6 +254,9 @@ export class OpenClawAdapter {
             this.upsert(mapped.message);
             if (mapped.final && run && run === this.runId) this.finishRun();
           }
+          // Every reply is reviewed, also those from WhatsApp: a private one makes the next ones private.
+          if (mapped.type === 'chat' && mapped.final && mapped.message.role === 'assistant')
+            this.onReply?.(mapped.message.text, run ? this.prompts.get(run) : undefined, Boolean(run && this.toolRuns.has(run)));
           this.emit(mapped);
           if (mapped.type === 'chat' && mapped.final && payload?.state === 'final' && run) {
             const prompt = this.prompts.get(run);
