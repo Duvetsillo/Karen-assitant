@@ -20,6 +20,7 @@ import urllib.request
 from urllib.parse import unquote, urlsplit
 from compute_mode import ComputeModeStore
 from server_honesty import LIMITS, honest_reply, needs_limits
+from server_music import music_message, split_music
 from server_knowledge import VaultIndex, evidence_message, needs_vault, normalized
 
 from server_inference import (Admission, Decision, ModelManager, ReplyCache, Trace, route,
@@ -246,6 +247,24 @@ def with_vault_context(payload, vault):
     messages = [*messages]
     messages[turns[-1]] = {**turn, 'content': turn['content'] + '\n\n' + context}
     return {**payload, 'messages': messages}, sources
+
+
+def vault_for(payload, note, vault):
+    """The pet attaches music to messages about it; notes would only distract unless he asks for them."""
+    turns = user_turns(payload.get('messages', []))
+    if note and turns and not needs_vault(written_text(payload['messages'][turns[-1]]['content'])):
+        return None
+    return vault
+
+
+def with_music(payload, note):
+    turns = user_turns(payload.get('messages', []))
+    if not note or not turns:
+        return payload
+    messages = [*payload['messages']]
+    turn = messages[turns[-1]]
+    messages[turns[-1]] = {**turn, 'content': turn['content'] + '\n\n' + music_message(note)}
+    return {**payload, 'messages': messages}
 
 
 def pc_gpu_payload(payload, workspace=None):
@@ -654,6 +673,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def chat(self, payload):
         from server_inference import bounded_conversation  # KAREN_CONTEXT_V1
+        messages, music = split_music(payload['messages'])
+        payload = {**payload, 'messages': messages}
         trace = Trace()
         trace.compute_mode = self.server.compute_mode.get()
         self.request_id = trace.request_id
@@ -692,7 +713,9 @@ class Handler(BaseHTTPRequestHandler):
                         gpu_payload = (with_memory_request(payload) or with_mail_request(payload)
                                        or with_action_limits(payload))
                         if gpu_payload is None:
-                            gpu_payload, trace.retrieved_sources = with_vault_context(payload, self.server.vault)
+                            gpu_payload, trace.retrieved_sources = with_vault_context(
+                                payload, vault_for(payload, music, self.server.vault))
+                        gpu_payload = with_music(gpu_payload, music)
                     final, ttft = self.owner_gpu_request(gpu_payload, trace, client_cancelled, payload)
                     return
                 except GPUUnavailable as exc:
