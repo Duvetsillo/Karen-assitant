@@ -1,0 +1,31 @@
+[Unit]
+Description=Karen: envia correos ya aprobados por el dueño (sin acceso al buzon)
+After=network-online.target
+
+[Service]
+DynamicUser=yes
+Group=karen
+ExecStart=/usr/bin/python3 -B /opt/karen-tools/server_mail_send.py
+Environment=KAREN_MAIL_ONLY_SELF=1
+RuntimeDirectory=karen-mail
+RuntimeDirectoryMode=0750
+StateDirectory=karen-mail-send
+StateDirectoryMode=0700
+ProtectSystem=strict
+ProtectHome=yes
+InaccessiblePaths=/var/lib/karen
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryMax=96M
+TasksMax=16
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

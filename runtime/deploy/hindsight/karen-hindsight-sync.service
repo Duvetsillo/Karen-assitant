@@ -1,0 +1,27 @@
+[Unit]
+Description=One Obsidian to Hindsight synchronization round
+After=network-online.target karen-syncthing.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=hindsight-importer
+Group=hindsight-importer
+SupplementaryGroups=karen-vault-read
+LoadCredential=sync-key:/etc/karen-hindsight/sync.key
+LoadCredential=ca:/etc/karen-hindsight/root-ca.crt
+WorkingDirectory=/opt/karen-tools
+ExecStart=/usr/bin/python3 -B -m hindsight_memory.sync --state /var/lib/hindsight-migration --vault /srv/karen-vault --key %d/sync-key --ca %d/ca
+TimeoutStartSec=30min
+Nice=15
+CPUQuota=25%
+MemoryMax=192M
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+InaccessiblePaths=/var/lib/karen
+ReadOnlyPaths=/srv/karen-vault
+ReadWritePaths=/var/lib/hindsight-migration
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX

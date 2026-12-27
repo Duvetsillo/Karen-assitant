@@ -1,0 +1,1 @@
+{"id":"karen-places","name":"Karen Places","description":"Name the places the owner visits and tell him, and only him, where his phone last reported.","contracts":{"tools":["my_places"]},"activation":{"onStartup":true},"configSchema":{"type":"object","additionalProperties":false,"properties":{}}}

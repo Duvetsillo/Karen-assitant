@@ -1,5 +1,46 @@
 # Karen — repositorio e integración del runtime
 
+## Karen guarda recuerdos · 2026-12-24
+
+Karen añade recuerdos a su nota diaria con una herramienta de solo añadir, sin escritura
+general. Probado por el gateway: guarda y recuerda un dato, y rechaza dos contraseñas
+sintéticas. Detalle en [OWNER_COMPUTE_MODE](runtime/docs/OWNER_COMPUTE_MODE.md).
+
+## Hindsight combinado y sincronizado · 2026-12-24
+
+Hindsight se actualiza desde Obsidian cada cinco minutos y Karen lo consulta por
+significado en modo GPU. Primera ronda: 700 notas, 0 fallos.
+Detalle en [HINDSIGHT](runtime/docs/HINDSIGHT.md).
+
+## Obsidian y memoria en cada turno · 2026-12-24
+
+Desplegado en CT101 para el modo GPU. Un solo índice reúne Obsidian y la memoria de
+Karen: 717 entradas. Cinco preguntas por el gateway respondieron por la RTX; la de DNS
+dio consejos genéricos en vez de lo que dicen las notas. 49 pruebas dirigidas correctas.
+Detalle en [OWNER_COMPUTE_MODE](runtime/docs/OWNER_COMPUTE_MODE.md).
+
+## Paso automático de GPU a CPU · 2026-12-24
+
+Desplegado en CT101. El modo `gpu` continúa en la CPU local si el PC no responde,
+el contexto no cabe o la inferencia falla. 19 pruebas de modo de cómputo y 15 de
+cola e instaladores correctas. `test_server_inference` conserva 3 fallos, iguales
+en la versión anterior. El contexto de GPU subió de 4096 a 16384 porque un turno
+real de WhatsApp fue rechazado y tardó 177 s en CPU. Cuatro mensajes de WhatsApp
+usaron después la RTX, pero el recorte descartaba el texto del usuario. Corregido
+y probado por el gateway; falta repetirlo desde WhatsApp. Detalle en
+[OWNER_COMPUTE_MODE](runtime/docs/OWNER_COMPUTE_MODE.md).
+
+## Modo RTX por orden del propietario · 2026-12-21
+
+Desplegado desde rama aislada sobre el código verificado en CT101.
+`/karen gpu|cpu|auto`, cola de inferencia existente, Qwen 3.5 4B/4096 y error
+explícito sin fallback en GPU. Pruebas con HTTP simulado: 16 Python/6 Node.
+Los tres servicios activos; hashes coincidentes; estado `auto`; directorio
+compartido y acceso de inferencia verificados. La ruta se documenta en
+[OWNER_COMPUTE_MODE](runtime/docs/OWNER_COMPUTE_MODE.md). Detección de juegos
+no disponible en el proxy instalado; no se inventó puente. CUDA aún no se
+confirmó con una petición de este modo.
+
 ## Evolución del servidor · 2026-12-20
 
 [Auditoría en vivo](runtime/docs/SERVER_AUDIT_2026-12-20.md),

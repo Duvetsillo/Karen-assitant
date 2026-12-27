@@ -1,0 +1,1 @@
+{"id":"karen-mail","name":"Karen Mail","description":"Draft an email and send it only after the owner's exact approval.","contracts":{"tools":["mail_draft"]},"activation":{"onStartup":true},"configSchema":{"type":"object","additionalProperties":false,"properties":{}}}

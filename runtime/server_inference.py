@@ -75,6 +75,8 @@ class Decision:
         # Apply to initial routing and every fallback; deterministic replies stay local.
         if self.model is not None and os.environ.get('KAREN_ONLY_4B') == '1':
             object.__setattr__(self, 'model', 'qwen3.5:4b')
+        elif self.model == 'qwen3.5:9b' and self.reason != 'evaluated_advanced':
+            object.__setattr__(self, 'model', 'qwen3.5:4b')
 
 
 
@@ -88,12 +90,78 @@ MODEL_CAPABILITIES = {
                    'tools_verified': True, 'context': 16384},
 }
 
+MODEL_CAPABILITIES['qwen3.5:2b']['profiles'] |= frozenset({'conversation'})
+MODEL_CAPABILITIES['qwen3.5:2b']['context'] = 8192
+
 
 def greeting_eligible(payload):
     return light_profile(payload) == 'greeting'
 
 
+# KAREN_CONTEXT_V1
+# Only an explicit, read-only opinion about server organization is promoted
+# across a long history. Live status, actions and unknown envelopes stay general.
+
+def repair_social_typo(text):
+    if re.fullmatch(
+        r'¿?(?:como estas(?: hoy)?|como te va|como va todo|'
+        r'como va tu dia|que tal(?: estas)?)\?\}',
+        text
+    ):
+        return text[:-1]
+    return text
+
+
+def bounded_conversation(payload):
+    messages = payload.get('messages', [])
+    if not messages or payload.get('format'):
+        return None
+    last = messages[-1]
+    def plain(message, role):
+        return (message.get('role') == role and isinstance(message.get('content'), str)
+                and not message.get('images') and not message.get('tool_calls')
+                and not message.get('thinking'))
+    if not plain(last, 'user'):
+        return None
+    if len(messages) > 1 and (messages[-2].get('tool_calls') or
+                              messages[-2].get('role') == 'tool'):
+        return None
+    text = intent_text(last['content'])
+    text = repair_social_typo(text)
+    if payload.get('tool_choice') not in (None, 'auto'):
+        return None
+
+    if not re.fullmatch(
+        r'¿?(?:(?:que opinas de|que te parece) '
+        r'(?:como estamos organizando (?:mis|nuestros) servidores|'
+        r'la organizacion de (?:mis|nuestros) servidores)|'
+        r'como estas(?: hoy)?|como te va|como va todo|'
+        r'como va tu dia|que tal(?: estas)?|'
+        r'cuentame un chiste)[?!.]?', text):
+        return None
+    recent = []
+    budget = 1600
+    # Retain a contiguous suffix of at most two complete plain-text turns.
+    # Never split a tool exchange or skip across one to older messages.
+    prior = messages[:-1]
+    while len(prior) >= 2 and len(recent) < 4:
+        user, assistant = prior[-2:]
+        if not plain(user, 'user') or not plain(assistant, 'assistant'):
+            break
+        u = intent_text(user['content'], preserve=True)
+        a = assistant['content']
+        if not u or not a or len(u) + len(a) > budget:
+            break
+        recent = [{'role': 'user', 'content': u},
+                  {'role': 'assistant', 'content': a}] + recent
+        budget -= len(u) + len(a)
+        prior = prior[:-2]
+    return recent + [{'role': 'user', 'content': intent_text(last['content'], preserve=True)}]
+
+
 def light_profile(payload):
+    if bounded_conversation(payload) is not None:
+        return 'conversation'
     messages = payload.get('messages', [])
     conversation = [m for m in messages if m.get('role') != 'system']
     if (conversation and conversation[-1].get('role') == 'user' and
@@ -151,6 +219,52 @@ def greeting_payload(payload, workspace):
     return light_payload(payload, workspace, 'greeting')
 
 
+
+def ultra_social_payload(compact):
+    messages = compact.get('messages', [])
+
+    if not messages or compact.get('tools') or compact.get('format'):
+        return compact
+
+    last = messages[-1]
+
+    if (last.get('role') != 'user'
+            or not isinstance(last.get('content'), str)
+            or last.get('images')
+            or last.get('tool_calls')):
+        return compact
+
+    text = intent_text(last['content'])
+    text = repair_social_typo(text)
+
+    if not re.fullmatch(
+        r'¿?(?:como estas(?: hoy)?|como te va|como va todo|'
+        r'como va tu dia|que tal(?: estas)?)[?!.]?', text
+    ):
+        return compact
+
+    personality = (
+        'Eres Karen, asistente personal de identidad femenina. '
+        'Tu estilo se inspira en FRIDAY: serena, inteligente, '
+        'natural, expresiva y discretamente cercana. '
+        'Habla en español natural, con una o dos frases breves. '
+        'Evita saludos repetidos, emojis innecesarios, '
+        'formalidad excesiva y preguntas de seguimiento automaticas. '
+        'No inventes emociones, clima, actividades, ubicaciones '
+        'ni estados del servidor. '
+        'No tienes herramientas en este perfil. '
+        'Tu zona horaria es America/Santo_Domingo.'
+    )
+
+    return {
+        **compact,
+        'messages': [
+            {'role': 'system', 'content': personality},
+            {'role': 'user', 'content': last['content']}
+        ]
+    }
+
+
 def light_payload(payload, workspace, profile):
     """Verified bootstrap, full personality and bounded conversation, no tools.
 
@@ -186,6 +300,12 @@ def light_payload(payload, workspace, profile):
     if profile == 'knowledge':
         system = system.replace('No afirmes haber consultado fuentes ni ejecutado acciones.',
             'Puedes citar únicamente los fragmentos Obsidian aportados en este turno. No ejecutes acciones.')
+    bounded = bounded_conversation(payload) if profile == 'conversation' else None
+    if bounded is not None:
+        system += ('\nResponde en dos a cinco frases naturales y concretas. '
+                   'Distingue lo conocido de lo supuesto. No inventes configuraciones, '
+                   'consultas, diagnósticos ni causas. Si falta información, ofrece una opinión '
+                   'condicional basada en lo disponible; no solicites datos innecesarios.')
     if profile == 'social':
         system += '\nResponde al agradecimiento o despedida en una sola frase natural, sin preguntas ni hechos nuevos.'
     result = {k: v for k, v in payload.items() if k not in {'tools', 'tool_choice'}}
@@ -193,6 +313,9 @@ def light_payload(payload, workspace, profile):
         dict(m) for m in payload['messages'] if m['role'] != 'system']
     # These grammars are self-contained: arithmetic or an explicit vault query.
     # Persisted gateway history is untouched. Conversational tasks retain history.
+    if bounded is not None:
+        result['messages'] = [result['messages'][0], *bounded]
+        return result
     if profile in {'trivial', 'knowledge', 'social'}:
         result['messages'] = [result['messages'][0], dict(payload['messages'][-1])]
     for message in result['messages']:
@@ -227,6 +350,110 @@ def valid_light_reply(result, profile, payload=None):
     return actual <= expected if profile == 'summary' else actual == expected
 
 
+
+def internal_context_text(payload):
+    messages = payload.get('messages', [])
+    if len(messages) < 2 or payload.get('format'):
+        return None
+
+    previous, trailer = messages[-2:]
+
+    for msg in (previous, trailer):
+        if (msg.get('role') != 'user'
+                or msg.get('images')
+                or msg.get('tool_calls')
+                or not isinstance(msg.get('content'), str)):
+            return None
+
+    if len(messages) > 2 and (
+        messages[-3].get('tool_calls')
+        or messages[-3].get('role') == 'tool'
+    ):
+        return None
+
+    raw = trailer['content']
+    if len(raw) > 8192:
+        return None
+
+    match = re.fullmatch(
+        r'<<<BEGIN_OPENCLAW_INTERNAL_CONTEXT>>>\s*'
+        r'conversation [a-zA-Z]+ \([a-zA-Z]+, '
+        r'[a-zA-Z]+ [a-zA-Z]+\):\s*'
+        r'(".*")\s*<<<END_OPENCLAW_INTERNAL_CONTEXT>>>',
+        raw.strip(), re.S | re.I
+    )
+
+    if not match:
+        return None
+
+    try:
+        decoded = json.loads(match[1])
+        metadata = re.fullmatch(
+            r'conversation info: ⟦openclaw:ctx⟧\s*'
+            r'```json\s*(.*?)\s*```',
+            decoded.strip(), re.S | re.I
+        )
+
+        original = re.fullmatch(
+            r'\[[^\]\n]{1,80}\]\s*'
+            r'conversation info: ⟦openclaw:ctx⟧\s*'
+            r'```json\s*(.*?)\s*```\s*(.+)',
+            previous['content'].strip(), re.S | re.I
+        )
+
+        if not metadata or not original:
+            return None
+
+        a = json.loads(metadata[1])['sender']['id']
+        b = json.loads(original[1])['sender']['id']
+
+        if not isinstance(a, str) or a != b:
+            return None
+
+        if not re.fullmatch(r'\+\d{7,15}', a):
+            return None
+
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return None
+
+
+    return intent_text(previous['content'], preserve=True)
+
+
+def internal_context_greeting(payload):
+    text = internal_context_text(payload)
+    if text is None:
+        return None
+    text = normalize(text)
+    if text.rstrip('.!') in {
+        'hola', 'buenos dias',
+        'buenas tardes', 'buenas noches'
+    }:
+        return text
+    return None
+
+
+def light_conversation_view(payload):
+    if internal_context_text(payload) is None:
+        return payload
+
+    view = {
+        **payload,
+        'messages': payload['messages'][:-1]
+    }
+
+    if payload.get('tool_choice') not in (None, 'auto'):
+        return payload
+
+    if bounded_conversation(view) is not None:
+        return view
+
+    if light_profile(view) in {'social', 'advanced'}:
+        return view
+
+    return payload
+
+
 def route(payload, available, fast_enabled=False, now=None, enabled_profiles=None, instant_greetings=False):
     messages = payload.get('messages', [])
     if not messages or messages[-1].get('role') != 'user':
@@ -235,6 +462,7 @@ def route(payload, available, fast_enabled=False, now=None, enabled_profiles=Non
     if not isinstance(text, str):
         return Decision(3, 'qwen3.5:9b', 'multimodal')
     text = intent_text(text)
+    text = repair_social_typo(text)
     # OpenClaw may prefix a direct user turn with its timestamp. Only accept
     # that narrow envelope, never arbitrary metadata, documents or quoted text.
     text = re.sub(r'^\[(?:mon|tue|wed|thu|fri|sat|sun) \d{4}-\d{2}-\d{2} '
@@ -262,6 +490,10 @@ def route(payload, available, fast_enabled=False, now=None, enabled_profiles=Non
         return Decision(0,None,'exact_definition',reply=definitions[acronym[1]])
     # A pure greeting needs no factual recall, tool, model or history compaction.
     # Keep persisted history untouched; mixed requests still use the full route.
+    if instant_greetings:
+        candidate = internal_context_greeting(payload)
+        if candidate is not None:
+            text = candidate
     greetings = {'hola': 'Hola. Aquí estoy.', 'buenos dias': 'Buenos días. Aquí estoy.',
                  'buenas tardes': 'Buenas tardes. Aquí estoy.', 'buenas noches': 'Buenas noches. Aquí estoy.'}
     if (instant_greetings and text.rstrip('.!') in greetings and not payload.get('format')
@@ -279,11 +511,26 @@ def route(payload, available, fast_enabled=False, now=None, enabled_profiles=Non
             r'karen-read (?:health|calendar|mail)|\b(?:mi calendario|mis correos|mis servidores|home assistant|jellyfin)\b', text):
         return Decision(3, 'qwen3.5:9b', 'requires_tools')
     enabled_profiles = {'greeting'} if enabled_profiles is None else enabled_profiles
-    selected = ('qwen3.5:9b' if profile == 'advanced' else 'qwen3.5:2b'
+    casual = (
+        profile == 'conversation'
+        and bounded_conversation(payload) is not None
+        and re.fullmatch(
+            r'¿?(?:como estas(?: hoy)?|como te va|como va todo|'
+            r'como va tu dia|que tal(?: estas)?|'
+            r'cuentame un chiste)[?!.]?', text
+        ) is not None
+    )
+    selected = ('qwen3.5:2b'
+                if casual and 'qwen3.5:2b' in available else
+                'qwen3.5:9b' if profile == 'advanced' else 'qwen3.5:2b'
                 if profile == 'social' and 'qwen3.5:2b' in available else 'qwen3.5:4b')
     capabilities = MODEL_CAPABILITIES[selected]
     if (fast_enabled and profile in capabilities['profiles'] and profile in enabled_profiles and
             selected in available):
+        if profile == 'conversation' and bounded_conversation(payload) is not None:
+            return Decision(capabilities['tier'], selected, 'evaluated_conversation',
+                            context=8192, output=96 if selected == 'qwen3.5:2b' else 192,
+                            timeout=120, reasoning=False)
         return Decision(capabilities['tier'], selected, 'evaluated_' + profile,
                         context=4096 if profile in {'social', 'trivial'} else 8192,
                         output=768 if profile == 'advanced' else 128 if profile in {'greeting', 'social'} else 384,
@@ -421,6 +668,9 @@ class Trace:
         self.received_at = datetime.now(ZoneInfo('UTC')).isoformat()
         self.prompt_chars = 0
         self.retrieved_sources = 0
+        self.compute_mode = 'auto'
+        self.backend = 'server-cpu'
+        self.fallback = False
 
     @contextmanager
     def stage(self, name):
@@ -445,13 +695,16 @@ class Trace:
                'model_calls': self.calls, **self.stages, 'ttft_ms': ttft,
                'model_ttft_ms': self.model_ttft_ms, 'cache_hit': self.cache_hit,
                'thinking_chars': self.thinking_chars, 'tool_results': self.tool_results,
+               'mode': self.compute_mode, 'backend': self.backend, 'fallback': bool(self.fallback),
+               'load_ms': None, 'prefill_ms': None, 'eval_ms': None,
                'tool_execution_ms': None}
         # Ollama versions without a separate reasoning counter cannot provide
         # exact reasoning/visible token splits. Never label characters as tokens.
         row['reasoning_tokens'] = final.get('thinking_count')
         row['response_tokens'] = (final.get('eval_count') if not self.thinking_chars else None)
         for key in ('system_chars_before', 'system_chars_after', 'tool_schemas_before', 'tool_schemas_after',
-                    'last_user_chars', 'history_messages', 'previous_tool_calls'):
+                    'last_user_chars', 'history_messages', 'previous_tool_calls',
+                    'last_user_clean_chars', 'bounded_candidate', 'bounded_messages'):
             value = self.context_sizes.get(key)
             if type(value) is int and value >= 0:
                 row[key] = value
@@ -460,6 +713,10 @@ class Trace:
             value = final.get(key)
             if type(value) in (int, float) and value >= 0:
                 row[key] = value
+        for source, target in (('load_duration', 'load_ms'), ('prompt_eval_duration', 'prefill_ms'),
+                               ('eval_duration', 'eval_ms')):
+            if type(final.get(source)) in (int, float) and final[source] >= 0:
+                row[target] = round(final[source] / 1_000_000, 3)
         for count, duration, label in [('eval_count', 'eval_duration', 'tokens_per_second'),
                 ('prompt_eval_count', 'prompt_eval_duration', 'prompt_tokens_per_second')]:
             if row.get(duration, 0) > 0:
@@ -468,7 +725,8 @@ class Trace:
                     tokens = max(0, tokens - row['prompt_eval_cached_count'])
                 row[label] = tokens / (row[duration] / 1e9)
         if error:
-            row['error'] = error if error in {'upstream', 'timeout', 'client', 'invalid'} else 'internal'
+            row['error'] = error if error in {
+                'upstream', 'timeout', 'client', 'invalid', 'gpu_unavailable'} else 'internal'
         return row
 
 

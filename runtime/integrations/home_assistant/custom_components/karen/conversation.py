@@ -36,13 +36,16 @@ class KarenConversation(conversation.ConversationEntity, conversation.AbstractCo
     async def _async_handle_message(self, user_input, chat_log):
         response = intent.IntentResponse(language=user_input.language)
         try:
+            client = self.entry.runtime_data
+            if user_input.context.user_id not in client.users:
+                raise HomeAssistantError('Karen solo conversa con su dueño.')
             states = []
             if self.hass is not None and user_input.context.user_id:
                 user = await self.hass.auth.async_get_user(user_input.context.user_id)
                 if user:
                     states = [s for s in self.hass.states.async_all() if user.permissions.check_entity(s.entity_id, POLICY_READ)]
             answer = direct_answer(states, user_input.text)
-            result = {'answer': answer} if answer else await self.entry.runtime_data.request('conversation', {
+            result = {'answer': answer} if answer else await client.request('conversation', {
                 'text': user_input.text, 'conversation_id': chat_log.conversation_id,
                 'user_id': user_input.context.user_id, 'home_context': snapshot(states, user_input.text),
             })

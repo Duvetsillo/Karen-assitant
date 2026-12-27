@@ -1,4 +1,4 @@
-"""Time-limited importer access to one document bank, never the operator API."""
+"""Importer and synchronizer access to one document bank, never the operator API."""
 import json
 import urllib.error
 import urllib.request
@@ -8,9 +8,9 @@ import uuid
 from .bulk_protocol import document_item, valid_document_id
 
 
-def upstream(handler, path, body=None):
+def upstream(handler, path, body=None, method=None):
     request = urllib.request.Request('http://hindsight:8888/v1/default/banks/obsidian/' + path,
-        data=None if body is None else json.dumps(body, ensure_ascii=False).encode(),
+        data=None if body is None else json.dumps(body, ensure_ascii=False).encode(), method=method,
         headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + handler.server.upstream_key})
     with urllib.request.urlopen(request, timeout=60) as response:
         raw = response.read(4 * 1024 * 1024 + 1)
@@ -19,12 +19,28 @@ def upstream(handler, path, body=None):
         return json.loads(raw)
 
 
+def remove(handler, identifier):
+    """Delete one source version and its operation, so that it can return later."""
+    path, digest = identifier[9:].rsplit('@', 1)
+    operation = str(uuid.uuid5(uuid.NAMESPACE_URL, 'obsidian/' + path + '@' + digest))
+    removed = False
+    for target in ('documents/' + quote(identifier, safe=''), 'operations/' + operation + '/delete'):
+        try:
+            upstream(handler, target, method='DELETE')
+            removed = True
+        except urllib.error.HTTPError as error:
+            error.close()
+            if error.code != 404:
+                raise
+    return {'removed': removed}
+
+
 def handle_migration(handler):
     handler.bank, handler.action = 'obsidian', 'migration'
     principal = handler.authenticate()
     if principal is None:
         handler.reply(401, {'error': 'unauthorized_or_expired'}); return
-    if principal != 'obsidian-importer':
+    if principal not in {'obsidian-importer', 'obsidian-sync'}:
         handler.reply(403, {'error': 'migration_scope_denied'}); return
     parts = handler.path.split('/')
     if parts[1:3] != ['migration', 'obsidian']:
@@ -39,6 +55,10 @@ def handle_migration(handler):
                 result = upstream(handler, 'documents/' + quote(identifier, safe=''))
             else:
                 handler.reply(404, {'error': 'unsupported'}); return
+        elif handler.command == 'DELETE' and len(parts) == 5 and parts[3] == 'documents':
+            if principal != 'obsidian-sync':
+                handler.reply(403, {'error': 'migration_scope_denied'}); return
+            result = remove(handler, valid_document_id(unquote(parts[4])))
         elif handler.command == 'POST' and parts[3:] == ['retain']:
             length = int(handler.headers.get('Content-Length', '0'))
             if not 0 < length <= 768 * 1024 or handler.headers.get('Transfer-Encoding'):

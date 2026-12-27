@@ -1,5 +1,15 @@
 # Roadmap por fases
 
+## Compute Fabric por solicitud del propietario · 2026-12-21
+
+- [x] Preparar `auto/cpu/gpu`, owner-only, cola única y salida explícita si la RTX no responde.
+- [x] Pruebas de enrutamiento CPU/GPU con HTTP simulado; conservar ruta `auto`.
+- [x] Publicar y desplegar con respaldo/rollback; mantener `auto` como inicio.
+- [ ] Confirmar una inferencia GPU iniciada por el dueño y revisar telemetría CUDA.
+- [ ] Conectar un detector de juego autorizado si CT101 ya expone ese estado; no omitir protecciones.
+
+Detalle y límites: [OWNER_COMPUTE_MODE.md](OWNER_COMPUTE_MODE.md).
+
 ## Evolución en servidor · 2026-12-20
 
 La secuencia dependiente, sus criterios y los bloqueos actuales están en

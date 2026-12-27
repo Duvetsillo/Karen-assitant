@@ -64,7 +64,39 @@ export function command(agent, policy, transport = relay) {
     }};
 }
 
+export function computeModeCommand(policy, transport = relay) {
+  return {name: 'karen', description: 'Modo de cómputo del dueño: /karen auto, /karen gpu o /karen cpu.',
+    acceptsArgs: true, requireAuth: true, async handler(ctx) {
+      if (!allowed(ctx, policy)) return {text: 'El modo de cómputo solo está disponible en el chat privado del propietario.'};
+      const mode = typeof ctx.args === 'string' ? ctx.args.trim().toLowerCase() : '';
+      if (!['auto', 'gpu', 'cpu'].includes(mode)) return {text: 'Usa /karen auto, /karen gpu o /karen cpu.'};
+      try {
+        ctx.assertOwnerCurrent?.();
+        const result = await transport({compute_mode: mode});
+        ctx.assertOwnerCurrent?.();
+        if (result?.ok !== true || result.mode !== mode) throw new Error('Mode was not saved');
+        const target = mode === 'gpu' ? 'Ollama RTX del PC cuando invoques a Karen' :
+          mode === 'cpu' ? 'CPU de CT101, sin usar la GPU del PC' : 'ruta automática actual';
+        return {text: 'Modo de cómputo guardado: ' + mode + ' (' + target + ').'};
+      } catch { return {text: 'No pude confirmar el cambio de modo de cómputo.'}; }
+    }};
+}
+
 export default {id: 'karen-resident-relay', name: 'Karen Resident Relay', register(api) {
   const policy = JSON.parse(readFileSync(ownerPolicy, 'utf8'));
+  api.registerCommand(computeModeCommand(policy));
   for (const agent of Object.keys(names)) api.registerCommand(command(agent, policy));
+  api.registerCommand({name: 'equipo', description: 'Solicita un proyecto: /equipo <tema>.',
+    acceptsArgs: true, requireAuth: true, async handler(ctx) {
+      if (!allowed(ctx, policy)) return {text: 'Disponible solo en el chat privado del propietario.'};
+      const text = typeof ctx.args === 'string' ? ctx.args.trim() : '';
+      if (!text || [...text].length > 800) return {text: 'Usa /equipo seguido de la solicitud (máx. 800 caracteres).'};
+      try {
+        ctx.assertOwnerCurrent?.();
+        const result = await relay({project_text: text});
+        ctx.assertOwnerCurrent?.();
+        if (!result?.ok) throw new Error('Core unavailable');
+        return {text: result.answer + (result.project ? '\nProyecto: ' + result.project : '')};
+      } catch { return {text: 'No pude enviar la solicitud al Core.'}; }
+    }});
 }};

@@ -2,6 +2,7 @@ import importlib.util
 import io
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock
 import uuid
@@ -12,6 +13,15 @@ broker = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(broker)
 
 class ResidentRelayTest(unittest.TestCase):
+    def test_compute_mode_persists_closed_set_without_dispatch(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'compute-mode.json'
+            for mode in ('gpu', 'cpu', 'auto'):
+                self.assertEqual(broker.set_compute_mode(mode, path), {'ok': True, 'mode': mode})
+                self.assertEqual(json.loads(path.read_text(encoding='utf-8')), {'mode': mode})
+            with self.assertRaises(ValueError):
+                broker.set_compute_mode('force', path)
+
     def test_schema_denies_other_agent_and_fields(self):
         for request in ([], {"agent":"karen","text":"ok"}, {"agent":"aqua","text":" "},
                         {"agent":"rebecca","text":"x"*1201}, {"agent":"aqua","text":"ok","history":[]}):

@@ -1,0 +1,1 @@
+{"id":"karen-goals","name":"Karen Goals","description":"Record the owner's weekly goal progress from WhatsApp. No model involved.","activation":{"onStartup":true},"configSchema":{"type":"object","additionalProperties":false,"properties":{}}}

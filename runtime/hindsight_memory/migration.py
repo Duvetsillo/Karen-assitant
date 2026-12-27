@@ -171,11 +171,11 @@ class Transport:
             raise ValueError('Missing scoped importer credential')
         self.context = ssl.create_default_context(cafile=str(ca))
 
-    def request(self, path, body=None):
+    def request(self, path, body=None, method=None):
         if not path.startswith('/migration/obsidian/'):
             raise ValueError('Unregistered migration path')
         request = urllib.request.Request('https://192.168.100.115:19443' + path,
-            data=None if body is None else json.dumps(body, ensure_ascii=False).encode(),
+            data=None if body is None else json.dumps(body, ensure_ascii=False).encode(), method=method,
             headers={'Authorization': 'Bearer ' + self.key, 'Content-Type': 'application/json'})
         with urllib.request.urlopen(request, context=self.context, timeout=60) as response:
             raw = response.read(4 * 1024 * 1024 + 1)

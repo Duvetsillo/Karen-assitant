@@ -1,6 +1,7 @@
 """Authenticated conversation-only connection to the existing Karen Core."""
 import asyncio
 import json
+import ssl
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -10,9 +11,11 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 
 class KarenClient:
-    def __init__(self, session, url, key, owns_session=False):
+    def __init__(self, session, url, key, owns_session=False, users=()):
         self.session, self.url, self._key = session, url.rstrip('/'), key
         self.owns_session = owns_session
+        # Only these Home Assistant users may talk to Karen; empty means nobody.
+        self.users = frozenset(users)
 
     async def close(self):
         if self.owns_session:
@@ -28,7 +31,7 @@ class KarenClient:
                 **payload, headers=headers,
                 timeout=aiohttp.ClientTimeout(total=120, sock_connect=5), allow_redirects=False) as response:
                 if response.status != 200:
-                    raise HomeAssistantError('Karen no confirmó la solicitud. Comprueba el PC y su conexión.')
+                    raise HomeAssistantError('Karen está ocupada con otra respuesta. Prueba en un momento.' if response.status == 429 else 'Karen no pudo responder ahora.')
                 if audio:
                     result = await response.read()
                     if not result.startswith(b'RIFF'):
@@ -39,7 +42,7 @@ class KarenClient:
                     raise HomeAssistantError('Karen devolvió una respuesta incompatible.')
                 return result
         except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
-            raise HomeAssistantError('No se pudo conectar con Karen local.') from None
+            raise HomeAssistantError('No se pudo conectar con Karen.') from None
 
 
 async def async_client(hass):
@@ -56,7 +59,19 @@ async def async_client(hass):
             raise ValueError()
     except (OSError, KeyError, TypeError, ValueError):
         raise HomeAssistantError('Falta la conexión privada de Karen o su configuración no es válida.') from None
+    users = config.get('users') or []
+    if config.get('transport') == 'pinned-tls':
+        # Self-signed certificate of Karen's own server: only that exact one is trusted.
+        def context():
+            pinned = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+            pinned.load_verify_locations(cafile=hass.config.path('.storage', 'karen-casa.pem'))
+            return pinned
+        try:
+            pinned = await hass.async_add_executor_job(context)
+        except (OSError, ssl.SSLError):
+            raise HomeAssistantError('Falta el certificado de Karen.') from None
+        return KarenClient(aiohttp.ClientSession(connector=aiohttp.TCPConnector(ssl=pinned)), url, key, owns_session=True, users=users)
     if config.get('transport') == 'ssh-unix':
         connector = aiohttp.UnixConnector(path=hass.config.path('.storage', 'karen-core.sock'))
-        return KarenClient(aiohttp.ClientSession(connector=connector), url, key, owns_session=True)
-    return KarenClient(async_get_clientsession(hass), url, key)
+        return KarenClient(aiohttp.ClientSession(connector=connector), url, key, owns_session=True, users=users)
+    return KarenClient(async_get_clientsession(hass), url, key, users=users)

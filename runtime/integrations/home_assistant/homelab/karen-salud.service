@@ -1,0 +1,8 @@
+[Unit]
+Description=Salud del servidor de Karen para Home Assistant
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -B /usr/local/libexec/salud_servidor.py --avisar
+TimeoutStartSec=40

@@ -1,0 +1,13 @@
+#!/usr/bin/python3 -I
+"""Forced SSH command: prints the last GPS report of one phone and nothing else. Read-only; ignores its arguments."""
+import json
+import sqlite3
+
+c = json.load(open('/etc/karen-ubicacion.json'))
+db = sqlite3.connect('file:' + c['db'] + '?mode=ro', uri=True, timeout=5)
+attrs = db.execute('SELECT a.shared_attrs FROM states s JOIN states_meta m USING(metadata_id) JOIN state_attributes a USING(attributes_id) '
+                   'WHERE m.entity_id=? ORDER BY s.last_updated_ts DESC LIMIT 20', (c['tracker'],))
+point = next(p for p in (json.loads(row[0]) for row in attrs) if 'latitude' in p)
+# HA restores old coordinates after a restart; only the phone's own report time counts.
+at = json.load(open(c['reports']))['data'][c['entry']]
+print(json.dumps({'at': at, 'lat': point['latitude'], 'lon': point['longitude'], 'acc': point.get('gps_accuracy', 9999)}))
