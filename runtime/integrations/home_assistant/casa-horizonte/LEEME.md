@@ -10,6 +10,10 @@ Interfaz propia de Home Assistant, en `/casa-horizonte`. Sin dependencias.
 - **Lavadora:** aparece sola en Balcón cuando existe la integración `midea`.
 - **Nevera:** no se puede apagar desde aquí, a propósito.
 
-## Estética actual (26 dic 2026)
+## Estética actual (27 dic 2026)
 
-Sustituye al cielo claro, que cansaba la vista. Siempre oscura: foto de bosque de día (`dia.webp`) y de lago de noche (`noche.webp`), fundidas según la altura del sol. Ámbar para lo encendido, azul para agua y memoria, verde para lo que va bien. Los controles son fichas con icono. La lavadora solo muestra tiempo restante si está lavando: parada, Midea da una hora sin sentido.
+Fondo casi negro y tarjetas en cuadrícula, inspirado en capturas que eligió el dueño. Las fotos de bosque y lago quedan solo en la portada, fundidas según la altura del sol. Color con sentido: lo encendido se llena de color, verde va bien, ámbar avisa.
+
+- **Lo suyo:** su PC es un tacómetro (aguja, gráfica; luces de cambio, procesador) con botón de arranque si está apagada, y Karen deja una frase en la portada según la hora y lo que pasa.
+- **Ventanas:** cada aparato enseña sus últimas 24 horas; cada máquina, sus discos y servicios.
+- **Sin inventar:** lo que no llega se dice («Sin conexión»), no se rellena. Nada de datos personales aquí: `/local/` se sirve sin iniciar sesión.

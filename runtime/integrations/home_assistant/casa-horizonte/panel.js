@@ -1,6 +1,6 @@
 // Casa · Horizonte. Interfaz propia para Home Assistant, sin dependencias.
-// Un paisaje que sigue al sol: el bosque de día, el lago de noche. Siempre oscuro y con color,
-// para no cansar la vista. Lo encendido se ilumina en ámbar.
+// Tarjetas oscuras en cuadrícula, métricas de color y ventanas de detalle.
+// Color con sentido: lo encendido se llena de color, verde va bien, ámbar avisa. Solo datos reales.
 const LUZ = 'switch.luz_habitacion_interruptor_1';
 const ABANICO = 'switch.smart_switch_6231';
 const YO = /^person\.(?!mami$)/;
@@ -8,8 +8,7 @@ const NEVERA = 'switch.smart_switch_d557';
 const CAMARA = 'camera.blink_proxy_living_room';
 const MOVIMIENTO = 'switch.blink_proxy_living_room_motion_detection';
 const CLIMA = 'weather.forecast_casa';
-const VISTAS = [['casa', 'Casa'], ['sala', 'Sala'], ['balcon', 'Balcón'], ['familia', 'Familia'], ['sistema', 'Sistema'], ['karen', 'Karen']];
-const INICIO = 5; // la línea va de 5 a. m. a 5 a. m.
+const VISTAS = [['casa', 'Inicio'], ['sala', 'Sala'], ['balcon', 'Balcón'], ['familia', 'Familia'], ['sistema', 'Sistema'], ['karen', 'Karen']];
 
 const el = (tag, cls, ...hijos) => {
   const n = document.createElement(tag);
@@ -22,131 +21,122 @@ const dia = (d) => new Date(d).toDateString();
 const vivo = (e) => e && !['unavailable', 'unknown'].includes(e.state);
 const poner = (n, t) => { if (n.textContent !== t) n.textContent = t; };
 const ver = (n, si) => { n.style.display = si ? '' : 'none'; };
-const enLinea = (d) => { const x = new Date(d); return (((x.getHours() + x.getMinutes() / 60 - INICIO + 24) % 24) / 24) * 100; };
 
-// Cuánta noche hay según la altura del sol, y el tinte cálido de cuando está bajo.
+// Cuánta noche hay según la altura del sol: funde las dos fotos de la portada.
 const noche = (alt) => Math.min(1, Math.max(0, (3 - alt) / 10));
-const calido = (alt) => Math.max(0, 1 - Math.abs(alt - 3) / 16);
 const icono = (n) => { const i = document.createElement('ha-icon'); i.setAttribute('icon', `mdi:${n}`); i.setAttribute('aria-hidden', 'true'); return i; };
 const ICONOS = { casa: 'home-variant', sala: 'sofa', balcon: 'washing-machine', familia: 'map-marker', sistema: 'server', karen: 'creation' };
 
+const deg = (a, b) => `linear-gradient(150deg,${a},${b})`;
+const TONOS = { coral: deg('#CB4B36', '#9E2B48'), verde: deg('#17805A', '#0D5C4A'), azul: deg('#3A6FDC', '#3147B4'), turquesa: deg('#157E8C', '#14566F'), violeta: deg('#7355E0', '#5033AE'), rosa: deg('#C23E78', '#84286F'), ambar: deg('#AD6A0C', '#8A4310') };
+const CIELOS = { 'clear-night': 'weather-night', cloudy: 'weather-cloudy', fog: 'weather-fog', lightning: 'weather-lightning', 'lightning-rainy': 'weather-lightning-rainy', partlycloudy: 'weather-partly-cloudy', pouring: 'weather-pouring', rainy: 'weather-rainy', sunny: 'weather-sunny', windy: 'weather-windy' };
+const DIBUJOS = { datacenter: 'server', casa: 'server-network', karen: 'creation', pc: 'desktop-tower-monitor' };
+const tiempo = (h) => (h == null ? '—' : h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : h < 48 ? `${Math.round(h)} h` : `${Math.round(h / 24)} días`);
+
 const CSS = `
-:host{display:block;--f:#101D1D;--t:#F5F2E9;--s:#C6CFC8;--r:rgba(226,238,228,.13);--sol:#FFB938;--agua:#7ACBE3;--bien:#8FD6A0;--mal:#FFA48C;
- --v:rgba(14,28,29,.64);--v2:rgba(190,220,205,.13);--canto:rgba(214,236,222,.15);--sombra:0 16px 40px -20px rgba(0,0,0,.6);
- color:var(--t);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Variable Display","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.011em;color-scheme:dark}
+:host{display:block;--f:#07090D;--c1:#12151D;--c2:#1B202B;--c3:#262C3A;--t:#F2F4F8;--s:#A7AFBE;--r:rgba(200,212,240,.1);--ac:#939EFF;--act:#0C0F22;--sol:#FFB84D;--bien:#72DDA0;--mal:#FF9C80;--cian:#74CDEE;
+ color:var(--t);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Variable Display","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.011em;color-scheme:dark;font-size:16px}
 *{box-sizing:border-box}
 button{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;padding:0;margin:0;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-button:focus-visible,input:focus-visible{outline:2px solid var(--t);outline-offset:4px;border-radius:6px}
-.app{position:relative;overflow-x:clip;min-height:100vh;min-height:100dvh;background:var(--f)}
-.cielo{position:sticky;top:0;height:100vh;height:100lvh;margin-bottom:-100vh;margin-bottom:-100lvh;overflow:hidden;pointer-events:none;background:var(--f)}
-.cielo i{position:absolute;inset:0;background:url(/local/casa/dia.webp) 62% 50%/cover}
-.cielo i+i{background-image:url(/local/casa/noche.webp);opacity:var(--noche,0);transition:opacity 2s}
-.cielo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,18,22,.56),rgba(8,20,21,.5) 45%,rgba(8,20,20,.7)),rgba(150,70,20,calc(var(--calido,0)*.2))}
-section,nav,.escribe,.boton{background:var(--v);border:1px solid var(--canto);box-shadow:var(--sombra);-webkit-backdrop-filter:blur(22px) saturate(1.35);backdrop-filter:blur(22px) saturate(1.35)}
-section{border-radius:28px;padding:20px 20px 22px;margin-top:16px}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){section,nav,.escribe,.boton{background:var(--f)}}
-@media(prefers-reduced-transparency:reduce){section,nav,.escribe,.boton{background:var(--f)}}
-.capa{position:relative;max-width:1120px;margin:0 auto;padding:env(safe-area-inset-top) 16px calc(112px + env(safe-area-inset-bottom))}
-.barra,.frase,.dia,h1{margin-left:8px;margin-right:8px}
-.barra{display:flex;align-items:center;justify-content:space-between;height:68px;font-size:16px;font-variant-numeric:tabular-nums}
-.menu{width:44px;height:44px;margin-left:-11px;display:grid;place-items:center}
-.menu i{display:block;width:20px;height:8px;border:solid var(--t);border-width:1.5px 0}
-.temp{min-height:44px;color:var(--s)}
-.frase,.dia,h1,.barra,.leyenda,.astro{text-shadow:0 1px 14px rgba(4,14,16,.55)}
-.frase{margin-top:28px;margin-bottom:0;font-size:31px;line-height:1.2;font-weight:500;letter-spacing:-.028em;text-wrap:pretty;max-width:19em}
-.frase span{color:#DDE3DB}
-.dia{position:relative;height:148px;margin-top:20px;font-variant-numeric:tabular-nums}
-.dia .eje,.dia .ido{position:absolute;top:74px;height:2px;border-radius:1px}
-.dia .eje{left:calc(var(--p) + 19px);right:0;background:var(--t);opacity:.28}
-.dia .ido{left:0;width:max(0px,calc(var(--p) - 19px));background:linear-gradient(90deg,rgba(255,185,56,.25),var(--sol))}
-.dia .agua{position:absolute;top:72px;height:5px;background:var(--agua);border-radius:3px}
-.dia .cita{position:absolute;top:62px;width:1.5px;height:12px;background:var(--t)}
-.dia .sol{position:absolute;top:75px;left:var(--p);width:26px;height:26px;border-radius:50%;background:var(--sol);transform:translate(-50%,-50%)}
-.dia .ahora{position:absolute;top:18px;left:clamp(0px,calc(var(--p) - 34px),calc(100% - 74px));font-size:26px;font-weight:500;letter-spacing:-.03em;white-space:nowrap}
-.dia .marca{position:absolute;top:98px;transform:translateX(-50%);font-size:13px;line-height:1.45;text-align:center;color:var(--s);white-space:nowrap}
-.dia .marca b{display:block;font-weight:500;font-size:15px;color:var(--t)}
-.dia .marca.extra{display:none}
-h1{margin-top:28px;margin-bottom:26px;font-size:40px;line-height:1.1;font-weight:500;letter-spacing:-.035em}
-h2{margin:0 0 6px;font-size:18px;font-weight:600;letter-spacing:-.018em}
-section *~h2{margin-top:30px}
-.fila:last-child{border-bottom:0}
-.fila{display:flex;align-items:center;gap:18px;width:100%;min-height:64px;padding:12px 0;border-bottom:1px solid var(--r);font-size:17px;line-height:1.35}
-.fila .crece{flex:1;min-width:0;overflow-wrap:anywhere}
-.fila small{display:block;font-size:14px;color:var(--s)}
-.fila .dato{color:var(--s);font-variant-numeric:tabular-nums;text-align:right}
-.fila .dato.mal{color:var(--mal)}
-.fila .cuando{flex:none;width:76px;color:var(--s);font-size:15px}
-.botones{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
-.boton{display:flex;flex-direction:column;justify-content:space-between;min-height:124px;padding:16px;border-radius:24px;transition:background .3s,color .3s,border-color .3s,transform .25s}
-.boton:active{transform:scale(.97)}
-.boton ha-icon{--mdc-icon-size:28px;width:28px;height:28px;color:var(--s)}
-.boton strong{display:block;font-size:18px;font-weight:600;letter-spacing:-.02em}
-.boton small{display:block;font-size:14px;color:var(--s)}
-:is(.boton[aria-pressed=true],.boton.viva){background:var(--sol);border-color:transparent;color:#1E1503;box-shadow:0 18px 44px -20px rgba(255,185,56,.75);-webkit-backdrop-filter:none;backdrop-filter:none}
-:is(.boton[aria-pressed=true],.boton.viva) :is(ha-icon,small){color:#3E2C05}
-.boton.gira[aria-pressed=true] ha-icon{animation:gira 2.6s linear infinite}
-.boton.fijo:not(.viva) ha-icon{color:var(--bien)}.boton.fijo.mal ha-icon,.boton.fijo.mal small{color:var(--mal)}
-.boton.espera ha-icon{animation:late .7s ease-in-out infinite alternate}
-@keyframes late{to{transform:scale(.72)}}
-.acciones{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
-.accion{min-height:46px;padding:0 20px;border:1px solid var(--canto);background:var(--v2);border-radius:23px;font-size:15px;transition:background .2s,color .2s,border-color .2s}
-.accion:active,.accion.hecho{background:var(--sol);border-color:var(--sol);color:#1E1503}
-.nota{margin:22px 0 0;font-size:15px;line-height:1.5;color:var(--s);max-width:34em}
-.cifras{display:grid;grid-template-columns:1fr 1fr;gap:28px;padding:10px 0 20px;border-bottom:1px solid var(--r)}
-.cifras b,.grande{display:block;font-size:46px;line-height:1.1;font-weight:500;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
-.cifras small{font-size:14px;color:var(--s)}
-.cifras svg{display:block;width:100%;height:34px;margin-top:12px;overflow:visible}
-.cifras path{fill:none;stroke:var(--agua);stroke-width:1.8;stroke-linejoin:round;vector-effect:non-scaling-stroke}
-.avance{height:1.5px;background:var(--r);margin-top:9px}
-.avance i{display:block;height:3px;transform:translateY(-1px);background:var(--agua);border-radius:2px;transition:width .6s}
-.avance i.alto{background:var(--mal)}
-.camara{display:block;position:relative;width:100%;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:var(--r);margin-top:12px}
-.camara img{width:100%;height:100%;object-fit:cover;display:block}
-.charla{display:flex;flex-direction:column;align-items:flex-start;gap:12px;max-width:660px;font-size:17.5px;line-height:1.45}
-.charla div{white-space:pre-wrap;overflow-wrap:anywhere;max-width:88%;padding:12px 17px;border-radius:22px 22px 22px 7px;background:var(--v);border:1px solid var(--canto);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
-.charla .yo{align-self:flex-end;border-radius:22px 22px 7px 22px;background:var(--sol);border-color:transparent;color:#1E1503}
-.charla .guia{background:none;border:0;padding:0 8px;color:var(--s);-webkit-backdrop-filter:none;backdrop-filter:none}
-.charla .mal{color:var(--mal)}
-.escribe{display:flex;align-items:center;gap:14px;max-width:660px;margin-top:20px;border-radius:30px;padding:0 20px}
-.escribe{scroll-margin-bottom:104px}
-.escribe:focus-within{border-color:var(--sol)}
-.escribe input{flex:1;min-width:0;height:56px;border:0;border-radius:0;background:none;color:var(--t);font:inherit;font-size:20px;letter-spacing:inherit;padding:0;outline:0}
-.escribe input::placeholder{color:var(--s);opacity:1}
-.enviar{min-height:44px;font-size:16px;font-weight:600;color:var(--sol)}
-nav{position:fixed;z-index:5;inset:auto 12px calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;padding:0 6px;border-radius:29px}
-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;flex:1;min-width:0;height:62px;padding:0;font-size:12px;color:var(--s);transition:color .2s}
-nav ha-icon{--mdc-icon-size:22px;width:22px;height:22px}
-nav button[aria-current=page]{color:var(--sol);font-weight:600}
-.astros{display:grid;grid-template-columns:1fr 1fr;gap:6px 4px;margin:26px 0 18px}
-.astro{display:block;text-align:center;padding:8px 2px 14px;border-radius:28px;border:1px solid transparent;transition:background .25s,border-color .25s}
-.astro[aria-pressed=true]{background:var(--v);border-color:var(--canto)}
-.astro strong{display:block;font-size:19px;font-weight:500;letter-spacing:-.02em}.astro small{display:block;font-size:14px;color:var(--s)}
-.orbe{position:relative;display:block;width:min(100%,210px);aspect-ratio:1;margin:0 auto 4px}
-.orbe svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.orbe .orbita{animation:gira 150s linear infinite;will-change:transform}.orbe .orbita.dos-{animation-duration:220s;animation-direction:reverse}
-@keyframes gira{to{transform:rotate(360deg)}}
-.orbita circle{fill:none;stroke:var(--t);stroke-opacity:.2;stroke-width:1}.orbita .luna{fill:var(--bien);stroke:none}.orbita .luna.no{fill:none;stroke-opacity:.55;stroke-width:1.3}
-.anillo circle{fill:none;stroke-width:6;stroke:var(--t);stroke-opacity:.14}.anillo .lleno{stroke:var(--sol);stroke-opacity:1;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dasharray .9s ease-out}.anillo .lleno.b{stroke:var(--agua)}.anillo .lleno.alto{stroke:var(--mal);stroke-opacity:1}
-.centro{position:absolute;inset:27.5%;border-radius:50%;display:grid;place-content:center;background:var(--v2);border:1px solid var(--canto);font-size:clamp(20px,6vw,29px);line-height:1;font-weight:500;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.astro.off .orbe{opacity:.55}.astro.off .centro{font-size:14px;letter-spacing:0;font-weight:400}
-.leyenda{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin:0 0 20px;font-size:14px;color:var(--s)}.leyenda i{display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:50%;background:var(--sol)}.leyenda .r i{background:var(--agua)}.leyenda .v i{background:var(--bien)}
-.fichas{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.ficha{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:0 13px 0 11px;border-radius:17px;background:var(--v2);font-size:14.5px}
-.ficha i{width:8px;height:8px;border-radius:50%;background:var(--bien)}.ficha.no{color:var(--s);background:none}.ficha.no i{background:none;border:1.5px solid var(--s)}
-.fichas+h2{margin-top:22px}
-.accion.encender{background:var(--sol);border-color:var(--sol);color:#0F171B;font-weight:600}.accion:disabled{opacity:.75;cursor:default}
-.mapa{display:block;height:340px;border-radius:18px;overflow:hidden;margin-top:12px;isolation:isolate}.mapa>*{display:block;height:100%}
-@media(min-width:760px){
- .astros{grid-template-columns:repeat(4,1fr);gap:12px;margin-top:34px}.centro{font-size:34px}.astro strong{font-size:22px}.mapa{height:460px}
- .capa{padding-left:40px;padding-right:40px;padding-bottom:64px}
- nav{position:absolute;inset:calc(10px + env(safe-area-inset-top)) 0 auto;gap:2px;height:48px;width:max-content;margin:0 auto;padding:0 8px;border-radius:24px}
- nav button{flex:none;flex-direction:row;gap:7px;height:46px;padding:0 12px;font-size:15px}nav ha-icon{--mdc-icon-size:19px;width:19px;height:19px}
- .botones{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin:10px 0 24px}.boton{min-height:148px;padding:20px}.boton strong{font-size:20px}
- section{padding:26px 28px 28px;margin-top:0}
- .frase{font-size:44px;line-height:1.14;margin-top:44px}.dia{height:172px;margin-top:36px}
- .dia .ahora{font-size:34px;top:8px;left:clamp(0px,calc(var(--p) - 42px),calc(100% - 92px))}.dia .marca.extra{display:block}
- .dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}h1{font-size:56px;margin-top:44px;margin-bottom:34px}.cifras b,.grande{font-size:60px}
-}
-@media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
+:is(button,input):focus-visible{outline:2px solid var(--ac);outline-offset:3px}
+ha-icon{flex:none;--mdc-icon-size:22px;width:22px;height:22px;display:inline-flex}
+small{font-size:13.5px;color:var(--s)}
+h1,h2,p{margin:0}h2{font-size:18px;font-weight:600;letter-spacing:-.018em}
+.app{min-height:100vh;min-height:100dvh;background:radial-gradient(900px 500px at 75% -120px,#141A2B,transparent),var(--f)}
+.capa{container-type:inline-size;position:relative;max-width:1320px;margin:0 auto;padding:env(safe-area-inset-top) 14px calc(104px + env(safe-area-inset-bottom))}
+.barra{display:flex;align-items:center;justify-content:space-between;height:64px}
+.redondo{display:grid;place-items:center;width:46px;height:46px;border-radius:16px;background:var(--c1);border:1px solid var(--r)}
+nav{position:fixed;z-index:5;inset:auto 10px calc(10px + env(safe-area-inset-bottom));display:flex;padding:6px;border-radius:26px;background:rgba(18,21,29,.92);border:1px solid var(--r);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+nav button{display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:52px;border-radius:20px;font-size:11.5px;font-weight:500;color:var(--s);transition:background .2s,color .2s}
+nav button[aria-current=page]{background:var(--ac);color:var(--act)}
+.reja{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+.pila{display:grid;gap:14px;min-width:0}
+.tarjeta{position:relative;min-width:0;padding:20px;border-radius:28px;background:var(--c1);border:1px solid var(--r)}
+.cab{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.cab>small{text-align:right}
+.tit{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.tit h1{font-size:26px;line-height:1.15;font-weight:600;letter-spacing:-.028em}.tit small{display:block}
+.ico{display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:18px;background:#272D4A;color:#B9C1FF}
+.sub{margin:22px 0 10px;font-size:14px;color:var(--s);font-weight:400}
+.portada{overflow:hidden;min-height:330px;padding:24px;display:flex;flex-direction:column;justify-content:space-between;gap:24px;isolation:isolate}
+.portada>i{position:absolute;z-index:-1;inset:0;background:url(/local/casa/dia.webp) 60% 45%/cover}
+.portada>i+i{background-image:url(/local/casa/noche.webp);opacity:var(--noche,0)}
+.portada::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,rgba(6,9,14,.72),rgba(6,9,14,.3) 70%),linear-gradient(0deg,rgba(6,9,14,.7),transparent 55%)}
+.portada h1{margin:4px 0 8px;font-size:38px;line-height:1.08;font-weight:600;letter-spacing:-.035em}
+.portada p{max-width:30em;font-size:17px;line-height:1.45;text-wrap:pretty}.portada small{font-size:15px;color:#E3E7EE}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:10px;padding:8px 15px 8px 9px;border-radius:19px;background:rgba(12,15,22,.62);border:1px solid rgba(220,230,255,.16);font-size:15px;font-weight:600;line-height:1.25}
+.chip ha-icon{--mdc-icon-size:18px;width:34px;height:34px;align-items:center;justify-content:center;border-radius:50%;background:rgba(220,230,255,.13)}.chip small{display:block;font-size:12.5px;font-weight:400}
+.clima{display:block;width:100%;background:linear-gradient(145deg,#33507F,#1D2A48 75%)}
+.clima .cab{margin:0;align-items:flex-start}.clima b{display:block;font-size:46px;line-height:1.1;font-weight:600;letter-spacing:-.04em}.clima small{color:#CDD7EA}.clima ha-icon{--mdc-icon-size:48px;width:48px;height:48px}.clima .cab small{font-size:13px;line-height:1.35;display:block}
+.horas{display:flex;justify-content:space-between;margin-top:16px;text-align:center;font-weight:600;font-size:15px}.horas small{display:block;font-weight:400;font-size:12.5px}
+.modos{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
+.modo{display:flex;align-items:center;gap:10px;min-height:58px;padding:8px 12px;border-radius:19px;background:var(--c2);font-weight:600;font-size:15px;transition:background .2s,color .2s}
+.modo ha-icon{color:#B9C1FF}.modo:active,.modo.hecho{background:var(--ac);color:var(--act)}.modo.hecho ha-icon{color:inherit}
+.aparatos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.aparato{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-height:142px;padding:14px;border-radius:22px;background:var(--c2);overflow:hidden;isolation:isolate}
+.aparato::before{content:"";position:absolute;z-index:-1;inset:0;background:var(--g);opacity:0;transition:opacity .35s}
+.aparato.on::before{opacity:1}
+.aparato .abre{position:absolute;inset:0;border-radius:22px}.aparato .abre:focus-visible{outline-offset:-3px}
+.aparato .arriba{display:flex;justify-content:space-between;align-items:center;min-height:42px}
+.aparato .bola{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:rgba(220,230,255,.09)}.aparato.on .bola{background:rgba(255,255,255,.2)}
+.aparato strong{display:block;font-size:16.5px;font-weight:600}.aparato.on small{color:#fff}
+.aparato.fuera{opacity:.62}.aparato.on.gira .bola ha-icon{animation:gira 2.6s linear infinite}
+.llave{position:relative;z-index:1;width:64px;height:48px;margin:-3px -6px -3px 0;display:grid;place-items:center}
+.llave i{position:relative;width:48px;height:28px;border-radius:14px;background:#343B4C;transition:background .25s}
+.llave i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .25s,background .25s}
+.llave[aria-checked=true] i{background:#10142A}.llave[aria-checked=true] i::after{transform:translateX(20px);background:var(--ac)}.llave.espera i::after{animation:late .6s infinite alternate}
+@keyframes late{to{opacity:.35}}@keyframes gira{to{transform:rotate(360deg)}}
+.medidas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.medida{container-type:inline-size;position:relative;min-height:102px;padding:13px 14px;border-radius:20px;background:var(--g,var(--c2));color:#fff;overflow:hidden}
+.medida small{display:block;color:inherit;font-size:13.5px;max-width:calc(100% - 46px)}.medida small:last-of-type{max-width:none}.medida b{display:block;margin:3px 0 5px;font-size:23px;line-height:1.15;font-weight:600;letter-spacing:-.025em}
+.medida svg,.medida ha-icon{position:absolute;right:12px;top:12px;width:44px;height:44px}.medida ha-icon{--mdc-icon-size:28px;align-items:center;justify-content:center}
+.medida line{stroke:#fff;stroke-width:3;stroke-linecap:round;opacity:.3}.medida line.si{opacity:1}
+.tablero{position:relative;max-width:330px;margin:0 auto}.tablero svg{display:block;width:100%;overflow:visible}
+.tablero .marca{stroke:#8D96A8;stroke-width:2;stroke-linecap:round}.tablero .marca.gorda{stroke:var(--t);stroke-width:3.5}.tablero .marca.roja{stroke:#FF5A4A}
+.tablero .num{fill:#C6CDDA;font-size:13px;font-weight:600;text-anchor:middle;dominant-baseline:central}.tablero .num.roja{fill:#FF8374}
+.tablero .arco{fill:none;stroke:#FF5A4A;stroke-width:4;opacity:.75}.tablero .aguja{transform-origin:120px 120px;transition:transform 1.1s cubic-bezier(.3,1.35,.5,1)}.tablero .aguja path{fill:#FF5A4A}
+.tablero .lectura{position:absolute;left:0;right:0;bottom:3%;text-align:center}.lectura b{display:block;font-size:34px;line-height:1.05;font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.leds{display:flex;justify-content:center;gap:6px;margin-bottom:10px}.leds i{width:15px;height:8px;border-radius:4px;background:#272D3A;transition:background .3s}.leds i.si{background:var(--k);box-shadow:0 0 10px -1px var(--k)}
+.relojes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;text-align:center}.relojes div{padding:10px 4px;border-radius:16px;background:var(--c2)}.relojes b{display:block;font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}.relojes .mal b{color:var(--mal)}
+.arranque{display:grid;place-content:center;justify-items:center;gap:4px;width:148px;height:148px;margin:18px auto;border-radius:50%;background:radial-gradient(circle at 50% 35%,#3A1518,#1A0B0E);border:3px solid #FF5A4A;box-shadow:0 0 0 7px #1B202B,0 0 34px -6px #FF5A4A;font-size:14px;font-weight:700;text-align:center;line-height:1.2}
+.arranque ha-icon{color:#FF8374;--mdc-icon-size:30px;width:30px;height:30px}.arranque:active{transform:scale(.96)}.arranque:disabled{animation:late .8s infinite alternate}
+.dice{display:flex;align-items:flex-start;gap:9px;margin-top:12px}.dice ha-icon{color:#C3C9FF;--mdc-icon-size:19px;width:19px;height:24px}
+@container(max-width:125px){.medida>:is(ha-icon,svg){display:none}.medida small{max-width:none}}
+.aviso{display:flex;align-items:center;gap:14px;padding:13px 15px;border-radius:20px;background:#1C3029;margin-bottom:14px;line-height:1.35;font-weight:600}
+.aviso ha-icon{width:42px;height:42px;align-items:center;justify-content:center;border-radius:50%;background:var(--bien);color:#08210F}.aviso small{display:block;font-weight:400;color:#C2CCC8}
+.aviso.ojo{background:#382B22}.aviso.ojo ha-icon{background:var(--sol);color:#2B1A02}.aviso.ojo small{color:#D8CABD}
+.maquina{display:block;width:100%;padding:16px;border-radius:22px;background:var(--c2)}.maquina+.maquina{margin-top:10px}
+.maquina .quien{display:flex;align-items:center;gap:13px;margin-bottom:10px}.maquina .ico{width:44px;height:44px;border-radius:15px}
+.maquina strong{display:block;font-size:16.5px;font-weight:600}.crece{flex:1;min-width:0;overflow-wrap:anywhere}
+.luzita{flex:none;width:10px;height:10px;border-radius:50%;background:var(--bien);box-shadow:0 0 0 4px rgba(114,221,160,.16)}.luzita.no{background:#7A8293;box-shadow:none}.luzita.ojo{background:var(--sol);box-shadow:0 0 0 4px rgba(255,184,77,.16)}
+.tira{display:grid;grid-template-columns:minmax(84px,auto) 1fr 46px;align-items:center;gap:12px;min-height:30px;font-size:14px;color:var(--s)}
+.tira.ancha{grid-template-columns:minmax(0,1.1fr) 1fr 46px;min-height:42px}.tira.ancha span small{display:block}
+.tira b{font-weight:600;text-align:right;color:var(--t);font-variant-numeric:tabular-nums}.tira.mal b{color:var(--mal)}
+.tira div{height:6px;border-radius:3px;background:rgba(200,212,240,.1);overflow:hidden}.tira i{display:block;height:100%;border-radius:3px;background:var(--k,var(--ac));transition:width .6s}.tira.mal i{background:var(--mal)}
+.fila{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:8px 0;font-size:15.5px;line-height:1.35}.fila+.fila{border-top:1px solid var(--r)}
+.fila small{display:block}.fila>ha-icon{color:#B9C1FF}.fila .dato{display:flex;align-items:center;gap:9px;color:var(--s);text-align:right;font-variant-numeric:tabular-nums}.fila .dato.mal{color:var(--mal)}.fila .cuando{color:var(--ac);font-weight:600}.fila .dato{flex:none;max-width:55%}
+.acciones{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+.accion{display:inline-flex;align-items:center;gap:9px;min-height:46px;padding:0 18px;border-radius:23px;background:var(--c2);font-size:15px;font-weight:600;transition:background .2s}
+.accion:active,.accion.hecho,.accion.fuerte{background:var(--ac);color:var(--act)}.accion:disabled{background:var(--c2);color:var(--s);cursor:default}
+.nota{font-size:15px;line-height:1.5;color:var(--s)}
+.fichas{display:flex;flex-wrap:wrap;gap:8px}.ficha{display:inline-flex;align-items:center;gap:9px;min-height:36px;padding:0 14px;border-radius:18px;background:var(--c2);font-size:14px}.ficha i{width:8px;height:8px;border-radius:50%;background:var(--bien)}.ficha.no{color:var(--s)}.ficha.no i{background:var(--mal)}
+.camara{display:block;position:relative;width:100%;aspect-ratio:16/9;border-radius:20px;overflow:hidden;background:var(--c2)}.camara img{width:100%;height:100%;object-fit:cover;display:block}.camara+.nota{margin-top:10px}
+.mapa{height:380px;border-radius:20px;overflow:hidden;isolation:isolate}.mapa>*{display:block;height:100%}
+.charla{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-height:180px;justify-content:flex-end;font-size:16.5px;line-height:1.45}
+.charla div{white-space:pre-wrap;overflow-wrap:anywhere;max-width:86%;padding:11px 16px;border-radius:21px 21px 21px 7px;background:var(--c2)}.charla .yo{align-self:flex-end;border-radius:21px 21px 7px 21px;background:var(--ac);color:var(--act)}.charla .mal{color:var(--mal)}.charla .guia{background:none;padding:0;color:var(--s)}
+.escribe{display:flex;align-items:center;gap:10px;margin-top:16px;padding:5px 5px 5px 20px;border-radius:28px;background:var(--c2);border:1px solid var(--r);scroll-margin-bottom:100px}.escribe:focus-within{border-color:var(--ac)}
+.escribe input{flex:1;min-width:0;height:46px;border:0;background:none;color:var(--t);font:inherit;font-size:17px;outline:0}.escribe input::placeholder{color:var(--s);opacity:1}
+.enviar{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--ac);color:var(--act)}
+dialog{width:min(460px,calc(100vw - 20px));max-height:min(860px,calc(100dvh - 40px));margin:auto;padding:20px;border:1px solid rgba(200,212,240,.16);border-radius:30px;background:var(--c1);color:var(--t);overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:rgba(3,4,8,.74)}dialog[open]{animation:sube .24s cubic-bezier(.2,.8,.2,1)}@keyframes sube{from{opacity:0;transform:translateY(18px)}}
+dialog .tit h1{font-size:21px}dialog .redondo{border-radius:50%;background:var(--c2);border:0}dialog .redondo.on{background:var(--ac);color:var(--act)}
+.dia24{position:relative;height:34px;border-radius:12px;background:var(--c2);overflow:hidden}.dia24 i{position:absolute;top:0;bottom:0;background:var(--ac)}.ejes{display:flex;justify-content:space-between;margin-top:6px}
+@container(min-width:620px){.aparatos{grid-template-columns:repeat(3,1fr)}.medidas.cuatro{grid-template-columns:repeat(4,1fr)}.portada h1{font-size:50px}.reja.dos{grid-template-columns:repeat(2,minmax(0,1fr))}.reja.dos>.ancho{grid-column:1/-1}.reja>.pila.par{grid-template-columns:1fr 1fr}.mapa{height:480px}}
+@container(min-width:840px){.reja{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}.reja.dos{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}.reja.dos>.ancho,.reja>.ancho{grid-column:span 2}.reja>.pila.par{grid-template-columns:1fr}.pila{gap:18px;align-content:start}.tarjeta{padding:22px}.reja>.pila>.crecer{height:100%}.lleno{display:flex;flex-direction:column}.lleno .aparatos{flex:1;grid-auto-rows:1fr}}
+@media(min-width:760px){.capa{padding-left:24px;padding-right:24px;padding-bottom:40px}
+ nav{position:absolute;inset:calc(8px + env(safe-area-inset-top)) 0 auto;width:max-content;margin:0 auto;padding:4px;border-radius:25px}nav button{flex:none;flex-direction:row;gap:0;height:40px;padding:0 16px;font-size:14.5px}nav ha-icon{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 `;
 
 class CasaHorizonte extends HTMLElement {
@@ -156,7 +146,7 @@ class CasaHorizonte extends HTMLElement {
   connectedCallback() {
     if (!this.shadowRoot) {
       this.attachShadow({ mode: 'open' });
-      this._charla = []; this._baja = []; this._sube = []; this._horas = []; this._agenda = null;
+      this._charla = []; this._horas = []; this._agenda = null;
       this._armar();
     }
     this._ocultarCabecera();
@@ -194,7 +184,7 @@ class CasaHorizonte extends HTMLElement {
   }
 
   _conectar() {
-    this._bajaClima = this._hass.connection.subscribeMessage((m) => { this._horas = m.forecast || []; this._pintarDia(); this._pintar(); },
+    this._bajaClima = this._hass.connection.subscribeMessage((m) => { this._horas = m.forecast || []; this._pintar(); },
       { type: 'weather/subscribe_forecast', forecast_type: 'hourly', entity_id: CLIMA });
     this._bajaClima.catch(() => {});
     this._cargarAgenda(); clearInterval(this._ticAgenda);
@@ -211,64 +201,103 @@ class CasaHorizonte extends HTMLElement {
 
   _armar() {
     const st = el('style'); st.textContent = CSS;
-    const menu = el('button', 'menu', el('i')); menu.setAttribute('aria-label', 'Abrir el menú de Home Assistant');
+    const menu = el('button', 'redondo', icono('menu')); menu.setAttribute('aria-label', 'Abrir el menú de Home Assistant');
     menu.onclick = () => this.dispatchEvent(new CustomEvent('hass-toggle-menu', { bubbles: true, composed: true }));
-    this._temp = el('button', 'temp'); this._temp.setAttribute('aria-label', 'Ver el tiempo'); this._temp.onclick = () => this._detalle(CLIMA);
-    this._cuerpo = el('main'); this._nav = el('nav'); this._nav.setAttribute('aria-label', 'Secciones');
+    const busca = el('button', 'redondo', icono('creation')); busca.setAttribute('aria-label', 'Hablar con Karen'); busca.onclick = () => this._ir('karen');
+    this._cuerpo = el('main'); this._nav = el('nav'); this._nav.setAttribute('aria-label', 'Secciones'); this._hojaEl = el('dialog');
+    this._hojaEl.onclick = (e) => { if (e.target === this._hojaEl) this._hojaEl.close(); }; this._hojaEl.onclose = () => { this._pintaHoja = []; };
     for (const [id, nombre] of VISTAS) { const b = el('button', '', icono(ICONOS[id]), nombre); b.dataset.id = id; b.onclick = () => this._ir(id); this._nav.append(b); }
-    this.shadowRoot.append(st, el('div', 'app', el('div', 'cielo', el('i'), el('i')), el('div', 'capa', el('div', 'barra', menu, this._temp), this._cuerpo), this._nav));
+    this.shadowRoot.append(st, el('div', 'app', el('div', 'capa', el('div', 'barra', menu, busca), this._cuerpo), this._nav), this._hojaEl);
     this._ir(location.hash.slice(1), true);
   }
 
   _ir(id, sinHistoria) {
     if (!VISTAS.some((v) => v[0] === id)) id = 'casa';
     if (!sinHistoria) history.replaceState(history.state, '', `#${id}`);
-    this._vista = id; this._pinta = []; this._dia = null; this._cajaAgenda = null;
+    this._vista = id; this._pinta = []; this._cajaAgenda = null; if (this._hojaEl.open) this._hojaEl.close();
     for (const b of this._nav.children) { if (b.dataset.id === id) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
     const v = el('div', 'vista'); this[`_v_${id}`](v); this._cuerpo.replaceChildren(v);
-    window.scrollTo(0, 0); this._pintarDia(); this._pintarAgenda(); this._pintar();
+    window.scrollTo(0, 0); this._pintarAgenda(); this._pintar();
   }
 
   _pintar() {
     if (!this._hass || !this._pinta) return;
-    const sol = this._e('sun.sun'); if (sol) this._pintarCielo(sol.attributes);
-    const c = this._e(CLIMA); if (vivo(c)) poner(this._temp, `${Math.round(c.attributes.temperature)}°`);
-    for (const f of this._pinta) { try { f(); } catch (e) { console.warn('casa-horizonte', e); } }
-  }
-
-  _pintarCielo({ elevation: alt = 30 }) {
-    this.style.setProperty('--noche', noche(alt).toFixed(2)); this.style.setProperty('--calido', calido(alt).toFixed(2));
+    const alt = this._e('sun.sun')?.attributes.elevation; if (alt != null) this.style.setProperty('--noche', noche(alt).toFixed(2));
+    for (const f of [...this._pinta, ...(this._pintaHoja || [])]) { try { f(); } catch (e) { console.warn('casa-horizonte', e); } }
   }
 
   // ---- Piezas ----
-  // Toda la ficha enciende o apaga; mantenerla pulsada abre los detalles.
-  _cosa(id, nombre, sitio, fin, dibujo) {
-    const st = el('small'); const b = el('button', `boton${dibujo === 'fan' ? ' gira' : ''}`, icono(dibujo), el('span', '', el('strong', '', nombre), st));
-    let pulso; let largo = false; const soltar = () => clearTimeout(pulso);
-    b.onpointerdown = () => { largo = false; pulso = setTimeout(() => { largo = true; this._detalle(id); }, 550); };
-    b.onpointerup = soltar; b.onpointerleave = soltar; b.onpointercancel = soltar; b.oncontextmenu = (e) => e.preventDefault();
-    b.onclick = async () => {
-      if (largo || b._ocupado) return;
-      const on = this._e(id)?.state === 'on'; b._ocupado = true; b.classList.add('espera'); poner(st, on ? 'Apagando…' : 'Encendiendo…');
-      try { await this._llamar(id, on ? 'turn_off' : 'turn_on'); } catch (_) { poner(st, 'No respondió'); await new Promise((r) => setTimeout(r, 1800)); }
-      b._ocupado = false; b.classList.remove('espera'); this._pintar();
-    };
-    this._pinta.push(() => { const e = this._e(id); ver(b, vivo(e)); if (!vivo(e) || b._ocupado) return;
-      b.setAttribute('aria-pressed', String(e.state === 'on')); poner(st, `${sitio}, ${e.state === 'on' ? 'encendid' : 'apagad'}${fin}`); });
+  _cab(titulo, der) { return el('div', 'cab', el('h2', '', titulo), der); }
+  _tit(ic, titulo, arriba, abajo, ...mas) { return el('div', 'tit', el('span', 'ico', icono(ic)), el('div', 'crece', arriba && el('small', '', arriba), el('h1', '', titulo), abajo), ...mas); }
+  _icono(n, nombre) { if (n.getAttribute('icon') !== `mdi:${nombre}`) n.setAttribute('icon', `mdi:${nombre}`); }
+
+  // Métrica de color. leer() devuelve { valor, pie, nivel (0-100), g } o nada si no hay dato.
+  _medida(nombre, leer, dibujo) {
+    const b = el('b'); const pie = el('small'); const ns = 'http://www.w3.org/2000/svg'; let marcas = [];
+    const caja = el('div', 'medida', el('small', '', nombre), b, pie);
+    if (dibujo) caja.append(icono(dibujo)); else {
+      const s = document.createElementNS(ns, 'svg'); s.setAttribute('viewBox', '0 0 60 60'); s.setAttribute('aria-hidden', 'true');
+      marcas = Array.from({ length: 19 }, (_, i) => { const a = ((135 + i * 15) * Math.PI) / 180; const l = document.createElementNS(ns, 'line'); for (const [k, r] of [['1', 19], ['2', 26]]) { l.setAttribute(`x${k}`, (30 + r * Math.cos(a)).toFixed(1)); l.setAttribute(`y${k}`, (30 + r * Math.sin(a)).toFixed(1)); } s.append(l); return l; });
+      caja.append(s);
+    }
+    this._pinta.push(() => { const r = leer(); ver(caja, r); if (!r) return; poner(b, r.valor); poner(pie, r.pie || ''); caja.style.setProperty('--g', r.g ? TONOS[r.g] : ''); marcas.forEach((l, i) => l.classList.toggle('si', i < Math.round(((r.nivel || 0) / 100) * 19))); });
+    return caja;
+  }
+
+  _tira(nombre, p, color, sub, tope = 90) {
+    const i = el('i'); i.style.width = `${Math.min(100, p || 0)}%`; if (color) i.style.setProperty('--k', color);
+    return el('div', `tira${sub != null ? ' ancha' : ''}${p >= tope ? ' mal' : ''}`, el('span', '', nombre, sub ? el('small', '', sub) : null), el('div', '', i), el('b', '', `${Math.round(p || 0)} %`));
+  }
+
+  _llave(id, nombre) {
+    const b = el('button', 'llave', el('i')); b.setAttribute('role', 'switch'); b.setAttribute('aria-label', nombre);
+    b.onclick = async () => { if (b._ocupado) return; b._ocupado = true; b.classList.add('espera'); try { await this._llamar(id, this._e(id)?.state === 'on' ? 'turn_off' : 'turn_on'); } catch (_) { b._fallo = Date.now(); } b._ocupado = false; b.classList.remove('espera'); this._pintar(); };
+    this._pinta.push(() => { const e = this._e(id); b.style.visibility = vivo(e) ? '' : 'hidden'; b.setAttribute('aria-checked', String(e?.state === 'on')); });
     return b;
   }
 
-  _fila(nombre, leer, alTocar) {
-    const sub = el('small'); const dato = el('span', 'dato'); const f = el(alTocar ? 'button' : 'div', 'fila', el('span', 'crece', nombre, sub), dato); if (alTocar) f.onclick = alTocar;
-    this._pinta.push(() => { const r = leer(); ver(f, r); if (!r) return; poner(dato, r.dato || ''); poner(sub, r.sub || ''); ver(sub, r.sub); dato.classList.toggle('mal', !!r.mal); });
+  // Ficha de aparato: el interruptor enciende; el resto abre los detalles.
+  _aparato(a) {
+    const bola = icono(a.icono); const st = el('small'); const abre = el('button', 'abre'); abre.setAttribute('aria-label', `Detalles de ${a.nombre}`); abre.onclick = a.abrir || (() => this._hojaAparato(a));
+    const llave = a.fijo ? null : this._llave(a.id, a.nombre); const c = el('div', `aparato${a.icono === 'fan' ? ' gira' : ''}`, abre, el('div', 'arriba', el('span', 'bola', bola), llave), el('div', '', el('strong', '', a.nombre), st)); c.style.setProperty('--g', TONOS[a.g]);
+    this._pinta.push(() => { const r = a.leer ? a.leer() : null; const e = this._e(a.id); const on = r ? r.on : e?.state === 'on'; const hay = r ? r.hay : vivo(e);
+      c.classList.toggle('on', !!(hay && on)); c.classList.toggle('fuera', !hay); poner(st, !hay ? (r?.texto || 'Sin conexión') : llave && Date.now() - (llave._fallo || 0) < 4000 ? 'No respondió' : r?.texto || `${on ? 'Encendid' : 'Apagad'}${a.fin || 'o'}, ${a.sitio}`); });
+    return c;
+  }
+
+  _fila(nombre, leer, alTocar, dibujo) {
+    const sub = el('small'); const luz = el('i', 'luzita'); const txt = el('span'); const dato = el('span', 'dato', txt, luz); const f = el(alTocar ? 'button' : 'div', 'fila', dibujo ? icono(dibujo) : null, el('span', 'crece', nombre, sub), dato); if (alTocar) f.onclick = alTocar;
+    this._pinta.push(() => { const r = leer(); ver(f, r); if (!r) return; poner(txt, r.dato || ''); poner(sub, r.sub || ''); ver(sub, r.sub); ver(luz, r.luz); luz.className = `luzita ${r.luz === 'si' ? '' : r.luz || ''}`; dato.classList.toggle('mal', !!r.mal); });
     return f;
   }
 
-  _accion(id, nombre, servicio) {
-    const b = el('button', 'accion', nombre);
-    b.onclick = async () => { let t = 'Hecho'; try { await this._llamar(id, servicio); b.classList.add('hecho'); } catch (_) { t = 'No respondió'; } poner(b, t); setTimeout(() => { b.classList.remove('hecho'); poner(b, nombre); }, 1500); };
+  _accion(id, nombre, servicio, dibujo, cls = 'accion') {
+    const t = el('span', '', nombre); const b = el('button', cls, dibujo ? icono(dibujo) : null, t);
+    b.onclick = async () => { let x = 'Hecho'; try { await this._llamar(id, servicio); b.classList.add('hecho'); } catch (_) { x = 'No respondió'; } poner(t, x); setTimeout(() => { b.classList.remove('hecho'); poner(t, nombre); }, 1500); };
     this._pinta.push(() => { const e = this._e(id); ver(b, e && e.state !== 'unavailable'); });
     return b;
+  }
+
+  // ---- Ventanas de detalle ----
+  _hoja(ic, titulo, sub, construir, extra) {
+    const antes = this._pinta; this._pinta = []; const cierra = el('button', 'redondo', icono('close')); cierra.setAttribute('aria-label', 'Cerrar'); cierra.onclick = () => this._hojaEl.close();
+    try { this._hojaEl.replaceChildren(this._tit(ic, titulo, sub, null, extra?.(), cierra), ...construir()); this._pintaHoja = this._pinta; } finally { this._pinta = antes; }
+    this._hojaEl.setAttribute('aria-label', titulo); this._pintar(); if (!this._hojaEl.open) this._hojaEl.showModal(); this._hojaEl.scrollTop = 0;
+  }
+
+  _hojaAparato(a) {
+    let tramos; const barra = el('div', 'dia24'); barra.setAttribute('role', 'img'); const ini = Date.now() - 864e5;
+    const dura = (ms) => { const m = Math.round(ms / 60000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`; };
+    const boton = () => { const b = el('button', 'redondo', icono('power')); b.setAttribute('aria-label', `Encender o apagar ${a.nombre}`); b.onclick = async () => { b.disabled = true; try { await this._llamar(a.id, this._e(a.id)?.state === 'on' ? 'turn_off' : 'turn_on'); } catch (_) { /* el estado lo dice */ } b.disabled = false; };
+      this._pinta.push(() => { const e = this._e(a.id); ver(b, vivo(e)); b.classList.toggle('on', e?.state === 'on'); }); return b; };
+    this._hoja(a.icono, a.nombre, a.sitio, () => [el('div', 'medidas',
+      this._medida('Ahora', () => { const e = this._e(a.id); return { valor: vivo(e) ? `${e.state === 'on' ? 'Encendid' : 'Apagad'}${a.fin || 'o'}` : 'Sin conexión', g: e?.state === 'on' ? a.g : '' }; }, a.icono),
+      this._medida('Encendido en 24 h', () => { if (!tramos) return { valor: '…' }; const t = tramos.reduce((x, [d, h]) => x + h - d, 0); return { valor: dura(t), nivel: t / 864e3, g: 'azul' }; })),
+    el('p', 'sub', 'Últimas 24 horas'), barra, el('div', 'ejes', el('small', '', `Ayer, ${hora(ini)}`), el('small', '', 'Ahora')),
+    el('div', 'acciones', (() => { const b = el('button', 'accion', icono('chart-line'), 'Historial completo'); b.onclick = () => { this._hojaEl.close(); this._detalle(a.id); }; return b; })())], a.fijo ? null : boton);
+    this._hass.callApi('GET', `history/period/${new Date(ini).toISOString()}?filter_entity_id=${a.id}&minimal_response&no_attributes`).then((r) => {
+      const x = r[0] || []; tramos = x.flatMap((e, i) => (e.state === 'on' ? [[Math.max(ini, Date.parse(e.last_changed)), i + 1 < x.length ? Date.parse(x[i + 1].last_changed) : Date.now()]] : []));
+      barra.replaceChildren(...tramos.map(([d, h]) => { const i = el('i'); i.style.cssText = `left:${(d - ini) / 864e3}%;width:${(h - d) / 864e3}%`; return i; })); this._pintar(); }).catch(() => { tramos = null; });
   }
 
   // ---- Lavadora: se reconoce sola cuando la integración Midea la añade ----
@@ -296,34 +325,115 @@ class CasaHorizonte extends HTMLElement {
     return [h < 5 || h >= 19 ? `Buenas noches${this._quien()}. ` : h < 12 ? `Buenos días${this._quien()}. ` : `Buenas tardes${this._quien()}. `, s.join(' ')];
   }
 
+  _luces() { return [{ id: LUZ, nombre: 'Luz', sitio: 'Cuarto', fin: 'a', icono: 'lightbulb', g: 'ambar' }, { id: ABANICO, nombre: 'Abanico', sitio: 'Cuarto', icono: 'fan', g: 'azul' },
+    { id: 'switch.smart_switch_dd5a', nombre: 'Cargador', sitio: 'Escritorio', icono: 'power-plug', g: 'verde' }, { id: 'switch.smart_switch_1a83', nombre: 'Air fryer', sitio: 'Cocina', icono: 'pot-steam', g: 'coral' },
+    { id: 'lavadora', nombre: 'Lavadora', icono: 'washing-machine', g: 'turquesa', fijo: true, abrir: () => this._ir('balcon'), leer: () => { const l = this._lavadora(); return { hay: !!l && l.texto !== 'Sin conexión', on: l?.lavando, texto: l ? (l.min ? `${l.texto}, ${l.min} min` : l.texto === 'Sin conexión' ? 'Apagada, Balcón' : `${l.texto}, Balcón`) : 'Sin conectar' }; } },
+    { id: NEVERA, nombre: 'Nevera', sitio: 'Cocina', icono: 'fridge', g: 'violeta', fijo: true, leer: () => { const e = this._e(NEVERA); return { hay: vivo(e), on: e?.state === 'on', texto: vivo(e) ? (e.state === 'on' ? 'Con corriente' : 'Sin corriente') : 'Sin conexión' }; } }]; }
+
+  _tarjetaClima() {
+    const t = el('b'); const d = el('small'); const mas = el('small'); const ic = icono('weather-partly-cloudy'); const hs = el('div', 'horas'); const c = el('button', 'tarjeta clima', el('div', 'cab', el('div', '', d, t, mas), ic), hs); c.onclick = () => this._detalle(CLIMA); let firma;
+    this._pinta.push(() => { const e = this._e(CLIMA); ver(c, vivo(e)); if (!vivo(e)) return; const a = e.attributes; poner(t, `${Math.round(a.temperature)}°`); poner(d, `Afuera, ${(this._hass.formatEntityState?.(e) || e.state).toLowerCase()}`);
+      const v = a.wind_speed_unit === 'mph' ? a.wind_speed * 1.609 : a.wind_speed; poner(mas, `Humedad ${Math.round(a.humidity)} %, viento ${Math.round(v)} km/h`); this._icono(ic, CIELOS[e.state] || 'weather-cloudy');
+      const f = this._horas[0]?.datetime; if (f === firma) return; firma = f; hs.replaceChildren(...this._horas.filter((x) => new Date(x.datetime) > Date.now()).filter((_, i) => i % 3 === 0).slice(0, 5).map((x) => el('span', '', el('small', '', hora(x.datetime, true)), `${Math.round(x.temperature)}°`))); });
+    return c;
+  }
+
+  _tarjetaCamara() {
+    const img = el('img'); img.alt = 'Última imagen de la cámara de la sala'; const pie = el('p', 'nota'); const cam = el('button', 'camara', img); const cual = () => [CAMARA, 'camera.living_room'].map((x) => this._e(x)).find((e) => vivo(e) && e.attributes.entity_picture);
+    cam.onclick = () => this._detalle(cual()?.entity_id || CAMARA); img.onerror = () => { img.style.visibility = 'hidden'; }; img.onload = () => { img.style.visibility = ''; };
+    this._pinta.push(() => { const e = cual(); if (!e) { img.style.visibility = 'hidden'; poner(pie, 'La cámara no está conectada.'); return; } const u = e.attributes.entity_picture;
+      const k = String(e.attributes.snapshot_id || e.last_updated); if (img.dataset.k !== u + k) { img.dataset.k = u + k; img.src = `${u}${u.includes('?') ? '&' : '?'}t=${encodeURIComponent(k)}`; }
+      const d = new Date(e.attributes.snapshot_taken || NaN); poner(pie, Number.isNaN(+d) ? 'Última imagen guardada' : `${dia(d) === dia(new Date()) ? 'Hoy' : d.toLocaleDateString('es-DO', { day: 'numeric', month: 'long' })}, ${hora(d)}`); });
+    return [cam, pie];
+  }
+
+  _vigila() { return ['switch.living_room_deteccion_de_movimiento_de_la_camara', MOVIMIENTO].map((x) => this._e(x)).find(vivo); }
+  _todosAvisos(ms) { const a = this._avisos(ms); if (this._e('binary_sensor.living_room_bateria')?.state === 'on') a.push('La cámara tiene la batería baja.'); const fuera = [LUZ, ABANICO, NEVERA].filter((x) => !vivo(this._e(x))).length; if (fuera === 3) a.unshift('La luz, el abanico y la nevera no tienen conexión.'); if (this._e('binary_sensor.docsis_estado_wan')?.state === 'off') a.unshift('No hay internet.'); return a; }
+  _aviso() {
+    const ic = icono('check'); const t = document.createTextNode(''); const s = el('small'); const c = el('div', 'aviso', ic, el('div', '', t, s));
+    this._pinta.push(() => { const ms = this._maquinas(); const a = this._todosAvisos(ms); c.classList.toggle('ojo', a.length > 0); this._icono(ic, a.length ? 'alert' : 'check'); const x = a[0] || 'Todo en orden'; if (t.data !== x) t.data = x; poner(s, a.length > 1 ? a.slice(1, 3).join(' ') : `${ms.filter((m) => m.on || m.muda).length} de ${ms.length} máquinas encendidas`); });
+    return c;
+  }
+
+  // Lo que diría Karen: corta, con algo de humor y siempre por algo que está pasando.
+  _dice() {
+    const d = new Date(); const h = d.getHours(); const pc = this._maquinas().find((m) => m.id === 'pc'); const una = (...x) => x[d.getDate() % x.length]; const g = pc.on ? pc.gpu : null;
+    if (g?.uso >= 75) return h < 5 ? 'La gráfica va a fondo y ya es tarde. La última y a boxes.' : una('La gráfica va a fondo. Concéntrate, que esa es tuya.', 'Pie a fondo. Yo vigilo la casa.');
+    if (g?.temp >= 82) return 'La gráfica está ardiendo. Dale un respiro.';
+    if (h < 5) return pc.on ? una('Todavía despierto. La PC no se va a ir, tú sí deberías dormir.', 'Una más, dijiste. Hace rato.') : 'Todo apagado y en calma. A dormir.';
+    if (h < 12) return una('Arranca con calma, que el día es largo.', 'Primero café, luego el mundo.', 'Día nuevo, vuelta nueva.');
+    if (h < 19) return una('Vas a media carrera. Mantén el ritmo.', 'Lo que adelantes ahora no te persigue esta noche.');
+    return pc.on ? una('Ya cumpliste. Te toca una partida.', 'Buena hora para poner música y desconectar.') : una('La PC está fría. Si quieres, la arrancamos.', 'Noche tranquila. Pon algo de música.');
+  }
+
+  // Tu PC como el cuadro de un coche: aguja, la gráfica; luces de cambio, el procesador.
+  _tablero() {
+    const pc = () => this._maquinas().find((m) => m.id === 'pc'); const P = (r, a) => { const x = (a * Math.PI) / 180; return `${(120 + r * Math.cos(x)).toFixed(1)} ${(120 + r * Math.sin(x)).toFixed(1)}`; }; const ang = (p) => 150 + p * 2.4;
+    let g = `<path class="arco" d="M${P(108, ang(85))}A108 108 0 0 1 ${P(108, ang(100))}"/>`;
+    for (let i = 0; i <= 50; i += 1) { const gorda = i % 5 === 0; const roja = i >= 43 ? ' roja' : ''; g += `<path class="marca${gorda ? ' gorda' : ''}${roja}" d="M${P(gorda ? 88 : 94, ang(i * 2))}L${P(101, ang(i * 2))}"/>`; if (gorda) { const [x, y] = P(73, ang(i * 2)).split(' '); g += `<text class="num${roja}" x="${x}" y="${y}">${i / 5}</text>`; } }
+    const caja = el('div', 'tablero'); caja.innerHTML = `<svg viewBox="8 8 224 200" aria-hidden="true">${g}<g class="aguja"><path d="M112 117.5L206 119.2L206 120.8L112 122.5Z"/></g><circle cx="120" cy="120" r="11" fill="#262C3A" stroke="#4A5264" stroke-width="2"/></svg>`;
+    const aguja = caja.querySelector('.aguja'); const n = el('b'); const s = el('small'); caja.append(el('div', 'lectura', n, s));
+    const leds = el('div', 'leds', ...Array.from({ length: 10 }, (_, i) => { const x = el('i'); x.style.setProperty('--k', i < 5 ? '#4FD98A' : i < 8 ? '#FFB84D' : '#FF5A4A'); return x; })); leds.setAttribute('role', 'img');
+    const reloj = (t, leer) => { const b = el('b'); const d = el('div', '', b, el('small', '', t)); this._pinta.push(() => { const m = pc(); const r = m.on && leer(m); poner(b, r ? r[0] : '—'); d.classList.toggle('mal', !!(r && r[1])); }); return d; };
+    const vivoP = el('div', '', leds, caja, el('div', 'relojes', reloj('Temperatura', (m) => m.gpu && [`${m.gpu.temp}°`, m.gpu.temp >= 82]), reloj('Memoria', (m) => [`${Math.round(m.ram)} %`, m.ram >= 90]), reloj('Disco C', (m) => { const d = m.espacio.find((x) => x.nombre === 'Disco C'); return d && [`${Math.round(d.uso)} %`, d.uso >= 90]; })));
+    const txt = el('span'); const start = el('button', 'arranque', icono('power'), txt); let desde = 0; const nota = el('p', 'nota'); nota.style.textAlign = 'center';
+    start.onclick = async () => { desde = Date.now(); this._pintar(); try { await this._llamar('button.encender_pc', 'press'); } catch (_) { desde = 0; poner(nota, 'No respondió. Prueba otra vez.'); } };
+    this._pinta.push(() => { const m = pc(); if (m.on || m.muda) desde = 0; const va = Date.now() - desde < 180000; ver(vivoP, m.on); ver(start, !m.on && !m.muda); ver(nota, !m.on); start.disabled = va; poner(txt, va ? 'Arrancando' : 'Arrancar'); if (m.muda) poner(nota, 'Encendida, pero aún sin datos.'); else if (va) poner(nota, 'Dale un par de minutos.'); else if (!nota.textContent.startsWith('No resp')) poner(nota, 'Motor apagado');
+      const u = m.on ? m.gpu?.uso || 0 : 0; aguja.style.transform = `rotate(${ang(u)}deg)`; poner(n, `${u} %`); poner(s, m.gpu?.nombre || 'Gráfica'); const k = m.on ? Math.round((m.cpu || 0) / 10) : 0; [...leds.children].forEach((x, i) => x.classList.toggle('si', i < k)); leds.setAttribute('aria-label', `Procesador ${Math.round(m.cpu || 0)} %`); });
+    return [vivoP, start, nota];
+  }
+
+  // ---- Inicio ----
   _v_casa(v) {
-    const saludo = el('span'); const resto = document.createTextNode(''); this._dia = el('div', 'dia'); this._dia.setAttribute('role', 'img'); this._cajaAgenda = el('div');
-    this._pinta.push(() => { const [a, b] = this._frase(); poner(saludo, a); if (resto.data !== b) resto.data = b; this._moverSol(); });
-    const nev = el('small'); const nevera = el('button', 'boton fijo', icono('fridge'), el('span', '', el('strong', '', 'Nevera'), nev)); nevera.onclick = () => this._detalle(NEVERA);
-    this._pinta.push(() => { const e = this._e(NEVERA); nevera.classList.toggle('mal', e?.state !== 'on'); poner(nev, vivo(e) ? (e.state === 'on' ? 'Con corriente' : 'Sin corriente') : 'Sin conexión'); });
-    const lavS = el('small'); const lav = el('button', 'boton fijo', icono('washing-machine'), el('span', '', el('strong', '', 'Lavadora'), lavS)); lav.onclick = () => this._ir('balcon');
-    this._pinta.push(() => { const l = this._lavadora(); ver(lav, l); if (l) { poner(lavS, l.min ? `${l.texto}, ${l.min} min` : l.texto); lav.classList.toggle('viva', l.lavando); lav.classList.toggle('mal', l.mal); } });
-    const acc = el('div', 'acciones', this._accion('scene.dormir', 'Dormir', 'turn_on'), this._accion('scene.encender', 'Encender', 'turn_on'));
-    for (const [re, n] of [[/_llegue$/, 'Llegué'], [/_me_voy$/, 'Me voy'], [/_wake_up_routine$/, 'Despertar']]) { const id = Object.keys(this._hass?.states || {}).find((k) => k.startsWith('button.') && re.test(k)); if (id) acc.append(this._accion(id, n, 'press')); }
-    const nota = el('p', 'nota'); this._pinta.push(() => { const f = [['switch.smart_switch_dd5a', 'el cargador'], ['switch.smart_switch_1a83', 'el air fryer']].filter(([id]) => !vivo(this._e(id))).map((x) => x[1]); ver(nota, f.length); poner(nota, `Sin conexión: ${f.join(' y ')}.`); });
-    v.append(el('p', 'frase', saludo, resto), this._dia,
-      el('div', 'botones', this._cosa(LUZ, 'Luz', 'Cuarto', 'a', 'lightbulb'), this._cosa(ABANICO, 'Abanico', 'Cuarto', 'o', 'fan'), this._cosa('switch.smart_switch_dd5a', 'Cargador', 'Escritorio', 'o', 'power-plug'), this._cosa('switch.smart_switch_1a83', 'Air fryer', 'Cocina', 'o', 'pot-steam'), lav, nevera), el('div', 'dos',
-        el('section', '', el('h2', '', 'Agenda'), this._cajaAgenda), el('section', '', el('h2', '', 'Rutinas'), acc, nota)));
+    const fecha = el('small'); const saludo = el('h1'); const resto = el('p'); this._pinta.push(() => { const [a, b] = this._frase(); poner(saludo, a.trim().replace(/\.$/, '')); poner(resto, b); const f = new Date().toLocaleDateString('es-DO', { weekday: 'long', day: 'numeric', month: 'long' }); poner(fecha, f[0].toUpperCase() + f.slice(1)); });
+    const dice = el('span'); this._pinta.push(() => poner(dice, this._dice()));
+    const chip = (ic, leer, abajo) => { const t = el('span'); const c = el('div', 'chip', icono(ic), el('span', '', t, el('small', '', abajo))); this._pinta.push(() => { const x = leer(); ver(c, x); if (x) poner(t, x); }); return c; };
+    const portada = el('div', 'tarjeta portada ancho', el('i'), el('i'), el('div', '', fecha, saludo, resto, el('p', 'dice', icono('creation'), dice)), el('div', 'chips',
+      chip('home-account', () => { const x = [[YO, 'Tú'], ['person.mami', 'Mami']].filter(([i]) => this._e(i)?.state === 'home').map((p) => p[1]); return x.join(' y ') || 'Nadie'; }, 'En casa'),
+      chip('server', () => { const m = this._maquinas(); return `${m.filter((x) => x.on || x.muda).length} de ${m.length}`; }, 'Máquinas'),
+      chip('cctv', () => { const e = this._vigila(); return e && (e.state === 'on' ? 'Vigilando' : 'En pausa'); }, 'Cámara')));
+    const modos = el('div', 'modos', this._accion('scene.dormir', 'Dormir', 'turn_on', 'weather-night', 'modo'), this._accion('scene.encender', 'Encender', 'turn_on', 'lightbulb-group', 'modo'));
+    for (const [re, n, ic] of [[/_llegue$/, 'Llegué', 'home-import-outline'], [/_me_voy$/, 'Me voy', 'walk'], [/_wake_up_routine$/, 'Despertar', 'weather-sunset-up']]) { const id = Object.keys(this._hass?.states || {}).find((k) => k.startsWith('button.') && re.test(k)); if (id) modos.append(this._accion(id, n, 'press', ic, 'modo')); }
+    const cosas = this._luces(); const cuenta = el('small'); this._pinta.push(() => { const x = cosas.filter((a) => !a.fijo && vivo(this._e(a.id))); poner(cuenta, x.length ? `${x.filter((a) => this._e(a.id).state === 'on').length} de ${x.length} encendidos` : 'Sin conexión con ellos'); });
+    this._cajaAgenda = el('div');
+    const maq = (id, nombre, ic) => this._fila(nombre, () => { const m = this._maquinas().find((x) => x.id === id); return { dato: m.on || m.muda ? 'Encendida' : 'Apagada', luz: m.on || m.muda ? 'si' : 'no' }; }, () => this._hojaMaquina(id), ic);
+    v.append(el('div', 'reja', portada, el('div', 'pila par', this._tarjetaClima(), el('div', 'tarjeta crecer', this._cab('Modos'), modos)),
+      el('div', 'tarjeta ancho lleno', this._cab('Aparatos', cuenta), el('div', 'aparatos', ...cosas.map((a) => this._aparato(a)))), el('div', 'tarjeta', this._cab('Agenda'), this._cajaAgenda),
+      el('div', 'tarjeta', this._cab('Tu PC', (() => { const b = el('button', 'accion', 'Ver todo'); b.onclick = () => this._hojaMaquina('pc'); return b; })()), ...this._tablero()),
+      el('div', 'tarjeta', this._cab('Cámara'), ...this._tarjetaCamara()),
+      el('div', 'tarjeta', this._aviso(), maq('datacenter', 'Datacenter', 'server'), maq('casa', 'Casa', 'server-network'), maq('karen', 'Karen', 'creation'), maq('pc', 'Tu PC', 'desktop-tower-monitor'))));
   }
 
-  _moverSol() {
-    if (!this._dia) return; const ahora = new Date(); this._dia.style.setProperty('--p', `${enLinea(ahora).toFixed(2)}%`);
-    const t = hora(ahora).replace(/\s*[ap]\.?\s*m\.?/i, ''); if (this._reloj) poner(this._reloj, t); this._dia.setAttribute('aria-label', `Son las ${hora(ahora)}`);
+  // ---- Sala ----
+  _v_sala(v) {
+    // blink_liveview_proxy escucha este aviso y abre su ventana en directo.
+    const directo = el('button', 'accion fuerte', icono('play'), 'Ver en directo'); directo.onclick = () => this.dispatchEvent(new CustomEvent('ll-custom', { detail: { blink_liveview_proxy: { slug: 'living_room', entity_id: 'camera.blink_live_living_room', title: 'Sala' } }, bubbles: true, composed: true, cancelable: true }));
+    this._pinta.push(() => ver(directo, vivo(this._e(CAMARA))));
+    const media = el('div'); let firma;
+    this._pinta.push(() => { const m = Object.values(this._hass.states).filter((e) => e.entity_id.startsWith('media_player.') && vivo(e)); const f = m.map((e) => e.entity_id + e.state + (e.attributes.media_title || '')).join(); if (f === firma) return; firma = f;
+      media.replaceChildren(...(m.length ? m.map((e) => { const b = el('button', 'fila', icono(e.state === 'playing' ? 'pause' : 'play'), el('span', 'crece', e.attributes.friendly_name || e.entity_id, e.attributes.media_title ? el('small', '', e.attributes.media_title) : null)); b.onclick = () => this._llamar(e.entity_id, 'media_play_pause').catch(() => {}); return b; }) : [el('p', 'nota', 'La tele y el Echo no están conectados.')])); });
+    v.append(el('div', 'reja dos', el('div', 'tarjeta ancho', this._tit('cctv', 'Cámara', 'Sala'), ...this._tarjetaCamara(), el('div', 'acciones', directo, this._accion('button.blink_proxy_living_room_refresh_snapshot', 'Actualizar imagen', 'press', 'refresh'))),
+      el('div', 'pila', el('div', 'tarjeta', this._cab('Vigilancia'), el('div', 'medidas', this._medida('Movimiento', () => { const e = this._vigila(); return e && { valor: e.state === 'on' ? 'Activo' : 'En pausa', pie: e.state === 'on' ? 'Te avisa' : 'Sin avisos', g: e.state === 'on' ? 'verde' : '' }; }, 'motion-sensor'),
+        this._medida('Batería', () => { const e = this._e('binary_sensor.living_room_bateria'); return vivo(e) && { valor: e.state === 'on' ? 'Baja' : 'Bien', pie: e.state === 'on' ? 'Cámbiale las pilas' : 'Cámara', g: e.state === 'on' ? 'coral' : 'verde' }; }, 'battery'))),
+      el('div', 'tarjeta', this._cab('Música y tele'), media))));
   }
 
-  _pintarDia() {
-    if (!this._dia) return; const ahora = new Date(); const ini = new Date(ahora); if (ahora.getHours() < INICIO) ini.setDate(ini.getDate() - 1); ini.setHours(INICIO, 0, 0, 0); const fin = new Date(+ini + 864e5);
-    const dentro = (d) => d >= ini && d < fin; const nodos = [el('div', 'eje'), el('div', 'ido')];
-    for (const x of this._horas) { const d = new Date(x.datetime); if (dentro(d) && x.precipitation >= 0.1) { const s = el('div', 'agua'); s.style.cssText = `left:${enLinea(d)}%;width:${100 / 24}%`; nodos.push(s); } }
-    for (const e of this._agenda || []) if (!e.todo && dentro(e.d)) { const c = el('div', 'cita'); c.style.left = `${enLinea(e.d)}%`; nodos.push(c); }
-    for (const h of [6, 9, 12, 15, 18, 21, 0, 3]) { const d = new Date(ini); d.setHours(h); if (h < INICIO) d.setDate(d.getDate() + 1); const p = this._horas.find((x) => Math.abs(new Date(x.datetime) - d) < 1800000);
-      const m = el('div', `marca${h % 6 ? ' extra' : ''}`, p ? el('b', '', `${Math.round(p.temperature)}°`) : null, h === 12 ? '12 m.' : hora(d, true)); m.style.left = `${enLinea(d)}%`; nodos.push(m); }
-    this._reloj = el('div', 'ahora'); nodos.push(el('div', 'sol'), this._reloj); this._dia.replaceChildren(...nodos); this._moverSol();
+  // ---- Balcón ----
+  _v_balcon(v) {
+    const sub = el('small'); const conecta = el('button', 'accion fuerte', 'Conectar lavadora'); conecta.onclick = () => this._navegar('/_my_redirect/config_flow_start?domain=midea'); const caja = el('div', 'acciones', conecta);
+    this._pinta.push(() => { const l = this._lavadora(); ver(caja, !l); poner(sub, !l ? 'Falta iniciar sesión con la cuenta de su app.' : l.texto === 'Sin conexión' ? 'Apagada. Enciéndela para ver sus datos.' : l.min ? `${l.texto}. Termina a las ${hora(l.fin)}.` : l.texto); });
+    const de = (n, clave, como, g, ic) => this._medida(n, () => { const l = this._lavadora(); const e = clave === 'temp' ? this._e(l?.ids.find((x) => x.entity_id.endsWith('_temperatura'))?.entity_id) : l?.de(clave); return vivo(e) && { valor: como(e), g }; }, ic);
+    const nombreDe = (e) => (e.state === 'love' ? 'Love' : this._hass.formatEntityState?.(e) || e.state); const entero = (u) => (e) => `${Math.round(Number(e.state))} ${u}`;
+    v.append(el('div', 'reja dos', el('div', 'tarjeta ancho', this._tit('washing-machine', 'Lavadora', 'Balcón', sub), el('div', 'medidas cuatro',
+      this._medida('Le quedan', () => { const l = this._lavadora(); return l?.min && { valor: `${l.min} min`, pie: l.texto, g: 'turquesa' }; }, 'timer-sand'), de('Programa', 'wash_program', nombreDe, 'violeta', 'tune'), de('Temperatura', 'temp', entero('°C'), 'coral', 'thermometer'), de('Centrifugado', 'dehydration_speed', entero('rpm'), 'azul', 'rotate-right'), de('Nivel del agua', 'water_level', nombreDe, 'turquesa', 'waves')), caja)));
+  }
+
+  _pilas() {
+    const lista = [['iPhone', 'cellphone', /^sensor\.iphone_de_[a-z]+_bateria_actual$/, /^sensor\.iphone_de_[a-z]+_battery_level_2$/], ['Apple Watch', 'watch', 'sensor.apple_watch_bateria', /^sensor\.iphone_de_[a-z]+1_watch_battery_level$/], ['iPad', 'tablet', /^sensor\.ipad_de_[a-z]+_bateria_actual$/, /^sensor\.ipad_de_[a-z]+_battery_level$/], ['iPad 6.ª gen.', 'tablet', 'sensor.ipad_sexta_generacion_bateria'], ['Teléfono de Mami', 'cellphone', 'sensor.mami_bateria_actual', 'sensor.25028rn03l_battery_level']];
+    const c = el('div'); let firma;
+    this._pinta.push(() => { const x = lista.map(([n, , ...ids]) => { const e = ids.map((i) => this._e(i)).find(vivo); return [n, parseFloat(e?.state), /última lectura/.test(e?.state || '')]; }).filter((y) => !Number.isNaN(y[1])); const f = JSON.stringify(x); if (f === firma) return; firma = f;
+      c.replaceChildren(...(x.length ? x.map(([n, p, vieja]) => { const t = this._tira(n, p, p > 40 ? 'var(--bien)' : 'var(--sol)', null, 101); t.classList.toggle('mal', p <= 20); return t; }) : [el('p', 'nota', 'Ningún equipo ha enviado su batería.')])); });
+    return c;
   }
 
   async _cargarAgenda() {
@@ -332,48 +442,19 @@ class CasaHorizonte extends HTMLElement {
     const limpio = (e) => ({ t: (e.summary || '').replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu, '').trim() || 'Sin título', d: new Date(e.start.dateTime || `${e.start.date}T00:00:00`), todo: !e.start.dateTime });
     // Cada calendario se enseña en cuanto llega; el más lento no frena a los demás.
     const junta = []; let bien = 0;
-    const muestra = () => { this._agenda = [...junta].sort((a, b) => a.d - b.d); this._agendaMal = ids.length > 0 && !bien; this._pintarAgenda(); this._pintarDia(); this._pintar(); };
+    const muestra = () => { this._agenda = [...junta].sort((a, b) => a.d - b.d); this._agendaMal = !bien; this._pintarAgenda(); this._pintar(); };
     await Promise.allSettled(ids.map(async (id) => { junta.push(...(await this._hass.callApi('GET', `calendars/${id}?start=${ini.toISOString()}&end=${fin.toISOString()}`)).map(limpio)); bien += 1; if (junta.length && !this._agenda?.length) muestra(); }));
     muestra();
   }
 
   _pintarAgenda() {
     if (!this._cajaAgenda) return; const vacio = (t) => this._cajaAgenda.replaceChildren(el('p', 'nota', t));
-    if (!this._agenda) { vacio('Leyendo tus calendarios…'); return; } if (!this._agenda.length) { vacio(this._agendaMal ? 'No pude leer tus calendarios.' : 'Nada en los próximos siete días.'); return; }
+    if (!this._agenda) { vacio('Leyendo tus calendarios…'); return; } if (!this._agenda.length) { vacio(this._agendaMal ? 'Tus calendarios no están conectados ahora.' : 'Nada en los próximos siete días.'); return; }
     const hoy = dia(new Date()); const man = dia(Date.now() + 864e5); let ultimo;
     this._cajaAgenda.replaceChildren(...this._agenda.slice(0, 5).map((e) => {
       const n = dia(e.d) === hoy || e.d < new Date() ? 'Hoy' : dia(e.d) === man ? 'Mañana' : e.d.toLocaleDateString('es-DO', { weekday: 'short', day: 'numeric' }); const rep = n === ultimo; ultimo = n;
-      return el('div', 'fila', el('span', 'cuando', rep ? '' : n), el('span', 'crece', e.t), el('span', 'dato', e.todo ? 'Todo el día' : hora(e.d))); }));
+      return el('div', 'fila', el('span', 'crece', rep ? null : el('small', 'cuando', n), e.t), el('span', 'dato', e.todo ? 'Todo el día' : hora(e.d))); }));
   }
-
-  // ---- Sala ----
-  _v_sala(v) {
-    const img = el('img'); img.alt = 'Última imagen de la cámara de la sala'; const pie = el('p', 'nota'); pie.style.marginTop = '12px'; const cam = el('button', 'camara', img); cam.onclick = () => this._detalle(CAMARA);
-    this._pinta.push(() => { const e = this._e(CAMARA); const u = e?.attributes.entity_picture; if (!vivo(e) || !u) { poner(pie, 'Cámara sin conexión'); return; }
-      const k = String(e.attributes.snapshot_id || e.last_updated); if (img.dataset.k !== u + k) { img.dataset.k = u + k; img.src = `${u}${u.includes('?') ? '&' : '?'}t=${encodeURIComponent(k)}`; }
-      const d = new Date(e.attributes.snapshot_taken || NaN); poner(pie, Number.isNaN(+d) ? 'Última imagen' : `${dia(d) === dia(new Date()) ? 'Hoy' : d.toLocaleDateString('es-DO', { day: 'numeric', month: 'long' })}, ${hora(d)}`); });
-    // blink_liveview_proxy escucha este aviso y abre su ventana en directo.
-    const directo = el('button', 'accion', 'Ver en directo');
-    directo.onclick = () => this.dispatchEvent(new CustomEvent('ll-custom', { detail: { blink_liveview_proxy: { slug: 'living_room', entity_id: 'camera.blink_live_living_room', title: 'Sala' } }, bubbles: true, composed: true, cancelable: true }));
-    const media = el('div'); let firma;
-    this._pinta.push(() => { const m = Object.values(this._hass.states).filter((e) => e.entity_id.startsWith('media_player.') && vivo(e)); const f = m.map((e) => e.entity_id + e.state + (e.attributes.media_title || '')).join(); if (f === firma) return; firma = f;
-      media.replaceChildren(...(m.length ? m.map((e) => { const b = el('button', 'fila', el('span', 'crece', e.attributes.friendly_name || e.entity_id, e.attributes.media_title ? el('small', '', e.attributes.media_title) : null), el('span', 'dato', e.state === 'playing' ? 'Pausar' : 'Reproducir')); b.onclick = () => this._llamar(e.entity_id, 'media_play_pause').catch(() => {}); return b; }) : [el('p', 'nota', 'La tele y el Echo no están conectados.')])); });
-    v.append(el('h1', '', 'Sala'), el('div', 'dos', el('section', '', el('h2', '', 'Cámara'), cam, pie, el('div', 'acciones', directo, this._accion('button.blink_proxy_living_room_refresh_snapshot', 'Actualizar imagen', 'press'))),
-      el('section', '', el('h2', '', 'Vigilancia'), this._fila('Aviso de movimiento', () => { const e = this._e(MOVIMIENTO); return vivo(e) && { dato: e.state === 'on' ? 'Activado' : 'Desactivado' }; }, () => this._detalle(MOVIMIENTO)),
-        this._fila('Batería de la cámara', () => { const e = this._e('binary_sensor.living_room_bateria'); return vivo(e) && { dato: e.state === 'on' ? 'Baja' : 'Bien', mal: e.state === 'on' }; }), el('h2', '', 'Música y tele'), media)));
-  }
-
-  // ---- Balcón ----
-  _v_balcon(v) {
-    const gr = el('span', 'grande'); const sub = el('p', 'nota'); sub.style.marginTop = '6px'; const conecta = el('button', 'accion', 'Conectar lavadora'); conecta.onclick = () => this._navegar('/_my_redirect/config_flow_start?domain=midea'); const caja = el('div', 'acciones', conecta);
-    this._pinta.push(() => { const l = this._lavadora(); ver(caja, !l); if (!l) { poner(gr, 'Lavadora'); poner(sub, 'Está en la red, pero falta iniciar sesión con la cuenta de su app.'); return; }
-      poner(gr, l.min ? `${l.min} min` : l.texto); poner(sub, l.min ? `${l.texto}. Termina a las ${hora(l.fin)}.` : 'Lavadora'); });
-    const ajuste = (nombre, clave, como) => this._fila(nombre, () => { const e = clave === 'temp' ? this._e(this._lavadora()?.ids.find((x) => x.entity_id.endsWith('_temperatura'))?.entity_id) : this._lavadora()?.de(clave); return vivo(e) && { dato: como(e) }; });
-    const nombreDe = (e) => (e.state === 'love' ? 'Love' : this._hass.formatEntityState?.(e) || e.state); const entero = (u) => (e) => `${Math.round(Number(e.state))} ${u}`;
-    v.append(el('h1', '', 'Balcón'), el('div', 'dos', el('section', '', el('h2', '', 'Lavadora'), gr, sub, caja), el('section', '', el('h2', '', 'Ajuste elegido'), ajuste('Programa', 'wash_program', nombreDe), ajuste('Temperatura', 'temp', entero('°C')), ajuste('Centrifugado', 'dehydration_speed', entero('rpm')), ajuste('Nivel del agua', 'water_level', nombreDe))));
-  }
-
-  _bat(n, ...ids) { return this._fila(n, () => { const e = ids.map((x) => this._e(x)).find(vivo); const p = parseFloat(e?.state); return vivo(e) && !Number.isNaN(p) && { dato: `${Math.round(p)} %`, sub: /última lectura/.test(e.state) ? 'Última lectura' : '', mal: p <= 20 }; }, () => this._detalle(ids.find((x) => vivo(this._e(x))) || ids[0])); }
 
   // El mapa es el de Home Assistant: enseña a la familia y los sitios guardados como zonas.
   async _mapa(caja) {
@@ -387,23 +468,15 @@ class CasaHorizonte extends HTMLElement {
     const lugar = (s) => (s === 'home' ? 'En casa' : s === 'not_home' ? 'Fuera' : s);
     // Tras reiniciar Home Assistant todas las marcas son la del arranque: no se muestran.
     const gente = (n, id) => this._fila(n, () => { const e = this._e(id); if (!vivo(e)) return null; const d = new Date(e.last_changed); const arranque = new Date(this._e('zone.home')?.last_changed || 0);
-      return { dato: lugar(e.state), sub: d - arranque < 180000 ? '' : `Desde ${dia(d) === dia(new Date()) ? '' : `el ${d.toLocaleDateString('es-DO', { day: 'numeric', month: 'long' })}, `}${hora(d)}` }; }, () => this._detalle(id));
-    const mapa = el('button', 'accion', 'Abrir en grande'); mapa.onclick = () => this._navegar('/map');
+      return { luz: e.state === 'home' ? 'si' : 'no', dato: lugar(e.state), sub: d - arranque < 180000 ? '' : `Desde ${dia(d) === dia(new Date()) ? '' : `el ${d.toLocaleDateString('es-DO', { day: 'numeric', month: 'long' })}, `}${hora(d)}` }; }, () => this._detalle(id), 'account');
+    const mapa = el('button', 'accion', icono('arrow-expand'), 'Abrir en grande'); mapa.onclick = () => this._navegar('/map');
     const caja = el('div', 'mapa'); this._mapa(caja).catch(() => {});
-    v.append(el('h1', '', 'Familia'), el('div', 'dos', el('section', '', el('h2', '', 'Dónde están'), gente('Tú', YO), gente('Mami', 'person.mami'), this._bat('Batería de Mami', 'sensor.mami_bateria_actual', 'sensor.25028rn03l_battery_level')),
-      el('section', '', el('h2', '', 'Mapa'), caja, el('div', 'acciones', mapa))));
+    v.append(el('div', 'reja dos', el('div', 'tarjeta ancho', this._tit('map-marker', 'Mapa', 'Familia y sitios'), caja, el('div', 'acciones', mapa)),
+      el('div', 'pila', el('div', 'tarjeta', this._cab('Dónde están'), gente('Tú', YO), gente('Mami', 'person.mami')), el('div', 'tarjeta', this._cab('Baterías', el('small', '', 'Última lectura')), this._pilas()))));
   }
 
   // ---- Sistema ----
-  _grafica(id, nombre, serie) {
-    const b = el('b'); const ns = 'http://www.w3.org/2000/svg'; const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', '0 0 100 34'); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('aria-hidden', 'true'); const p = document.createElementNS(ns, 'path'); svg.append(p); let ultimo;
-    const caja = el('div', '', b, el('small', '', nombre), svg);
-    this._pinta.push(() => { const e = this._e(id); const n = Number(e?.state); ver(caja, vivo(e)); if (!vivo(e) || Number.isNaN(n)) return; poner(b, n >= 100 ? String(Math.round(n)) : n.toFixed(1)); if (e.last_updated !== ultimo) { ultimo = e.last_updated; serie.push(n); if (serie.length > 60) serie.shift(); }
-      const mx = Math.max(1, ...serie); p.setAttribute('d', serie.length > 1 ? serie.map((y, i) => `${i ? 'L' : 'M'}${((i / (serie.length - 1)) * 100).toFixed(1)} ${(33 - (y / mx) * 32).toFixed(1)}`).join('') : 'M0 33L100 33'); });
-    return caja;
-  }
-
-  // Cada máquina es un cuerpo: anillos de procesador y memoria, y sus servicios girando como lunas.
+  // Las cuatro máquinas con la misma forma: uso, espacio, discos y servicios (lunas).
   _maquinas() {
     const m = this._e('sensor.homelab_metricas')?.attributes || {}; const k = this._e('sensor.salud_karen')?.attributes || {}; const p = this._e('sensor.salud_pc')?.attributes || {};
     const seg = Date.now() / 1000; const fresco = seg - Date.parse(this._e('sensor.homelab_metricas')?.state) / 1000 < 400;
@@ -432,70 +505,64 @@ class CasaHorizonte extends HTMLElement {
     return a;
   }
 
-  _astro(id, elegir) {
-    const ns = 'http://www.w3.org/2000/svg'; const svg = (cls) => { const n = document.createElementNS(ns, 'svg'); n.setAttribute('viewBox', '0 0 200 200'); n.setAttribute('class', cls); n.setAttribute('aria-hidden', 'true'); return n; };
-    const o1 = svg('orbita'); const o2 = svg('orbita dos-'); const an = svg('anillo');
-    an.innerHTML = [[68, ''], [58, ' b']].map(([rd, c]) => `<circle cx="100" cy="100" r="${rd}"/><circle class="lleno${c}" cx="100" cy="100" r="${rd}" pathLength="100" stroke-dasharray="0 100"/>`).join('');
-    const [cpu, ram] = an.querySelectorAll('.lleno'); const centro = el('span', 'centro'); const st = el('strong'); const sub = el('small'); let firma;
-    const b = el('button', 'astro', el('span', 'orbe', o1, o2, an, centro), st, sub); b.onclick = () => elegir(id);
-    const lunas = (n, xs, rd, g) => { n.innerHTML = xs.length ? `<circle cx="100" cy="100" r="${rd}"/>${xs.map((x, i) => { const t = (i / xs.length) * 2 * Math.PI; return `<circle class="luna${x.activo ? '' : ' no'}" cx="${(100 + rd * Math.cos(t)).toFixed(1)}" cy="${(100 + rd * Math.sin(t)).toFixed(1)}" r="${g}"/>`; }).join('')}` : ''; };
-    b.pinta = (m, elegida) => {
-      b.setAttribute('aria-pressed', String(elegida)); b.classList.toggle('off', !m.on); poner(st, m.nombre);
-      const f = m.on ? JSON.stringify([m.lunas.map((x) => x.activo), m.lunas2.length]) : ''; if (f !== firma) { firma = f; lunas(o1, m.on ? m.lunas : [], 82, 4); lunas(o2, m.on ? m.lunas2 : [], 95, 2.4); }
-      for (const [n, x] of [[cpu, m.cpu], [ram, m.ram]]) { const y = m.on ? Math.max(1, Math.min(100, x || 0)) : 0; n.setAttribute('stroke-dasharray', `${y} 100`); n.classList.toggle('alto', m.on && x >= 90); n.style.visibility = y ? '' : 'hidden'; }
-      poner(centro, m.on ? (m.temp != null ? `${m.temp}°` : `${Math.round(m.cpu || 0)} %`) : m.muda ? 'Sin datos' : 'Apagada');
-      const n = m.lunas.filter((x) => x.activo).length + m.lunas2.length; const t = !m.on ? (m.muda ? 'Encendida, sin sesión' : 'Sin señal') : m.id === 'pc' ? (m.gpu ? `${m.gpu.nombre}, ${m.gpu.uso} %` : 'Encendida') : `${n} servicios`; poner(sub, m.id === 'pc' && !m.on && !m.muda ? 'Toca para encenderla' : t);
-      b.setAttribute('aria-label', `${m.nombre}, ${t}${m.on ? `, procesador ${Math.round(m.cpu)} %, memoria ${Math.round(m.ram)} %` : ''}`);
-    };
+  _medidasDe(leer) {
+    const m = (f) => () => { const x = leer(); return x?.on && f(x); };
+    const uso = (k) => (x) => x[k] != null && { valor: `${Math.round(x[k])} %`, nivel: x[k] };
+    return [this._medida('Procesador', m((x) => ({ ...uso('cpu')(x), pie: 'Ahora mismo', g: 'coral' }))), this._medida('Memoria', m((x) => ({ ...uso('ram')(x), pie: x.ramGb ? `de ${Math.round(x.ramGb)} GB` : 'En uso', g: 'verde' }))),
+      this._medida('Gráfica', m((x) => x.gpu && { valor: `${x.gpu.uso} %`, nivel: x.gpu.uso, pie: `${x.gpu.nombre}, ${x.gpu.temp}°`, g: 'violeta' })), this._medida('Temperatura', m((x) => !x.gpu && x.temp != null && { valor: `${x.temp}°`, nivel: x.temp, pie: x.temp >= 80 ? 'Caliente' : 'Normal', g: 'turquesa' })),
+      this._medida('Disco', m((x) => { const d = [...x.espacio].sort((a, b) => b.uso - a.uso)[0]; return d && { valor: `${Math.round(d.uso)} %`, nivel: d.uso, pie: d.libre != null ? `${d.nombre}, ${Math.round(d.libre)} GB libres` : d.nombre, g: d.uso >= 90 ? 'rosa' : 'azul' }; }))];
+  }
+
+  _encender(id) {
+    const t = el('span'); const b = el('button', 'accion', icono('power'), t); let desde = 0; const mia = () => this._maquinas().find((m) => m.id === id);
+    b.onclick = async () => { const m = mia(); if (!m?.boton) return; desde = Date.now(); this._pintar(); try { await this._llamar(m.boton, 'press'); } catch (_) { desde = 0; poner(t, 'No respondió'); } };
+    this._pinta.push(() => { const m = mia(); ver(b, m?.boton); if (!m?.boton) return; const on = m.on || m.muda; if (on) desde = 0; const va = Date.now() - desde < 180000; b.disabled = on || va; b.classList.toggle('fuerte', !on && !va); poner(t, on ? 'Encendida' : va ? 'Encendiendo…' : id === 'pc' ? 'Encender mi PC' : 'Encender servidor'); });
     return b;
   }
 
-  _encender() {
-    const b = el('button', 'accion'); let desde = 0; let cual;
-    b.onclick = async () => { const m = b.m; if (!m?.boton) return; desde = Date.now(); cual = m.id; try { await this._llamar(m.boton, 'press'); } catch (_) { desde = 0; poner(b, 'No respondió'); return; } b.pinta(m); };
-    b.pinta = (m) => { b.m = m; ver(b, m.boton); if (!m.boton) return; const on = m.on || m.muda; if (on && cual === m.id) desde = 0; const va = cual === m.id && Date.now() - desde < 180000;
-      b.disabled = on || va; b.classList.toggle('encender', !on); poner(b, on ? 'Ya está encendida' : va ? 'Encendiendo, dale un par de minutos…' : m.id === 'pc' ? 'Encender mi PC' : 'Encender servidor'); };
-    return b;
+  _hojaMaquina(id) {
+    const lee = () => this._maquinas().find((m) => m.id === id); const m = lee(); const cuerpo = el('div'); let firma;
+    const estado = (d) => `${d.bien === false ? 'Con fallos' : d.bien ? 'Sano' : 'En reposo'}${d.temp ? `, ${d.temp} °C` : ''}`;
+    this._hoja(DIBUJOS[id], m.nombre, m.on ? `Encendida hace ${tiempo(m.horas)}` : m.muda ? 'Encendida, sin datos' : 'Sin señal', () => {
+      this._pinta.push(() => { const x = lee(); const f = JSON.stringify([x.espacio, x.lunas, x.lunas2, x.discos, x.on, x.modo]); if (f === firma) return; firma = f; const g = [];
+        if (!x.on) { cuerpo.replaceChildren(el('p', 'nota', 'No recibo datos de esta máquina ahora.')); return; }
+        if (x.modo) g.push(el('p', 'sub', 'Karen piensa con'), el('p', '', x.modo === 'gpu' ? 'La gráfica de tu PC' : 'Su propio servidor'));
+        if (x.espacio.length) g.push(el('p', 'sub', 'Espacio'), ...x.espacio.map((d) => this._tira(d.nombre, d.uso, 'var(--cian)', d.libre != null ? `${Math.round(d.libre)} GB libres` : '')));
+        if (x.discos.length) g.push(el('p', 'sub', 'Salud de los discos'), ...x.discos.map((d) => el('div', 'fila', el('span', 'crece', d.nombre), el('span', `dato${d.bien === false ? ' mal' : ''}`, estado(d)))));
+        const s = id === 'pc' ? [] : [...x.lunas, ...x.lunas2]; if (s.length) g.push(el('p', 'sub', id === 'karen' ? 'Partes de Karen' : 'Qué corre aquí'), el('div', 'fichas', ...s.map((y) => el('span', `ficha${y.activo ? '' : ' no'}`, el('i'), y.nombre))));
+        cuerpo.replaceChildren(...g); });
+      return [el('div', 'medidas', ...this._medidasDe(lee)), cuerpo, el('div', 'acciones', this._encender(id))]; });
   }
 
   _v_sistema(v) {
-    this._astroSel ||= 'pc'; const orden = ['datacenter', 'casa', 'karen', 'pc']; const elegir = (id) => { this._astroSel = id; firma = null; this._pintar(); };
-    const astros = orden.map((id) => this._astro(id, elegir)); const estado = document.createTextNode(''); const cuenta = el('span'); const ficha = el('div'); const corre = el('div'); const titulo = el('h2'); const prende = this._encender(); let firma;
-    const tiempo = (h) => (h == null ? '—' : h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : h < 48 ? `${Math.round(h)} h` : `${Math.round(h / 24)} días`);
-    const barra = (n, p, nota, tope = 90) => { const i = el('i', p >= tope ? 'alto' : ''); i.style.width = `${Math.min(100, p || 0)}%`; return el('div', 'fila', el('span', 'crece', n, nota ? el('small', '', nota) : null, el('div', 'avance', i)), el('span', `dato${p >= tope ? ' mal' : ''}`, `${Math.round(p || 0)} %`)); };
-    const dato = (n, t) => el('div', 'fila', el('span', 'crece', n), el('span', 'dato', t)); const fichas = (xs) => el('div', 'fichas', ...xs.map((x) => el('span', `ficha${x.activo ? '' : ' no'}`, el('i'), x.nombre)));
-    this._pinta.push(() => {
-      const ms = this._maquinas(); const av = this._avisos(ms); const vivas = ms.filter((m) => m.on || m.muda).length; const serv = ms.reduce((t, m) => t + (m.on && m.id !== 'pc' ? m.lunas.filter((x) => x.activo).length + m.lunas2.length : 0), 0);
-      poner(cuenta, `${vivas} máquinas encendidas, ${serv} servicios en marcha. `); const e = av.length ? av.slice(0, 2).join(' ') : 'Todo en orden.'; if (estado.data !== e) estado.data = e;
-      ms.forEach((m, i) => astros[i].pinta(m, m.id === this._astroSel)); const m = ms.find((x) => x.id === this._astroSel); prende.pinta(m); const f = JSON.stringify(m); if (f === firma) return; firma = f;
-      poner(titulo, m.nombre);
-      if (!m.on) { ficha.replaceChildren(el('p', 'nota', m.muda ? 'Está encendida, pero aún no ha enviado sus datos.' : m.id === 'pc' ? 'Está apagada o suspendida.' : 'No recibo datos de esta máquina.')); corre.replaceChildren(el('p', 'nota', 'Nada que mostrar por ahora.')); return; }
-      ficha.replaceChildren(barra('Procesador', m.cpu), barra('Memoria', m.ram, m.ramGb ? `de ${Math.round(m.ramGb)} GB` : ''), ...(m.gpu ? [barra('Gráfica', m.gpu.uso, `${m.gpu.nombre}, memoria al ${m.gpu.memoria} %`, 101)] : []),
-        ...(m.temp != null ? [dato(m.gpu ? 'Temperatura de la gráfica' : 'Temperatura', `${m.temp} °C`)] : []), dato('Encendida hace', tiempo(m.horas)),
-        ...(m.modo ? [dato('Karen piensa con', m.modo === 'gpu' ? 'la gráfica de tu PC' : 'su propio servidor')] : []));
-      const g = [];
-      if (m.id !== 'pc') g.push(el('h2', '', m.id === 'karen' ? 'Partes de Karen' : 'Qué corre aquí'), fichas([...m.lunas, ...m.lunas2]));
-      if (m.espacio.length) g.push(el('h2', '', 'Espacio'), ...m.espacio.map((d) => barra(d.nombre, d.uso, d.libre != null ? `${Math.round(d.libre)} GB libres` : '')));
-      if (m.discos.length) g.push(el('h2', '', 'Salud de los discos'), ...m.discos.map((d) => { const x = dato(d.nombre, `${d.bien === false ? 'Con fallos' : d.bien ? 'Sano' : 'En reposo'}${d.temp ? `, ${d.temp} °C` : ''}`); x.lastChild.classList.toggle('mal', d.bien === false); return x; }));
-      corre.replaceChildren(...g);
-    });
+    const sub = el('small'); const mayor = (k, n) => () => { const x = this._maquinas().filter((m) => m.on && m[k] != null).sort((a, b) => b[k] - a[k])[0]; return x && { valor: `${Math.round(x[k])} %`, nivel: x[k], pie: x.nombre, g: n }; };
+    const serv = () => this._maquinas().reduce((t, m) => t + (m.on && m.id !== 'pc' ? m.lunas.filter((x) => x.activo).length + m.lunas2.length : 0), 0);
+    this._pinta.push(() => poner(sub, `${this._maquinas().filter((m) => m.on || m.muda).length} máquinas encendidas`));
+    const lista = ['datacenter', 'casa', 'karen', 'pc'].map((id) => { const luz = el('i', 'luzita'); const s = el('small'); const tiras = el('div'); let firma; const nombre = el('strong');
+      const b = el('button', 'maquina', el('div', 'quien', el('span', 'ico', icono(DIBUJOS[id])), el('span', 'crece', nombre, s), luz), tiras); b.onclick = () => this._hojaMaquina(id);
+      this._pinta.push(() => { const m = this._maquinas().find((x) => x.id === id); const on = m.on || m.muda; const d = [...m.espacio].sort((a, z) => z.uso - a.uso)[0]; poner(nombre, m.nombre); luz.className = `luzita ${on ? (d?.uso >= 90 ? 'ojo' : '') : 'no'}`; poner(s, m.on ? `Hace ${tiempo(m.horas)}${m.ramGb ? `, ${Math.round(m.ramGb)} GB de memoria` : ''}${m.temp != null ? `, ${m.temp}°` : ''}` : m.muda ? 'Encendida, sin datos' : 'Apagada o sin señal');
+        const f = JSON.stringify([m.on, m.cpu, m.ram, d, m.gpu]); if (f === firma) return; firma = f; tiras.replaceChildren(...(m.on ? [this._tira('Procesador', m.cpu, 'var(--ac)'), this._tira('Memoria', m.ram, 'var(--bien)'), ...(m.gpu ? [this._tira('Gráfica', m.gpu.uso, 'var(--sol)', null, 101)] : []), ...(d ? [this._tira('Disco', d.uso, 'var(--cian)')] : [])] : [])); });
+      return b; });
     const anterior = el('button', 'accion', 'Panel anterior'); anterior.onclick = () => this._navegar('/dashboard-casa/panorama');
-    const cifras = el('div', 'cifras', this._grafica('sensor.docsis_velocidad_de_descarga', 'Mbps de bajada', this._baja), this._grafica('sensor.docsis_velocidad_de_subida', 'Mbps de subida', this._sube)); this._pinta.push(() => ver(cifras, vivo(this._e('sensor.docsis_velocidad_de_descarga'))));
-    v.append(el('p', 'frase', cuenta, estado), el('div', 'astros', ...astros), el('div', 'leyenda', el('span', '', el('i'), 'Procesador'), el('span', 'r', el('i'), 'Memoria'), el('span', 'v', el('i'), 'Servicios')), el('div', 'dos',
-      el('section', '', titulo, ficha, el('div', 'acciones', prende)), el('section', '', corre),
-      el('section', '', el('h2', '', 'Tus equipos'), this._bat('iPhone', /^sensor\.iphone_de_[a-z]+_bateria_actual$/, /^sensor\.iphone_de_[a-z]+_battery_level_2$/), this._bat('Apple Watch', 'sensor.apple_watch_bateria', /^sensor\.iphone_de_[a-z]+1_watch_battery_level$/), this._bat('iPad', /^sensor\.ipad_de_[a-z]+_bateria_actual$/, /^sensor\.ipad_de_[a-z]+_battery_level$/), this._bat('iPad 6.ª generación', 'sensor.ipad_sexta_generacion_bateria')),
-      el('section', '', el('h2', '', 'Internet'), cifras, this._fila('Conexión', () => { const e = this._e('binary_sensor.docsis_estado_wan'); return e && { dato: e.state === 'on' ? 'Conectada' : e.state === 'off' ? 'Sin internet' : 'El router no da el dato', mal: e.state === 'off' }; }), el('div', 'acciones', anterior))));
+    v.append(el('div', 'reja dos', el('div', 'tarjeta ancho', this._tit('server', 'Tus máquinas', 'Servidores y PC', sub), this._aviso(), el('div', 'medidas cuatro',
+      this._medida('Procesador', mayor('cpu', 'coral')), this._medida('Memoria', mayor('ram', 'verde')), this._medida('Disco más lleno', () => { const x = this._maquinas().filter((m) => m.on).flatMap((m) => m.espacio.map((d) => ({ ...d, de: m.nombre }))).sort((a, b) => b.uso - a.uso)[0]; return x && { valor: `${Math.round(x.uso)} %`, nivel: x.uso, pie: `${x.nombre}, ${x.de}`, g: x.uso >= 90 ? 'rosa' : 'azul' }; }),
+      this._medida('Servicios', () => ({ valor: String(serv()), pie: 'En marcha', g: 'turquesa' }), 'check-decagram-outline')), el('p', 'sub', 'Toca una para ver todo'), ...lista),
+    el('div', 'pila', el('div', 'tarjeta', this._cab('Encender'), el('p', 'nota', 'Funciona desde cualquier sitio de la casa.'), el('div', 'acciones', this._encender('pc'), this._encender('karen'))),
+      el('div', 'tarjeta', this._cab('Baterías', el('small', '', 'Última lectura')), this._pilas()),
+      el('div', 'tarjeta', this._cab('Internet'), el('div', 'medidas', this._medida('Bajada', () => this._mbps('sensor.docsis_velocidad_de_descarga', 'azul'), 'arrow-down'), this._medida('Subida', () => this._mbps('sensor.docsis_velocidad_de_subida', 'violeta'), 'arrow-up')),
+        this._fila('Conexión', () => { const e = this._e('binary_sensor.docsis_estado_wan'); return { dato: e?.state === 'on' ? 'Conectada' : e?.state === 'off' ? 'Sin internet' : 'Sin dato', luz: e?.state === 'on' ? 'si' : 'no', mal: e?.state === 'off' }; }, null, 'web'), el('div', 'acciones', anterior)))));
   }
+  _mbps(id, g) { const e = this._e(id); const n = Number(e?.state); return vivo(e) && !Number.isNaN(n) && { valor: n >= 100 ? String(Math.round(n)) : n.toFixed(1), pie: 'Mbps', g }; }
 
   // ---- Karen ----
   _v_karen(v) {
     const caja = el('div', 'charla'); caja.setAttribute('aria-live', 'polite'); const inp = el('input'); inp.placeholder = 'Escríbele'; inp.setAttribute('aria-label', 'Mensaje para Karen'); inp.autocomplete = 'off'; inp.enterKeyHint = 'send';
-    const f = el('form', 'escribe', inp, el('button', 'enviar', 'Enviar'));
+    const f = el('form', 'escribe', inp, (() => { const b = el('button', 'enviar', icono('arrow-up')); b.setAttribute('aria-label', 'Enviar'); return b; })());
     const dibuja = () => { caja.replaceChildren(...(this._charla.length ? this._charla.map((m) => el('div', m.q, m.t)) : [el('div', 'guia', 'Pregúntale por tu día, tus notas o la casa.')])); if (this._charla.length) f.scrollIntoView({ block: 'end' }); };
-    f.onsubmit = async (ev) => { ev.preventDefault(); const t = inp.value.trim(); if (!t || this._pensando) return; inp.value = ''; this._pensando = true; const r = { q: '', t: 'Pensando…' }; this._charla.push({ q: 'yo', t }, r); dibuja();
+    f.onsubmit = async (ev) => { ev.preventDefault(); const t = inp.value.trim(); if (!t || this._pensando) return; inp.value = ''; inp.blur(); this._pensando = true; const r = { q: '', t: 'Pensando…' }; this._charla.push({ q: 'yo', t }, r); dibuja();
       try { const x = await this._hass.callWS({ type: 'conversation/process', text: t, language: 'es', agent_id: 'conversation.karen', conversation_id: this._cid || null }); this._cid = x.conversation_id; const falla = x.response?.response_type === 'error'; r.q = falla ? 'mal' : ''; r.t = x.response?.speech?.plain?.speech || 'No recibí respuesta.'; } catch (_) { r.q = 'mal'; r.t = 'Karen no respondió. Prueba otra vez.'; }
       this._pensando = false; if (this._vista === 'karen') dibuja(); };
-    v.append(el('h1', '', 'Karen'), caja, f); dibuja();
+    v.append(el('div', 'reja dos', el('div', 'tarjeta ancho', this._tit('creation', 'Karen', 'Tu asistente', el('small', '', 'La misma conversación de WhatsApp')), caja, f), el('div', 'tarjeta', this._cab('Pregúntale'), el('div', 'pila', ...['¿Qué tengo hoy en la agenda?', '¿Está encendida la luz?', '¿Qué me falta por hacer?', 'Recomiéndame una canción'].map((t) => { const b = el('button', 'modo', icono('message-outline'), t); b.onclick = () => { inp.value = t; f.requestSubmit(); }; return b; }))))); dibuja();
   }
 }
 if (!customElements.get('casa-horizonte')) customElements.define('casa-horizonte', CasaHorizonte);
