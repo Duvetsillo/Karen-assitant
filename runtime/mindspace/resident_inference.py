@@ -44,7 +44,8 @@ def resident_request(payload, identities):
     return {'model': MODEL, 'messages': [{'role': 'system', 'content': identity + LIMITATION},
                                        *history, {'role': 'user', 'content': text}],
             'stream': True, 'think': False,
-            'options': {'num_ctx': 8192, 'num_predict': 256, 'num_thread': 4, 'num_gpu': 0}}
+            'options': {'num_ctx': 8192, 'num_predict': 256, 'num_thread': 4, 'num_gpu': 0,
+                        'temperature': 0.4, 'presence_penalty': 0}}
 
 
 def handle_resident(handler):
