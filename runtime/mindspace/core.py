@@ -139,7 +139,10 @@ class Handler(LocalHandler):
                   '/art/characters-v4.png': ('art/characters-v4.png', 'image/png'),
                   '/art/expressions-v4.png': ('art/expressions-v4.png', 'image/png'),
                   '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
-                  '/style.css': ('style.css', 'text/css; charset=utf-8')}
+                  '/style.css': ('style.css', 'text/css; charset=utf-8'),
+                  '/portraits/karen.png': ('portraits/karen.png', 'image/png'),
+                  '/portraits/aqua.png': ('portraits/aqua.png', 'image/png'),
+                  '/portraits/rebecca.png': ('portraits/rebecca.png', 'image/png')}
         if path.path in static:
             if self.boundary(authenticated=False):
                 name, mime = static[path.path]

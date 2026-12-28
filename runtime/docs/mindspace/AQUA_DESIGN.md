@@ -21,7 +21,8 @@ existente como efecto lateral del trabajo del servidor.
 La imagen conceptual Aqua 2.0 mencionada no está adjunta en esta solicitud.
 Consultar las referencias originales registradas en Obsidian y comparar con esa
 imagen cuando esté disponible, antes de aprobar arte final. No se ha generado un
-GLB/VRM ni se presenta el mapa 2D como avatar definitivo.
+GLB/VRM: el usuario retiró 3D del alcance. Se incorpora una captura estática del
+renderer Aqua 4.0 original; no representa el rediseño pendiente.
 
 ## Contrato expresivo futuro
 
@@ -35,6 +36,6 @@ reales. No hay generación continua de pensamientos para animación.
 
 Recursos pendientes: referencias ortográficas coherentes frontal/perfil/espalda,
 rig facial y corporal, retopología y materiales optimizados, derechos/licencias,
-animaciones y presupuestos GLB/VRM probados en móvil. Un prototipo deberá llevar
+animaciones 2D y presupuestos de render probados en móvil. Un prototipo deberá llevar
 etiqueta provisional visible y documentación de limitaciones. La frase «¿Normal?
 Qué aburrido. ¿Probamos algo más loco?» es recurso ocasional, no saludo repetido.

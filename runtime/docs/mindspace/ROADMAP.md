@@ -13,8 +13,9 @@
 - Fase 3, parcial: cliente 2D, estado, ubicación, historial, exportación y parada.
   Pendientes: HTTPS/identidad remota, aprobaciones exactas, edición/eliminación de
   memorias, configuración de recursos y aceptación Safari/iPhone/iPad.
-- Fase 4, pendiente: residencia cliente 3D, cámaras/primera persona, avatares, rig,
-  animaciones y Aqua 2.0. Mantener ruta 2D y ausencia de inferencia ambiental.
+- Fase 4, alcance actualizado 2026-12-11: residencia 2D, retratos originales
+  incorporados y selección por habitación. Animación/poses y Aqua 2.0 pendientes.
+  El usuario retiró 3D/primera persona del alcance. Sin inferencia ambiental.
 - Fase 5, pendiente y desactivada: voces existentes, audio/cancelación/subtítulos,
   reuniones y scheduler por eventos. Autonomía solo tras seguridad aceptada; una
   inferencia de fondo, seis intervenciones, dos delegaciones, cinco minutos y

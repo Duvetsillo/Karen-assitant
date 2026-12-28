@@ -4,3 +4,19 @@
 @media(max-width:1100px){main{grid-template-columns:180px 1fr}.conversation{grid-column:2;border-left:0;border-top:1px solid var(--line);max-height:none;min-height:600px}aside{grid-row:1/3}.residence{padding-bottom:24px}.history{max-height:500px}}
 @media(max-width:650px){header{padding:20px;align-items:flex-start;flex-direction:column;gap:16px}.wordmark{font-size:25px}.header-actions{width:100%;gap:8px}.header-actions span{flex:1}main{display:flex;flex-direction:column}aside{border-right:0;border-bottom:1px solid var(--line);padding:20px}aside h2,.boundary-note{display:none}#residents{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.resident{padding:12px 8px}.resident strong{font-size:16px}.resident span{font-size:12px}aside>button{margin-top:12px}.residence,.conversation{padding:24px 20px}.floorplan{margin:20px 0}.room{min-height:96px;padding:14px 12px}.conversation{min-height:650px;max-height:none}.section-heading h1{font-size:28px}#feedback{bottom:max(16px,env(safe-area-inset-bottom))}body{padding-bottom:env(safe-area-inset-bottom)}}
 @media(prefers-reduced-motion:no-preference){button{transition:border-color .15s ease,background-color .15s ease}}
+
+/* Static original artwork; state labels remain driven by Bridge events. */
+.portrait{display:block;flex:none;width:112px;height:112px;background-repeat:no-repeat;background-position:center;background-size:contain;pointer-events:none}
+.portrait-karen{background-image:url('/portraits/karen.png')}
+.portrait-aqua{background-image:url('/portraits/aqua.png')}
+.portrait-rebecca{background-image:url('/portraits/rebecca.png');background-size:300% 300%;background-position:0 0}
+.resident{display:flex;align-items:center;gap:10px}.resident>.portrait{width:48px;height:48px}.resident-label{min-width:0}.resident-label>span{display:block}
+.room-presence{display:flex;align-items:end;justify-content:center;gap:12px;min-height:210px;padding:20px 12px;border:1px solid var(--line);border-bottom:4px solid #43546a;background:#101b28}
+.room-presence[data-room="aqua-lab"]{background:#201024;border-color:#854067}
+.room-presence[data-room="karen-room"]{background:#142235;border-color:#6e83a3}
+.room-presence[data-room="rebecca-workshop"]{background:#182724;border-color:#628f80}
+.room-presence[data-room="archive"]{background:#25231c;border-color:#817651}
+.room-presence[data-room="control"]{background:#15262b;border-color:#47848c}
+.inhabitant{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;padding:8px;background:transparent;border-color:transparent}.inhabitant[aria-pressed="true"]{border-color:var(--cyan)}.inhabitant>span:last-child{font-size:12px;color:var(--muted)}
+.portrait-note{font-size:12px;color:var(--muted);line-height:1.6}
+@media(max-width:650px){.resident{flex-direction:column;align-items:flex-start;gap:4px}.resident>.portrait{width:48px;height:48px}.room-presence{gap:4px;padding:16px 4px;min-height:180px}.inhabitant{padding:4px}.inhabitant>.portrait{width:84px;height:84px}.inhabitant strong{font-size:14px}.inhabitant>span:last-child{font-size:11px}}

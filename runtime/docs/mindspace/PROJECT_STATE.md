@@ -146,12 +146,32 @@ sin push, despliegues ni cambios operativos. Pendiente externo: señal real de
 trabajo grupal; no se inventa ni se habilita mediante datos de prueba del producto.
 <!-- mindspace-v4:end -->
 
-Fecha: 2026-12-06. Repositorio canónico: `Karen-assitant`, paquete `runtime/mindspace`.
+Fecha: 2026-12-11. Repositorio canónico: `Karen-assitant`, paquete `runtime/mindspace`.
 Estado: **incremento funcional en desarrollo; fases completas no aceptadas**.
+
+Checkpoint de apagado solicitado por el usuario, 2026-12-11: commits `c7c5fed`
+y `d632025` publicados. Cambios posteriores de retratos/vista 2D guardados en el
+working tree, todavía sin commit ni aceptación visual del navegador. Prueba
+dirigida Mindspace: 29 ejecutadas, dos omitidas; falta verificar el CSS final y
+la navegación móvil antes de publicar este incremento. Skill maestra actualizada
+a 2D, validador pendiente. No se desplegó el mundo completo. Al reanudar, revisar
+Git y este checkpoint; conservar fuentes originales, respaldos y credenciales.
 Mindspace completo no instalado. El componente de notas aprobadas sí está activo
 en CT101. No reemplaza Karen, Aqua, Rebecca, Pet o sus memorias.
 
 ## Implementado y comprobado
+
+Alcance corregido por el usuario: **residencia 2D**, sin desarrollar mundo 3D.
+Cliente incorpora retratos de los renderizadores originales Karen/Aqua y atlas
+vigente de Rebecca; selección de habitantes en su habitación y estados reales.
+Son imágenes estáticas, no integración de voz, rig o runtimes de Aqua/Rebecca.
+Fuentes exactas en `mindspace/web/portraits/README.md` y DESIGN_SYSTEM.
+
+Karen PC: Pet 1.10.2 instalado, chat real con CT101, modo servidor omite modelos
+del PC. Calendario: broker create-only con aprobación exacta instalado, catálogo
+y lectura reales; creación de cita concreta aún sin aceptación. Lecturas de agenda
+y correo paralelas con dos trabajadores medidas e instaladas. Ver documentos
+`../DESKTOP_SERVER.md`, `../CALENDAR_WRITE.md`, `../CPU_SOURCE_READS.md`.
 
 Incremento previo — Obsidian: el usuario solicita lectura y escritura
 desde el servidor. `mindspace/notes.py` prepara creación exclusiva de Markdown en
@@ -189,7 +209,7 @@ Aqua localizada en NEW AI, sin runtime servidor integrado. Rebecca vigente en
 Documents/ChatGPT/Rebecca (`74677e9`), distinta del traspaso antiguo. Ambas aparecen
 desconectadas y conservan sus fuentes. No se crean prompts sustitutos ni agentes
 adicionales. Memoria personal/colectiva, Obsidian en Mindspace, grupos, herramientas
-con aprobación exacta, Resource Manager, 3D/avatares/Aqua 2.0, voz, scheduler y
+con aprobación exacta, Resource Manager, animaciones 2D/Aqua 2.0, voz, scheduler y
 autonomía están pendientes. No hay credenciales de intervención o cron nuevo.
 
 ## Evidencia
@@ -234,7 +254,7 @@ o usar GPU Windows por inferencia del roadmap.
 Continuar por adaptadores server-only de Aqua/Rebecca e interceptación individual
 de herramientas/memoria de Karen, con bases temporales y perfiles originales.
 Verificar aislamiento y paridad antes de producción. Falta aceptación física,
-medición WhatsApp comparable y recursos 3D/imagen Aqua 2.0 no adjunta aquí.
+medición WhatsApp comparable e imagen Aqua 2.0 no adjunta aquí.
 Ningún bloqueo requiere sustituir una inteligencia por una personalidad inventada.
 
 Primer commit funcional publicado: `45832d0`. El cierre añade credenciales separadas,

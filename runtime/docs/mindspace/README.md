@@ -16,7 +16,8 @@ herramientas ni WhatsApp. Aqua y Rebecca permanecen desconectadas; no se crean
 personalidades sustitutas ni respuestas de demostración en el producto.
 
 No está instalado en producción. No se considera terminado el núcleo solicitado
-ni la experiencia visual. No hay 3D, voces o autonomía habilitada. El código
+ni la experiencia visual. Alcance vigente: 2D; 3D retirado por el usuario.
+Retratos originales incorporados, sin voces o autonomía habilitada. El código
 clásico, Pet, perfiles originales, gateway, cron y modelos existentes se conservan.
 
 | Documento | Uso |

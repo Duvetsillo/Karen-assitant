@@ -7,7 +7,8 @@
 - Guardian es determinista y separado. Ninguna salida del modelo concede permisos,
   modifica identidad, políticas, recursos, destinos o credenciales. No añadir shell,
   bypass del proxy o token OpenClaw compartido al puente de habitantes.
-- Autonomía, herramientas, voces y 3D pendientes no deben simularse. Una ubicación
+- Alcance vigente: residencia 2D, sin motores 3D. Autonomía, herramientas y voces
+  pendientes no deben simularse. Una ubicación
   o animación ambiental nunca acredita trabajo. Mantener cliente 2D independiente.
 - Pruebas: `python -m unittest qa.test_mindspace` desde runtime. Bases y voces de
   prueba temporales. Aceptación remota `qa/verify_mindspace_remote.py` no instala,

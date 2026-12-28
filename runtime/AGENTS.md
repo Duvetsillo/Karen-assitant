@@ -1,7 +1,7 @@
 # Karen — continuidad del desarrollo
 
 - Antes de trabajar, lee `C:\Obsidian\Data Base\00_Sistema\Protocolo.md` y ejecuta
-  `C:\Users\Dayve\AppData\Local\Python\pythoncore-3.14-64\python.exe C:\Users\Dayve\.codex\obsidian-memory\memory.py context --cwd C:\Users\Dayve\Documents\GitHub\Karen-assitant`.
+  `C:\Users\Dayve\AppData\Local\Python\pythoncore-3.14-64\python.exe C:\Tools\obsidian-memory\memory.py context --cwd C:\Users\Dayve\Documents\GitHub\Karen-assitant`.
   Lee la ficha del proyecto `karen` y solo las fuentes relevantes.
 - Recupera el checkpoint en `docs/HANDOFF.md`, el estado en `docs/CURRENT_STATE.md`
   y las prioridades en `docs/ROADMAP.md`. Revisa `git status` y `git diff` primero.

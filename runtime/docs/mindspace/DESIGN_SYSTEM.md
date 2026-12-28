@@ -4,8 +4,8 @@
 
 Espacio de control tranquilo y legible: fondo `#0B0E14`, superficie `#111923`,
 texto `#E6E6E6`, secundario `#B5BECC`, divisores `#344252`; Karen `#B9CFFF`,
-Aqua `#FF00A8`, señal `#00E5FF`, Rebecca provisional `#FFB580`.
-La identidad visual definitiva de Rebecca debe derivarse de su aplicación vigente.
+Aqua `#FF00A8`, señal `#00E5FF`, Rebecca `#97E6CF`.
+El atlas de Rebecca procede de su aplicación vigente.
 
 Tipografía del sistema local para no descargar fuentes; cuerpo 16 px, línea 1,55,
 títulos de 26–44 px. Tres zonas: habitantes, plano de seis habitaciones, conversación.
@@ -24,20 +24,19 @@ comprobados. No equivale a WCAG completo o a Safari/iPhone físico.
 La ruta de envío/cancelación y el escape de HTML se comprobaron con transporte
 sintético de QA, fuera del producto. La prueba remota de inferencia es independiente.
 
-## Dirección del mundo 3D — pendiente
+## Residencia 2D — alcance vigente desde 2026-12-11
 
-Residencia original de arquitectura futurista, ventanales, iluminación ambiental
-sin copiar escenarios cinematográficos. Sala central compartida, estudio sereno
-de Karen, laboratorio fucsia/cian de Aqua, taller derivado de Rebecca, archivo y
-centro de control. El mapa de ubicaciones actual será el contrato del renderer.
+El usuario eligió 2D. No añadir Three.js, GLB/VRM, cámaras o primera persona.
+Plano de seis habitaciones y chat como interfaz principal. Cada habitación muestra
+habitantes seleccionables y disponibilidad real. Karen conserva cuerpo cristalino
+celeste y rostro digital; Aqua, cresta, máscara, ópticas y techwear de Aqua 4.0;
+Rebecca, cabello cian, chaqueta, ojos rojos y marcas de su atlas vigente.
+Procedencia: `runtime/mindspace/web/portraits/README.md`.
 
-Renderer cliente opcional y carga diferida; reutilizar Three.js ya presente antes
-de añadir motores. Perfil móvil con densidad/pixel ratio/FPS acotados; render pausado
-al ocultarse, movimiento reducido y alternativa 2D siempre disponible. No hay FPS
-prometido ni render servidor implementado.
+Retratos estáticos, sin afirmar inferencia, escucha o voz. Una ubicación ambiental
+no equivale a una tarea. Futuras poses/expresiones deben consumir eventos reales
+del Bridge; sin inferencia por movimiento. Diseño móvil sin canvas continuo,
+fuentes externas, dependencias nuevas o GPU servidor. La interacción básica
+funciona aunque no se carguen imágenes.
 
-Avatares GLB/VRM optimizados, LOD y animaciones deterministas de idle, caminar,
-sentarse, escuchar, procesar, hablar, esperar aprobación, suspensión/error/offline.
-Una animación ambiental no se presenta como tarea real. Estados y expresiones
-proceden de eventos reales del Bridge; ningún LLM decide cada fotograma. Voz/lip-sync
-requieren audio real y un rig comprobado. Ningún avatar final se entrega aquí.
+Aqua 2.0 y animación completa siguen pendientes. Preservar los originales.

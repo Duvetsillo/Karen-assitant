@@ -7,7 +7,7 @@ const stateNames = {disconnected:'Desconectada', configured:'Puente configurado'
 const descriptions = {
   central:'Un punto de encuentro para las tres inteligencias.',
   'karen-room':'Un estudio sereno para organizar información y conversar con Karen.',
-  'aqua-lab':'Laboratorio creativo. La integración y el avatar 3D de Aqua siguen pendientes.',
+  'aqua-lab':'Laboratorio creativo de Aqua. Su integración sigue pendiente.',
   'rebecca-workshop':'Taller de ingeniería. La integración de Rebecca sigue pendiente.',
   archive:'El archivo común está reservado para la siguiente fase de memoria. No copia tus notas.',
   control:'Guardian conserva la autoridad sobre las operaciones. La autonomía permanece desactivada.'
@@ -34,6 +34,17 @@ function node(tag, text, className) {
   if (className) element.className = className;
   return element;
 }
+function selectAgent(agent) {
+  selected = agent.id;
+  activeId = undefined;
+  paintSnapshot();
+  refreshHistory().catch(error => announce(error.message));
+}
+function portrait(agent) {
+  const element = node('span', undefined, 'portrait portrait-'+agent.id);
+  element.setAttribute('aria-hidden', 'true');
+  return element;
+}
 function paintSnapshot() {
   const current = snapshot.agents.find(agent => agent.id === selected);
   $('connection').textContent = !snapshot.guardian.online ? 'Guardian sin conexión':
@@ -41,17 +52,35 @@ function paintSnapshot() {
   $('security-state').textContent = snapshot.guardian.stopped ? 'Operaciones bloqueadas.':'Sin herramientas externas habilitadas.';
   $('stop').disabled = snapshot.guardian.stopped;
   const nextResidentKey = JSON.stringify([selected, snapshot.agents.map(a => [a.id,a.state,a.room])]);
-  const nextRoomsKey = JSON.stringify([room, snapshot.agents.map(a => [a.id,a.room])]);
+  const nextRoomsKey = JSON.stringify([room, selected, snapshot.agents.map(a => [a.id,a.room,a.state])]);
   const focusedResident = document.activeElement?.dataset.agent;
   const focusedRoom = document.activeElement?.dataset.room;
+  const focusedInhabitant = document.activeElement?.dataset.inhabitant;
   if (residentKey !== nextResidentKey) $('residents').replaceChildren(...snapshot.agents.map(agent => {
     const button = node('button', undefined, 'resident');
     button.dataset.agent = agent.id;
     button.setAttribute('aria-pressed', String(agent.id === selected));
-    button.append(node('strong', agent.name), node('span', stateNames[agent.state]));
-    button.onclick = () => { selected = agent.id; activeId = undefined; paintSnapshot(); refreshHistory().catch(error => announce(error.message)); };
+    const label = node('span', undefined, 'resident-label');
+    label.append(node('strong', agent.name), node('span', stateNames[agent.state]));
+    button.append(portrait(agent), label);
+    button.onclick = () => selectAgent(agent);
     return button;
   }));
+  if (roomsKey !== nextRoomsKey) {
+    const presence = $('room-presence');
+    presence.dataset.room = room;
+    const occupants = snapshot.agents.filter(agent => agent.room === room);
+    presence.replaceChildren(...occupants.map(agent => {
+      const button = node('button', undefined, 'inhabitant');
+      button.dataset.inhabitant = agent.id;
+      button.setAttribute('aria-label', 'Seleccionar a '+agent.name);
+      button.setAttribute('aria-pressed', String(agent.id === selected));
+      button.append(portrait(agent), node('strong', agent.name), node('span', stateNames[agent.state]));
+      button.onclick = () => selectAgent(agent);
+      return button;
+    }));
+    if (!occupants.length) presence.append(node('p', 'Sin habitantes ubicados en este espacio.', 'quiet'));
+  }
   if (roomsKey !== nextRoomsKey) $('rooms').replaceChildren(...snapshot.rooms.map(item => {
     const button = node('button', item.name, 'room');
     button.dataset.room = item.id;
@@ -64,6 +93,7 @@ function paintSnapshot() {
   residentKey = nextResidentKey; roomsKey = nextRoomsKey;
   if (focusedResident) document.querySelector(`[data-agent="${focusedResident}"]`)?.focus({preventScroll:true});
   if (focusedRoom) document.querySelector(`[data-room="${focusedRoom}"]`)?.focus({preventScroll:true});
+  if (focusedInhabitant) document.querySelector(`[data-inhabitant="${focusedInhabitant}"]`)?.focus({preventScroll:true});
   $('room-name').textContent = snapshot.rooms.find(item => item.id === room).name;
   $('room-description').textContent = descriptions[room];
   $('move').textContent = 'Ubicar a '+current.name+' aquí';
