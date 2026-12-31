@@ -695,3 +695,12 @@ gateway reiniciado para cargarla. Health real correo/calendario OK, dos correos
 interpretados y cinco eventos. WhatsApp reconectado; ocho cron conservados.
 Bloqueo invalid_grant observado cerrado. Sin envíos de prueba. Evidencia y
 restauración intermedia en DAILY_INTELLIGENCE.md.
+
+
+## Chat neuronal con actividad real — 2026-12-31
+
+Chat local en el PC que enciende las neuronas o expertos que el modelo usa en cada
+token, leídos con llama.cpp b13810. 10 pruebas Python y 4 web correctas; lectura
+cotejada en las 32 capas y vista probada en navegador con los dos modelos. No está
+instalado en CT101 ni conectado a la memoria o herramientas de Karen. Medidas,
+límites y uso: [runtime/docs/NEURAL_CHAT.md](runtime/docs/NEURAL_CHAT.md).
