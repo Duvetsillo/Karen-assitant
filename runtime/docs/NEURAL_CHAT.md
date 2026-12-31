@@ -9,7 +9,9 @@ ni conectado al Karen del servidor, a su memoria o a sus herramientas.
 powershell -ExecutionPolicy Bypass -File runtime/neural_chat/start.ps1
 ```
 
-Abre http://127.0.0.1:8790 (solo este equipo). Cerrar la ventana lo apaga.
+Desde otra carpeta, usa la ruta completa de `start.ps1`. Abre
+http://127.0.0.1:8790 (solo este equipo) cuando el servidor responde; si ya
+estaba encendido, solo abre la página. Cerrar la ventana lo apaga.
 Necesita Python con numpy y llama.cpp CUDA b13810 en
 `C:/Tools/inference-engines/llamacpp-cuda` (`KAREN_LLAMA_DIR` lo cambia).
 No hay paso de compilación ni dependencias web.
