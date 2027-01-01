@@ -8,6 +8,10 @@ import ctypes as C
 import os
 from pathlib import Path
 
+class Candidates(C.Structure):       # llama_token_data_array; each item is (id, logit, p)
+    _fields_ = [('data', C.c_void_p), ('size', C.c_size_t), ('selected', C.c_int64), ('sorted', C.c_bool)]
+
+
 EVAL_CALLBACK = C.CFUNCTYPE(C.c_bool, C.c_void_p, C.c_bool, C.c_void_p)
 LOG_CALLBACK = C.CFUNCTYPE(None, C.c_int, C.c_char_p, C.c_void_p)
 
@@ -86,6 +90,10 @@ SIGNATURES = {
     'llama_sampler_init_dist': (C.c_void_p, [C.c_uint32]),
     'llama_vocab_n_tokens': (C.c_int32, [C.c_void_p]),
     'llama_sampler_init_penalties': (C.c_void_p, [C.c_int32, C.c_int32, C.c_float, C.c_float, C.c_float]),
+    'llama_sampler_apply': (None, [C.c_void_p, C.c_void_p]),
+    'llama_sampler_accept': (None, [C.c_void_p, C.c_int32]),
+    'llama_get_logits_ith': (C.POINTER(C.c_float), [C.c_void_p, C.c_int32]),
+    'llama_sampler_init_grammar': (C.c_void_p, [C.c_void_p, C.c_char_p, C.c_char_p]),
     'llama_sampler_init_greedy': (C.c_void_p, []),
     'llama_sampler_sample': (C.c_int32, [C.c_void_p, C.c_void_p, C.c_int32]),
     'llama_sampler_free': (None, [C.c_void_p]),

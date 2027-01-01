@@ -10,16 +10,18 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from engine import MODELS, Engine, gpu, model_path  # noqa: E402
+from link import ServerTurn  # noqa: E402
 
 WEB = Path(__file__).resolve().parent / 'web'
 ASSETS = {'/': ('index.html', 'text/html'), '/style.css': ('style.css', 'text/css'),
           **{f'/{name}.js': (f'{name}.js', 'text/javascript') for name in ('app', 'brain', 'shape', 'frames', 'markdown')}}
+REAL = 'karen-servidor'
 IDLE_SECONDS = 45      # give the GPU back to Karen
 MAX_BODY = 256 * 1024
 
 
 def valid_chat(body):
-    if not isinstance(body, dict) or body.get('model') not in MODELS or type(body.get('thinking', False)) is not bool:
+    if not isinstance(body, dict) or body.get('model') not in (REAL, *MODELS) or type(body.get('thinking', False)) is not bool:
         raise ValueError('Petición no válida')
     messages = body.get('messages')
     if not isinstance(messages, list) or not 1 <= len(messages) <= 200 or len(messages) % 2 == 0:
@@ -35,7 +37,7 @@ class Server(ThreadingHTTPServer):
     daemon_threads = True
 
     def __init__(self, port, engine):
-        self.engine = engine
+        self.engine, self.turn = engine, ServerTurn(engine)
         super().__init__(('127.0.0.1', port), Handler)
 
     def release_when_idle(self):
@@ -84,7 +86,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, {
                 'loaded': engine.name, 'busy': engine.lock.locked(),
                 'gpu': memory and dict(zip(('free_mib', 'total_mib', 'busy_percent'), memory)),
-                'models': [{'id': key, 'label': spec['label'], 'note': spec['note'],
+                'models': [{'id': REAL, 'label': 'Karen del servidor', 'note': 'La de WhatsApp, con su memoria y herramientas',
+                            'optional_thinking': False, 'server': True, 'available': available(MODELS['karen-4b'])}] + [
+                           {'id': key, 'label': spec['label'], 'note': spec['note'],
                             'optional_thinking': spec['optional_thinking'], 'available': available(spec)}
                            for key, spec in MODELS.items()]})
         if self.path not in ASSETS:
@@ -99,6 +103,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(403, {'error': 'Solo disponible en este equipo'})
         if self.path == '/api/stop':
             self.server.engine.cancel.set()
+            self.server.turn.stop()
             return self.reply(200, {'ok': True})
         if self.path != '/api/chat':
             return self.reply(404, {'error': 'No existe'})
@@ -114,7 +119,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(409, {'error': 'Todavía estoy con otra respuesta'})
         try:
             self.head(200, 'application/x-ndjson')
-            events = engine.chat(model, messages, thinking)
+            events = (self.server.turn.chat(messages[-1]['content']) if model == REAL
+                      else engine.chat(model, messages, thinking))
             try:
                 for event in events:
                     self.send(event)

@@ -4,7 +4,8 @@ import {render} from './markdown.js';
 
 const $ = id => document.getElementById(id), STORE = 'karen.neural.chats';
 const number = value => value.toLocaleString('es', {useGrouping: 'always'});
-const PHASES = {idle: 'En reposo', loading: 'Cargando el modelo', reading: 'Leyendo', thinking: 'Razonando', writing: 'Escribiendo'};
+const PHASES = {idle: 'En reposo', loading: 'Cargando el modelo', reading: 'Leyendo', thinking: 'Razonando', writing: 'Escribiendo',
+  server: 'Karen prepara el turno', calling: 'Pidiendo una herramienta', tools: 'Usando una herramienta', checking: 'Buscando y comprobando'};
 let chats = [], current = null, running = null, shape = null, frames = [], brain = null;
 
 try { const saved = JSON.parse(localStorage.getItem(STORE)); if (Array.isArray(saved)) chats = saved; } catch { /* starts empty */ }
@@ -107,13 +108,20 @@ async function ask(text) {
   };
   const handle = event => {
     if (event.t === 'phase') phase(event.phase);
-    else if (event.t === 'model') { setShape(event); if (event.dropped) notice('La conversación es larga: los primeros mensajes ya no entran.'); }
+    else if (event.t === 'final') {     // What her server finally says, after its own checks.
+      answer.content = event.text; answer.thought = undefined; refresh();
+      if (!event.observed) answer.note = 'Sin lectura: esta respuesta la calculó Ollama o no necesitó el modelo.';
+      else if (event.missed) answer.note = 'Lectura parcial: Ollama calculó una parte.';
+    }
+    else if (event.t === 'model') { if (!event.silent) { answer.content = ''; frames = []; } setShape(event); if (event.dropped) notice('La conversación es larga: los primeros mensajes ya no entran.'); }
     else if (event.t === 'read') { phase('reading', event.of > event.done ? ` ${Math.round(100 * event.done / event.of)} %` : ''); display(decodeFrame(event.a, shape.layers, shape.per_layer), event.n); }
     else if (event.t === 'token') {
       const frame = decodeFrame(event.a, shape.layers, shape.per_layer);
-      frames.push({frame, lit: event.n, text: event.text}); display(frame, event.n);
+      if (!event.silent) frames.push({frame, lit: event.n, text: event.text});
+      display(frame, event.n);
       phase(event.phase); $('speed').textContent = `${number(event.speed)} t/s`;
-      if (event.phase === 'thinking') { thinkingSince ||= performance.now(); answer.thought = (answer.thought || '') + event.text; }
+      if (event.silent) { if (event.phase === 'calling') answer.content = ''; }
+      else if (event.phase === 'thinking') { thinkingSince ||= performance.now(); answer.thought = (answer.thought || '') + event.text; }
       else {
         if (thinkingSince && !answer.thoughtSeconds) answer.thoughtSeconds = Math.max(1, Math.round((performance.now() - thinkingSince) / 1000));
         answer.content += answer.content ? event.text : event.text.trimStart();
@@ -182,7 +190,9 @@ $('step').oninput = () => {
 let models = [];
 function modelChanged() {
   const model = models.find(m => m.id === $('model').value); if (!model) return;
-  $('think').disabled = !model.optional_thinking; $('think').setAttribute('aria-pressed', String(!model.optional_thinking));
+  $('think').hidden = Boolean(model.server); $('where').textContent = model.server
+    ? 'Hablas con la Karen de siempre: comparte conversación con WhatsApp.' : 'Este modelo se calcula y se guarda en este equipo.';
+  $('think').disabled = !model.optional_thinking; $('think').setAttribute('aria-pressed', String(!model.optional_thinking && !model.server));
   $('think').title = model.optional_thinking ? 'Piensa antes de contestar: tarda más' : 'Este modelo siempre razona'; $('model').title = model.note;
 }
 $('model').onchange = modelChanged;

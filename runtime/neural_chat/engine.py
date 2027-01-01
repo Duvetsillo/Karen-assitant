@@ -12,7 +12,7 @@ import time
 import numpy as np
 
 from activity import Activity, pack
-from llama_native import EVAL_CALLBACK, Library, Tensor
+from llama_native import EVAL_CALLBACK, Candidates, Library, Tensor
 
 CONTEXT = 8192
 CHUNK = 256
@@ -31,6 +31,9 @@ MODELS = {
         'path': 'C:/Tools/inference-engines/models/LFM2.5-8B-A1B-Q4_K_M.gguf',
         'units': 'experts', 'sampling': (80, .95, .3, 0.), 'bos': '<|startoftext|>', 'optional_thinking': False},
 }
+# qwen3.5:4b as published in Ollama; the server's own options win.
+OLLAMA_DEFAULTS = {'num_ctx': 16384, 'num_predict': 4096, 'temperature': 1., 'top_k': 20, 'top_p': .95, 'repeat_last_n': 64,
+                   'repeat_penalty': 1., 'frequency_penalty': 0., 'presence_penalty': 1.5}
 MONTHS = 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split()
 
 
@@ -86,7 +89,7 @@ class Engine:
         self.lock = threading.Lock()      # one conversation at a time
         self.cancel = threading.Event()
         self.library = self.model = self.context = None
-        self.name = None
+        self.name, self.size = None, 0
         self.used_at = time.monotonic()
         self.capture = {}
         self.on_host = {}
@@ -136,8 +139,8 @@ class Engine:
             self.library.llama_model_free(self.model)
         self.context = self.model = self.name = None
 
-    def load(self, name):
-        if self.name == name:
+    def load(self, name, context=CONTEXT):
+        if self.name == name and self.size >= context:
             return
         self.unload()
         spec = MODELS[name]
@@ -148,12 +151,12 @@ class Engine:
             self.library = Library(LIBRARY)
         free = (gpu() or [0])[0]
         for attempt in range(3):
-            if self._open(path, spec, int(free * .6 ** attempt)):
-                self.name, self.spec = name, spec
+            if self._open(path, spec, int(free * .6 ** attempt), context):
+                self.name, self.spec, self.size = name, spec, context
                 return
         raise RuntimeError('No hay memoria suficiente para ' + spec['label'])
 
-    def _open(self, path, spec, free):
+    def _open(self, path, spec, free, context):
         library = self.library
         params = library.llama_model_default_params()
         blocks = {'neurons': 33, 'experts': 25}[spec['units']]
@@ -163,7 +166,7 @@ class Engine:
         if not self.model:
             return False
         options = library.llama_context_default_params()
-        options.n_ctx, options.n_batch, options.n_ubatch = CONTEXT, CHUNK, CHUNK
+        options.n_ctx, options.n_batch, options.n_ubatch = context, CHUNK, CHUNK
         options.n_threads = options.n_threads_batch = max(2, (os.cpu_count() or 4) // 2)
         options.cb_eval = self._callback
         self.context = library.llama_init_from_model(self.model, options)
@@ -224,6 +227,92 @@ class Engine:
             library.llama_sampler_chain_add(chain, part)
         return chain
 
+    def _read(self, prompt):
+        # Recurrent layers cannot rewind, so reuse only an exact prefix.
+        reuse = len(self.cached)
+        if reuse >= len(prompt) or prompt[:reuse] != self.cached:
+            self.library.llama_memory_clear(self.library.llama_get_memory(self.context), True)
+            self.cached, reuse = [], 0
+        pending = prompt[reuse:]
+        for start in range(0, len(pending), CHUNK):
+            if self.cancel.is_set():
+                return
+            self._decode(pending[start:start + CHUNK])
+            packed, lit = self.frame()
+            yield {'t': 'read', 'done': min(start + CHUNK, len(pending)), 'of': len(pending), 'a': packed, 'n': lit}
+
+    def _within(self, rules, token):
+        """The chosen token if the format allows it; otherwise the likeliest one that it does."""
+        def allowed(ids, logits):
+            data = np.zeros(len(ids), np.dtype([('id', np.int32), ('logit', np.float32), ('p', np.float32)]))
+            data['id'], data['logit'] = ids, logits
+            self.library.llama_sampler_apply(rules, C.byref(Candidates(data.ctypes.data, len(ids), -1, False)))
+            return data
+        if np.isfinite(allowed([token], [1.])['logit'][0]):
+            return token
+        count = self.library.llama_vocab_n_tokens(self.vocab)
+        logits = np.ctypeslib.as_array(self.library.llama_get_logits_ith(self.context, -1), (count,))
+        data = allowed(np.arange(count), logits)
+        best = int(np.argmax(data['logit']))
+        if not np.isfinite(data['logit'][best]):
+            raise RuntimeError('El formato no deja continuar')
+        return int(data['id'][best])
+
+    def complete(self, name, text, options, grammar=None):
+        """Continue an exact text with Ollama's options. The caller holds self.lock."""
+        option = {**OLLAMA_DEFAULTS, **{key: value for key, value in options.items() if value is not None}}
+        self.load(name, int(option['num_ctx']))
+        library, prompt = self.library, self.tokenize(text)
+        limit = min(int(option['num_predict']), self.size - len(prompt))
+        if limit < 1:
+            raise RuntimeError('El contexto del servidor no cabe')
+        yield {'t': 'model', **self.describe(), 'dropped': 0}
+        yield from self._read(prompt)
+        temperature = float(option['temperature'])
+        sampler, rules = library.llama_sampler_chain_init(library.llama_sampler_chain_default_params()), None
+        try:
+            if grammar:
+                rules = library.llama_sampler_init_grammar(self.vocab, grammar.encode(), b'root')
+                if not rules:
+                    raise RuntimeError('Formato no admitido')
+            parts = [library.llama_sampler_init_penalties(
+                library.llama_vocab_n_tokens(self.vocab), int(option['repeat_last_n']), float(option['repeat_penalty']),
+                float(option['frequency_penalty']), float(option['presence_penalty']))]
+            parts += [library.llama_sampler_init_greedy()] if temperature <= 0 else [
+                library.llama_sampler_init_top_k(int(option['top_k'])), library.llama_sampler_init_top_p(float(option['top_p']), 1),
+                library.llama_sampler_init_temp(temperature),
+                library.llama_sampler_init_dist(int.from_bytes(os.urandom(4), 'little'))]
+            for part in parts:
+                library.llama_sampler_chain_add(sampler, part)
+            decoder, piece = codecs.getincrementaldecoder('utf-8')('replace'), C.create_string_buffer(512)
+            started, count, reason = time.monotonic(), 0, 'length'
+            while count < limit:
+                if self.cancel.is_set():
+                    reason = 'stopped'
+                    break
+                token = library.llama_sampler_sample(sampler, self.context, -1)
+                if rules:
+                    token = self._within(rules, token)
+                if library.llama_vocab_is_eog(self.vocab, token):
+                    reason = 'stop'
+                    break
+                if rules:
+                    library.llama_sampler_accept(rules, token)
+                size = library.llama_token_to_piece(self.vocab, token, piece, len(piece), 0, True)
+                said = decoder.decode(piece.raw[:max(0, size)])
+                self._decode([token])
+                packed, lit = self.frame()
+                count += 1
+                yield {'t': 'token', 'text': said, 'a': packed, 'n': lit,
+                       'speed': round(count / max(.001, time.monotonic() - started), 1)}
+            yield {'t': 'done', 'reason': reason, 'tokens': count, 'prompt': len(prompt),
+                   'seconds': round(time.monotonic() - started, 2)}
+        finally:
+            library.llama_sampler_free(sampler)
+            if rules:
+                library.llama_sampler_free(rules)
+            self.used_at = time.monotonic()
+
     # -- chat ------------------------------------------------------------
     def chat(self, name, messages, thinking=False, limit=None):
         """Yields dict events. The caller holds self.lock."""
@@ -246,18 +335,9 @@ class Engine:
                 messages, dropped = messages[2:], dropped + 2
             yield {'t': 'model', **self.describe(), 'dropped': dropped}
 
-            # Recurrent layers cannot rewind, so reuse only an exact prefix.
-            reuse = len(self.cached)
-            if reuse >= len(prompt) or prompt[:reuse] != self.cached:
-                library.llama_memory_clear(library.llama_get_memory(self.context), True)
-                self.cached, reuse = [], 0
-            pending = prompt[reuse:]
-            for start in range(0, len(pending), CHUNK):
-                if self.cancel.is_set():
-                    return
-                self._decode(pending[start:start + CHUNK])
-                packed, lit = self.frame()
-                yield {'t': 'read', 'done': min(start + CHUNK, len(pending)), 'of': len(pending), 'a': packed, 'n': lit}
+            yield from self._read(prompt)
+            if self.cancel.is_set():
+                return
 
             opens, closes = self.tokenize('<think>'), self.tokenize('</think>')
             in_thought = thinking and spec['optional_thinking']

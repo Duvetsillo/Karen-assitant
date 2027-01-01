@@ -704,3 +704,13 @@ token, leídos con llama.cpp b13810. 10 pruebas Python y 4 web correctas; lectur
 cotejada en las 32 capas y vista probada en navegador con los dos modelos. No está
 instalado en CT101 ni conectado a la memoria o herramientas de Karen. Medidas,
 límites y uso: [runtime/docs/NEURAL_CHAT.md](runtime/docs/NEURAL_CHAT.md).
+
+
+## Chat neuronal conectado a la Karen del servidor — 2026-12-31
+
+El chat habla ahora con la Karen de CT101, en su conversación principal, y calcula él
+mismo esos turnos en la RTX para mostrar su actividad real. El resto de mensajes sigue
+en Ollama. Proxy instalado editado con respaldo; sin puertos nuevos. Probado en una
+conversación aparte: notas, agenda con herramienta, búsqueda en internet, mensaje ajeno
+simultáneo y detener. Sin probar: un WhatsApp entrante real y el apagado del PC a mitad.
+Uso, desconexión y límites: [runtime/docs/NEURAL_CHAT.md](runtime/docs/NEURAL_CHAT.md).
