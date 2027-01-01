@@ -34,13 +34,14 @@
   </main>
   <aside id="panel" aria-label="Actividad del modelo">
     <div class="panel-head"><h2>Actividad</h2><span id="phase" data-phase="idle">En reposo</span><span class="space"></span>
+      <button id="grow" class="text" type="button" aria-pressed="false">Ampliar</button>
       <button id="spin" class="text" type="button" aria-pressed="true">Girar</button></div>
-    <canvas id="brain" tabindex="0" role="img" aria-label="Cerebro con un punto por cada unidad del modelo. Flechas para girar, más y menos para acercar."></canvas>
+    <canvas id="brain" tabindex="0" role="img" aria-label="Cerebro con una neurona por cada unidad del modelo. Flechas para girar, más y menos para acercar o entrar."></canvas>
     <p id="graphics" hidden>Este navegador no puede dibujar el cerebro. Los datos de abajo siguen siendo reales.</p>
     <div id="review" hidden><label for="step">Repasar</label><input id="step" type="range" min="0" value="0"><output id="word" for="step"></output></div>
-    <div id="bars" role="img" aria-label="Actividad de cada capa"></div>
+    <div class="trace"><span>Pulso</span><canvas id="pulse" role="img" aria-label="Unidades encendidas en cada palabra"></canvas><span>Capas</span><div id="bars" role="img" aria-label="Actividad de cada capa"></div></div>
     <div class="legend"><span class="gpu">Capa en la gráfica</span><span class="cpu">Capa en el procesador</span></div>
-    <dl><div><dt id="lit-label">Neuronas encendidas</dt><dd id="lit">—</dd></div><div><dt>Velocidad</dt><dd id="speed">—</dd></div><div><dt>Gráfica</dt><dd id="gpu">—</dd></div></dl>
+    <dl><div><dt id="lit-label">Neuronas encendidas</dt><dd id="lit">—</dd></div><div><dt>Capa más activa</dt><dd id="top">—</dd></div><div><dt>Velocidad</dt><dd id="speed">—</dd></div><div><dt>Gráfica</dt><dd id="gpu">—</dd></div></dl>
     <details><summary>Qué estoy viendo</summary><p id="explain"></p></details>
   </aside>
   <script type="module" src="/app.js"></script>

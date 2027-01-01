@@ -714,3 +714,12 @@ en Ollama. Proxy instalado editado con respaldo; sin puertos nuevos. Probado en 
 conversación aparte: notas, agenda con herramienta, búsqueda en internet, mensaje ajeno
 simultáneo y detener. Sin probar: un WhatsApp entrante real y el apagado del PC a mitad.
 Uso, desconexión y límites: [runtime/docs/NEURAL_CHAT.md](runtime/docs/NEURAL_CHAT.md).
+
+
+## Cerebro del chat neuronal con relieve — 2027-01-01
+
+Misma estética turquesa, ahora con pliegues, cerebelo, profundidad, neuronas con ramas,
+señales entre unidades encendidas, pulso por token y color según el estado. Se corrigió
+que un turno de Karen se quedara en el procesador si antes se usó el modelo local. 20
+pruebas Python y 5 web correctas; visto con los modelos reales en Edge y la RTX 2060.
+Detalles: [runtime/docs/NEURAL_CHAT.md](runtime/docs/NEURAL_CHAT.md).

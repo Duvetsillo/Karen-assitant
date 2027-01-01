@@ -31,8 +31,14 @@ No hay paso de compilación ni dependencias web.
 - Al leer la pregunta se muestra el último token de cada bloque de 256.
 - Repasar muestra lo que encendió cada palabra de la última respuesta.
 - Barras azules: capa en la gráfica. Ámbar: en el procesador.
-- Es dibujo: la forma de cerebro, el lugar de cada punto (capas de delante a atrás)
-  y el apagado gradual de un tercio de segundo. Sin tokens no hay luces.
+- Pulso: una barra por token, tan alta como unidades encendió. Su color y el de las luces
+  dicen qué hace el modelo: verde leer, violeta razonar, azul escribir, coral herramientas.
+- La superficie brilla solo sobre las unidades encendidas bajo ese punto.
+- Cada señal que viaja une dos unidades encendidas por el mismo token en capas seguidas,
+  entre las dos más fuertes de cada una. No mide que una active a la otra.
+- Es dibujo: la forma, los pliegues, las ramas, las fibras tenues, el lugar de cada punto
+  (capas de delante a atrás), el apagado gradual, el recorrido de 0,2 s por las capas (orden
+  real, frenado) y el brillo, igualado según la velocidad. Sin tokens no hay luces.
 - No se observan atención, capas lineales recurrentes ni las dos primeras capas
   densas de LFM2.5. Una neurona encendida no equivale a un concepto.
 
@@ -113,3 +119,13 @@ node --test qa/test_neural_chat_web.mjs
 
 `llama_native.py` copia las estructuras de b13810: otra versión exige revisarlas.
 Al cargar se comprueban los valores predeterminados y se rechaza si no cuadran.
+
+## Vista (2027-01-01)
+
+Holograma turquesa con relieve: pliegues que crecen en una malla de 240.680 triángulos,
+surcos principales, cerebelo y tronco. Las luces se dibujan por delante de la superficie;
+solo la distancia las atenúa. Rueda o más y menos acercan hasta entrar; «Ampliar» agranda
+el panel. En la RTX 2060 la página se mantuvo a unos 180 fps con el modelo respondiendo y
+el cerebro se redibuja a 40 como máximo en ese momento (60 en reposo). Sumó unos 60 MiB de
+memoria gráfica en una comparación. Con dos modelos cargados a la vez (5,7 de 6 GB) la
+animación llegó a congelarse mientras el texto seguía.

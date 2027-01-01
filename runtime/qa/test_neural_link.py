@@ -95,6 +95,12 @@ class TurnTests(unittest.TestCase):
         self.assertEqual((final['text'], final['observed'], final['missed']), ('¡Hola, Dayver!', 1, ''))
         self.assertIsNone(engine.name)      # the GPU goes back to Ollama
 
+    def test_a_copy_left_by_the_local_chat_does_not_skip_the_handover(self):
+        engine = FakeEngine()
+        engine.name = link.MODEL
+        next(link.ServerTurn(engine).chat('hola', 'agent:main:prueba'))      # before asking her anything
+        self.assertIsNone(engine.name)
+
     def test_engine_failure_returns_the_turn_to_ollama(self):
         with mock.patch('sys.stdout', io.StringIO()):
             out, sent = self.run_turn(FakeEngine(fail=True), {'t': 'infer', 'id': '1', 'payload': PAYLOAD}, {'t': 'final', 'text': 'Hola'})

@@ -87,9 +87,9 @@ class Handler(BaseHTTPRequestHandler):
                 'loaded': engine.name, 'busy': engine.lock.locked(),
                 'gpu': memory and dict(zip(('free_mib', 'total_mib', 'busy_percent'), memory)),
                 'models': [{'id': REAL, 'label': 'Karen del servidor', 'note': 'La de WhatsApp, con su memoria y herramientas',
-                            'optional_thinking': False, 'server': True, 'available': available(MODELS['karen-4b'])}] + [
+                            'optional_thinking': False, 'server': True, **units(MODELS['karen-4b']), 'available': available(MODELS['karen-4b'])}] + [
                            {'id': key, 'label': spec['label'], 'note': spec['note'],
-                            'optional_thinking': spec['optional_thinking'], 'available': available(spec)}
+                            'optional_thinking': spec['optional_thinking'], **units(spec), 'available': available(spec)}
                            for key, spec in MODELS.items()]})
         if self.path not in ASSETS:
             return self.reply(404, {'error': 'No existe'})
@@ -136,6 +136,11 @@ class Handler(BaseHTTPRequestHandler):
     def send(self, event):
         self.wfile.write(json.dumps(event, ensure_ascii=False).encode() + b'\n')
         self.wfile.flush()
+
+
+def units(spec):
+    """To draw the brain at rest; the loaded model always has the last word."""
+    return dict(zip(('layers', 'per_layer'), spec['size']))
 
 
 def available(spec):

@@ -24,12 +24,12 @@ LIBRARY = os.environ.get('KAREN_LLAMA_DIR', 'C:/Tools/inference-engines/llamacpp
 MODELS = {
     'karen-4b': {
         'label': 'Qwen3.5 4B', 'note': 'El modelo de Karen · neuronas', 'ollama': 'qwen3.5/4b',
-        'units': 'neurons', 'sampling': (20, .8, .7, 0.),
+        'units': 'neurons', 'size': (32, 9216), 'sampling': (20, .8, .7, 0.),
         'thinking_sampling': (20, .95, 1., 1.5), 'bos': '', 'optional_thinking': True},
     'lfm-8b': {
         'label': 'LFM2.5 8B-A1B', 'note': 'Mezcla de expertos · siempre razona',
         'path': 'C:/Tools/inference-engines/models/LFM2.5-8B-A1B-Q4_K_M.gguf',
-        'units': 'experts', 'sampling': (80, .95, .3, 0.), 'bos': '<|startoftext|>', 'optional_thinking': False},
+        'units': 'experts', 'size': (22, 32), 'sampling': (80, .95, .3, 0.), 'bos': '<|startoftext|>', 'optional_thinking': False},
 }
 # qwen3.5:4b as published in Ollama; the server's own options win.
 OLLAMA_DEFAULTS = {'num_ctx': 16384, 'num_predict': 4096, 'temperature': 1., 'top_k': 20, 'top_p': .95, 'repeat_last_n': 64,

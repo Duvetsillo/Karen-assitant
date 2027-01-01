@@ -256,6 +256,8 @@ class ServerTurn:
     def chat(self, text, session=SESSION):
         engine = self.engine
         engine.cancel.clear()
+        if engine.name:
+            engine.unload()     # a copy left by the local chat may be on the processor: take the GPU handover
         yield {'t': 'phase', 'phase': 'server'}
         lines, took_gpu, seen, missed, renderer = queue.Queue(), False, 0, '', Renderer()
         try:
